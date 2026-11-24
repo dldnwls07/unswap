@@ -70,7 +70,8 @@ public struct LibprocSource: ProcessSource {
             diskIOBytes: usage.ri_diskio_bytesread + usage.ri_diskio_byteswritten,
             physFootprint: usage.ri_phys_footprint,
             listeningPorts: sockets.listeningPorts,
-            establishedConnections: sockets.establishedConnections
+            establishedConnections: sockets.establishedConnections,
+            inboundConnections: sockets.inboundConnections
         )
     }
 

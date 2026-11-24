@@ -37,6 +37,28 @@ private func procArgsBuffer(argc: Int32, path: String = "/bin/tool", payload: St
         == ["tool"])
 }
 
+@Test func classifiesEstablishedSocketsByLocalListenerPort() {
+    let counts = SocketInspector.classify([
+        (TSI_S_ESTABLISHED, 4040),
+        (TSI_S_ESTABLISHED, 4040),
+        (TSI_S_ESTABLISHED, 50000),
+        (TSI_S_FIN_WAIT_1, 4040),
+        (TSI_S_LISTEN, 4041),
+        (TSI_S_LISTEN, 4040),
+        (TSI_S_LISTEN, 4040)
+    ])
+    #expect(counts.listeningPorts == [4040, 4041])
+    #expect(counts.establishedConnections == 3)
+    #expect(counts.inboundConnections == 2)
+}
+
+@Test func classifiesNoInboundSocketsWithoutALocalListener() {
+    let counts = SocketInspector.classify([(TSI_S_ESTABLISHED, 50000)])
+    #expect(counts.listeningPorts.isEmpty)
+    #expect(counts.establishedConnections == 1)
+    #expect(counts.inboundConnections == 0)
+}
+
 @Test func convertsMachTicksWithTimebase() throws {
     #expect(MachTime.nanoseconds(forTicks: 24_000_000, numerator: 125, denominator: 3) == 1_000_000_000)
     #expect(MachTime.nanoseconds(forTicks: 1, numerator: 125, denominator: 3) == 41)

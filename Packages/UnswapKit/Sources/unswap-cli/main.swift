@@ -84,6 +84,7 @@ private func scan(_ options: ScanOptions) async throws {
             "footprint": process.physFootprint,
             "listen": process.listeningPorts,
             "established": process.establishedConnections,
+            "inbound": process.inboundConnections,
             "children": children[process.id.pid]?.count ?? 0
         ]
         if options.raw {
