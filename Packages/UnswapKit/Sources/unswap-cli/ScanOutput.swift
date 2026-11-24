@@ -39,7 +39,7 @@ private func processRow(_ process: ProcessSnapshot, sample: ScanSample, raw: Boo
         "version": diagnosis?.match.version.map { $0 as Any } ?? NSNull(),
         "state": (diagnosis?.state ?? .unknown).code,
         "evidence": diagnosis?.evidence.map { item in
-            ["code": item.code.rawValue, "value": item.value.map { $0 as Any } ?? NSNull()]
+            ["code": item.code.rawValue, "idle": item.pointsToIdle, "value": item.value.map { $0 as Any } ?? NSNull()]
         } ?? [],
         "cpuNs": cpuNs,
         "cpuPct": rate(cpuNs, since: previousCPU, over: sample.awakeSec, scale: 100 / 1e9),
