@@ -23,10 +23,10 @@ public struct SafetyValidator: Sendable {
     public init() {}
 
     public func judge(
-        _ process: ProcessSnapshot, rule: (any ToolRule)?, match: ToolMatch?,
+        _ process: ProcessSnapshot, matched: (rule: any ToolRule, match: ToolMatch)?,
         evidence: [Evidence], activity: Activity?, settings: CoreSettings
     ) -> ProcessState {
-        guard let rule, let match, let activity, rule.id == match.tool else { return .unknown }
+        guard let (rule, match) = matched, let activity, rule.id == match.tool else { return .unknown }
         if settings.protectedIdentities.contains(process.id) || settings.protectedTools.contains(match.tool) {
             return .protected
         }

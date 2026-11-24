@@ -62,11 +62,11 @@ public struct ActivityTracker: Sendable {
         let awake = now.suspending - entry.lastReading.suspending
         guard awake > .zero else { return [] }
         let cpu = process.cpuTime > entry.cpuTime ? (process.cpuTime - entry.cpuTime) / awake * 100 : 0
-        let io = process.diskIOBytes > entry.diskIOBytes ? Double(process.diskIOBytes - entry.diskIOBytes) : 0
-        let disk = io / (awake / .seconds(60))
+        let ioBytes = process.diskIOBytes > entry.diskIOBytes ? Double(process.diskIOBytes - entry.diskIOBytes) : 0
+        let disk = ioBytes / (awake / .seconds(60))
         return [
             Evidence(.cpuRate, pointsToIdle: cpu < policy.cpuPercent, value: cpu),
-            Evidence(.diskIORate, pointsToIdle: disk < policy.diskBytesPerMinute, value: disk),
+            Evidence(.diskIORate, pointsToIdle: disk < policy.diskBytesPerMinute, value: disk)
         ]
     }
 

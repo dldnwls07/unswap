@@ -19,7 +19,8 @@ public struct SignatureRule: ToolRule {
     public var support: ToolSupport { .detectOnly }
 
     public func identify(_ process: ProcessSnapshot, in tree: ProcessTree) -> ToolMatch? {
-        guard argvContains.allSatisfy({ s in process.arguments.contains { $0.contains(s) } }) else { return nil }
+        let argvMatches = argvContains.allSatisfy { needle in process.arguments.contains { $0.contains(needle) } }
+        guard argvMatches else { return nil }
         return ToolMatch(tool: id, role: process.listeningPorts.isEmpty ? nil : .server)
     }
 
@@ -47,10 +48,10 @@ public struct MCPRule: ToolRule {
     /// First non-flag token after the launcher. npm may rewrite argv to one "npm exec pkg" title.
     static func launchedPackage(_ argv: [String]) -> String? {
         let tokens = argv.flatMap { $0.split(separator: " ").map(String.init) }
-        guard let launcher = tokens.indices.first(where: { i in
-            let name = tokens[i].split(separator: "/").last.map(String.init) ?? tokens[i]
+        guard let launcher = tokens.indices.first(where: { idx in
+            let name = tokens[idx].split(separator: "/").last.map(String.init) ?? tokens[idx]
             return ["npx", "npx-cli.js", "uvx"].contains(name)
-                || (name == "exec" && i > 0 && ["npm", "npm-cli.js"].contains { tokens[i - 1].hasSuffix($0) })
+                || (name == "exec" && idx > 0 && ["npm", "npm-cli.js"].contains { tokens[idx - 1].hasSuffix($0) })
         }) else { return nil }
         return tokens[(launcher + 1)...].first { !$0.hasPrefix("-") }
     }

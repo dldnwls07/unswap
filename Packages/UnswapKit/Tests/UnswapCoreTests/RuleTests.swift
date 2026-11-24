@@ -7,8 +7,8 @@ private func snap(_ exe: String, _ argv: [String], ppid: PID = 100, listen: [UIn
                     listeningPorts: listen, establishedConnections: 0)
 }
 
-private func match(_ p: ProcessSnapshot) -> ToolMatch? {
-    RuleRegistry.standard.match(p, in: ProcessTree([p]))?.match
+private func match(_ process: ProcessSnapshot) -> ToolMatch? {
+    RuleRegistry.standard.match(process, in: ProcessTree([process]))?.match
 }
 
 @Test func gradleVersionIsNextToken() {
@@ -23,15 +23,15 @@ private func match(_ p: ProcessSnapshot) -> ToolMatch? {
                 "org.jetbrains.kotlin.daemon.KotlinCompileDaemon"]
     #expect(match(snap("/usr/bin/java", argv))?.version == "2.1.0")
     let noJar = ["java", "-cp", "/c/other.jar", "org.jetbrains.kotlin.daemon.KotlinCompileDaemon"]
-    let m = match(snap("/usr/bin/java", noJar))
-    #expect(m?.tool == .kotlinDaemon && m?.version == nil)
+    let kotlin = match(snap("/usr/bin/java", noJar))
+    #expect(kotlin?.tool == .kotlinDaemon && kotlin?.version == nil)
 }
 
 @Test func mcpLaunchers() {
     let npx = snap("/usr/local/bin/node", ["node", "/usr/local/bin/npx", "-y", "@acme/mcp-server"], ppid: 1)
     #expect(match(npx) == ToolMatch(tool: .mcp, role: .server, detail: "@acme/mcp-server"))
     #expect(MCPRule().evidence(for: npx, ctx: RuleContext(tree: ProcessTree([npx]))) == [
-        Evidence(.orphaned, pointsToIdle: true),
+        Evidence(.orphaned, pointsToIdle: true)
     ])
     #expect(match(snap("/usr/local/bin/npm", ["npm exec @acme/mcp-github"]))?.tool == .mcp)
     #expect(match(snap("/bin/uvx", ["uvx", "--quiet", "mcp-server-time"]))?.detail == "mcp-server-time")
@@ -48,9 +48,9 @@ private func match(_ p: ProcessSnapshot) -> ToolMatch? {
 
 @Test func disabledRuleMeansUnknown() {
     var engine = Engine()
-    let p = gradleDaemon()
-    let states = engine.evaluate([p], at: reading(0), settings: CoreSettings(disabledRules: [.gradle]))
-    #expect(states[p.id] == .unknown)
+    let process = gradleDaemon()
+    let states = engine.evaluate([process], at: reading(0), settings: CoreSettings(disabledRules: [.gradle]))
+    #expect(states[process.id] == .unknown)
 }
 
 @Test func gradleCountsInboundNotEstablished() {

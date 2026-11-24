@@ -71,7 +71,7 @@ public struct ProcessTree: Sendable {
     private let childPIDs: [PID: [PID]]
 
     public init(_ snapshots: [ProcessSnapshot]) {
-        processes = Dictionary(snapshots.map { ($0.id.pid, $0) }, uniquingKeysWith: { a, _ in a })
+        processes = Dictionary(snapshots.map { ($0.id.pid, $0) }, uniquingKeysWith: { first, _ in first })
         childPIDs = Dictionary(grouping: snapshots, by: \.parentPID).mapValues { $0.map(\.id.pid) }
     }
 
@@ -88,15 +88,15 @@ public struct RuleRegistry: Sendable {
     public init(_ rules: [any ToolRule]) {
         self.rules = rules
         var index: [String: [Int]] = [:]
-        for (i, rule) in rules.enumerated() {
-            for name in rule.executableNames { index[name, default: []].append(i) }
+        for (position, rule) in rules.enumerated() {
+            for name in rule.executableNames { index[name, default: []].append(position) }
         }
         byName = index
     }
 
     /// MCP before Node so `npx …-mcp` is not reported as a plain Node process.
     public static let standard = RuleRegistry([
-        GradleRule(), KotlinDaemonRule(), MCPRule(), SignatureRule.node, SignatureRule.python,
+        GradleRule(), KotlinDaemonRule(), MCPRule(), SignatureRule.node, SignatureRule.python
     ])
 
     /// Names to pass as `ProcessSource.snapshot(argvFor:)`.
@@ -105,7 +105,9 @@ public struct RuleRegistry: Sendable {
     public func rules(forExecutable name: String) -> [any ToolRule] {
         let lower = name.lowercased()
         let indices = Set(byName[lower] ?? [])
-            .union(rules.indices.filter { i in rules[i].executablePrefixes.contains { lower.hasPrefix($0) } })
+            .union(rules.indices.filter { position in
+                rules[position].executablePrefixes.contains { lower.hasPrefix($0) }
+            })
         return indices.sorted().map { rules[$0] }
     }
 
