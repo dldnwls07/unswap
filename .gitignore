@@ -1,9 +1,87 @@
+# --- macOS ---
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+.Spotlight-V100
+.Trashes
+
+# --- Swift Package Manager ---
 .build/
 .swiftpm/
+Packages/*/Package.resolved
+*.o
+*.d
+
+# --- Xcode ---
 DerivedData/
-*.xcuserstate
+build/
 xcuserdata/
-.DS_Store
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM
+*.dSYM.zip
+*.xcarchive
+timeline.xctimeline
+playground.xcworkspace
+
+# --- Release artifacts (built only by GitHub Actions) ---
+*.dmg
+/dist/
+/release/
+*.sha256
+
+# --- Signing & secrets (never commit; GitHub Secrets only) ---
+.env
+.env.*
+*.p12
+*.p8
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
+*.keychain
+*.keychain-db
+*.pem
+*.key
+AuthKey_*.p8
+notarytool-*.json
+
+# --- Local diagnostics: raw scans contain argv (paths, project names) ---
+# Commit a capture only after reading it (docs/architecture.md, fixture policy).
+*.raw.json
+scan-*.json
+watch-*.log
+/captures/
+*.ips
+
+# --- Pinned local tools (scripts/install-swiftlint.sh) ---
+.tools/
+
+# --- Gradle / JVM / Node sample projects used for measurement ---
+.gradle/
+.kotlin/
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+
+# --- Editors ---
+.vscode/
+.idea/
+*.swp
+*~
+
+# --- AI agent / orchestration local state ---
+.claude/settings.local.json
 .claude-flow/
 .swarm/
-.tools/
+.hive-mind/
+ruvector.db
+*.db-journal
+.orca/
