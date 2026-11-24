@@ -14,6 +14,15 @@ Before changing anything, read the spec documents in `docs/` (mirrored from the 
 - [`docs/architecture.md`](docs/architecture.md) — invariants, flow, version pins, module layout, judgment model, rules, cleanup design
 - [`docs/gate0-results.md`](docs/gate0-results.md) — real measurements that override the original plan where they differ
 
+Work loop (mandatory, see `docs/github-rules.md` §5-1):
+
+1. Build one feature on a `feat/…` branch.
+2. Review the diff (self-review checklist; agent-written code gets a second reviewer).
+3. Fix what the review found.
+4. Re-test: `swift test`, SwiftLint, and a real run when it applies.
+5. Repeat 2–4 until clean, then commit that one feature. Never commit with failing tests or a skipped review.
+6. When the branch goal is done or the branch is 3 days old, push and open one PR for the accumulated commits; squash merge.
+
 Commit and PR rules in short:
 
 - Branch: `feat/`, `fix/`, `refactor/`, `test/`, `docs/`, `ci/`, `chore/` + kebab-case. Squash merge only.
