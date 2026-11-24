@@ -1,0 +1,161 @@
+{
+ "schema": 1,
+ "steps": [
+  {
+   "t": 0,
+   "processes": [
+    {
+     "pid": 7401,
+     "ppid": 1,
+     "startMicros": 1764000300000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "-Xmx1g",
+      "-jar",
+      "/opt/apps/inventory-service/app.jar",
+      "--server.port=8080"
+     ],
+     "cpuNs": 5000000000,
+     "ioBytes": 0,
+     "footprint": 429916160,
+     "listen": [
+      8080
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 30,
+   "processes": [
+    {
+     "pid": 7401,
+     "ppid": 1,
+     "startMicros": 1764000300000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "-Xmx1g",
+      "-jar",
+      "/opt/apps/inventory-service/app.jar",
+      "--server.port=8080"
+     ],
+     "cpuNs": 5000000000,
+     "ioBytes": 0,
+     "footprint": 429916160,
+     "listen": [
+      8080
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 60,
+   "processes": [
+    {
+     "pid": 7401,
+     "ppid": 1,
+     "startMicros": 1764000300000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "-Xmx1g",
+      "-jar",
+      "/opt/apps/inventory-service/app.jar",
+      "--server.port=8080"
+     ],
+     "cpuNs": 5000000000,
+     "ioBytes": 0,
+     "footprint": 429916160,
+     "listen": [
+      8080
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 90,
+   "processes": [
+    {
+     "pid": 7401,
+     "ppid": 1,
+     "startMicros": 1764000300000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "-Xmx1g",
+      "-jar",
+      "/opt/apps/inventory-service/app.jar",
+      "--server.port=8080"
+     ],
+     "cpuNs": 5000000000,
+     "ioBytes": 0,
+     "footprint": 429916160,
+     "listen": [
+      8080
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 120,
+   "processes": [
+    {
+     "pid": 7401,
+     "ppid": 1,
+     "startMicros": 1764000300000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "-Xmx1g",
+      "-jar",
+      "/opt/apps/inventory-service/app.jar",
+      "--server.port=8080"
+     ],
+     "cpuNs": 5000000000,
+     "ioBytes": 0,
+     "footprint": 429916160,
+     "listen": [
+      8080
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 3700,
+   "processes": [
+    {
+     "pid": 7401,
+     "ppid": 1,
+     "startMicros": 1764000300000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "-Xmx1g",
+      "-jar",
+      "/opt/apps/inventory-service/app.jar",
+      "--server.port=8080"
+     ],
+     "cpuNs": 5000000000,
+     "ioBytes": 0,
+     "footprint": 429916160,
+     "listen": [
+      8080
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  }
+ ]
+}
