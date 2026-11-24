@@ -1,9 +1,9 @@
 import Testing
 @testable import UnswapCore
 
-private func run(_ engine: inout Engine, _ p: ProcessSnapshot, at r: TimeReading,
+private func run(_ engine: inout Engine, _ daemon: ProcessSnapshot, at time: TimeReading,
                  settings: CoreSettings = CoreSettings()) -> ProcessState {
-    engine.evaluate([p], at: r, settings: settings)[p.id]!
+    engine.evaluate([daemon], at: time, settings: settings)[daemon.id]!
 }
 
 private struct ConstantSource: ProcessSource {
@@ -21,9 +21,9 @@ private struct ConstantSource: ProcessSource {
         state = try await engine.scan(source, time: clock, settings: CoreSettings()).values.first!
         if minute < 60 { #expect(!state.isSafe, "safe at minute \(minute)") }
     }
-    guard case .safeToClean(let c) = state else { Issue.record("\(state)"); return }
-    #expect(c.idleFor == .seconds(3600))
-    #expect(c.plan == .terminate(grace: .seconds(10), order: 0))
+    guard case .safeToClean(let candidate) = state else { Issue.record("\(state)"); return }
+    #expect(candidate.idleFor == .seconds(3600))
+    #expect(candidate.plan == .terminate(grace: .seconds(10), order: 0))
 }
 
 @Test func thresholdSettingIsClamped() {
@@ -33,37 +33,37 @@ private struct ConstantSource: ProcessSource {
 
 @Test func wakeHoldsSafeForFiveMinutes() {
     var engine = Engine()
-    let p = gradleDaemon()
-    for t in stride(from: 0.0, through: 600, by: 30) { _ = run(&engine, p, at: reading(t)) }
+    let daemon = gradleDaemon()
+    for sec in stride(from: 0.0, through: 600, by: 30) { _ = run(&engine, daemon, at: reading(sec)) }
     // Sleep for two hours: continuous jumps, suspending barely moves.
     var awake = 630.0, cont = 600.0 + 7200
-    let held = run(&engine, p, at: reading(cont, awake: awake))
+    let held = run(&engine, daemon, at: reading(cont, awake: awake))
     #expect(held == .observing || held.isIdleOrSafe)
     #expect(!held.isSafe)
     while cont < 7800 + 300 {
         cont += 30; awake += 30
-        let s = run(&engine, p, at: reading(cont, awake: awake))
-        #expect(cont - 7800 >= 300 ? s.isSafe : !s.isSafe, "at +\(cont - 7800)s after wake: \(s)")
+        let state = run(&engine, daemon, at: reading(cont, awake: awake))
+        #expect(cont - 7800 >= 300 ? state.isSafe : !state.isSafe, "at +\(cont - 7800)s after wake: \(state)")
     }
 }
 
 @Test func gapsDoNotCountAsQuiet() {
     var engine = Engine()
-    let p = gradleDaemon()
-    for t in stride(from: 0.0, through: 4000, by: 200) {
-        #expect(run(&engine, p, at: reading(t)) == .observing)
+    let daemon = gradleDaemon()
+    for sec in stride(from: 0.0, through: 4000, by: 200) {
+        #expect(run(&engine, daemon, at: reading(sec)) == .observing)
     }
 }
 
 @Test func activityInsideAGapCounts() {
     var engine = Engine()
-    for t in stride(from: 0.0, through: 120, by: 30) { _ = run(&engine, gradleDaemon(), at: reading(t)) }
+    for sec in stride(from: 0.0, through: 120, by: 30) { _ = run(&engine, gradleDaemon(), at: reading(sec)) }
     // 10 CPU-minutes over a 30-minute gap: active even though the gap is not quiet time.
     let busy = gradleDaemon(cpu: .seconds(600))
-    guard case .active(let ev) = run(&engine, busy, at: reading(1920)) else { Issue.record("not active"); return }
-    #expect(ev.map(\.code) == [.cpuRate])
+    guard case .active(let evidence) = run(&engine, busy, at: reading(1920)) else { Issue.record("not active"); return }
+    #expect(evidence.map(\.code) == [.cpuRate])
     // Idle time restarts from that activity.
-    for t in stride(from: 1950.0, through: 2040, by: 30) { _ = run(&engine, busy, at: reading(t)) }
+    for sec in stride(from: 1950.0, through: 2040, by: 30) { _ = run(&engine, busy, at: reading(sec)) }
     #expect(run(&engine, busy, at: reading(2070)) == .idle(idleFor: .seconds(150), candidate: true))
 }
 
@@ -72,14 +72,14 @@ private struct ConstantSource: ProcessSource {
     tracker.advance(to: reading(0))
     _ = tracker.record(gradleDaemon(), evidence: [])
     tracker.advance(to: reading(60))
-    let disk = tracker.rateEvidence(for: gradleDaemon(io: 3 * 1024 * 1024)).first { $0.code == .diskIORate }!
+    let disk = tracker.rateEvidence(for: gradleDaemon(ioBytes: 3 * 1024 * 1024)).first { $0.code == .diskIORate }!
     #expect(disk.value == Double(3 * 1024 * 1024))
     #expect(!disk.pointsToIdle)
 }
 
 @Test func pidReuseIsANewIdentity() {
     var engine = Engine()
-    for t in stride(from: 0.0, through: 120, by: 30) { _ = run(&engine, gradleDaemon(start: 1), at: reading(t)) }
+    for sec in stride(from: 0.0, through: 120, by: 30) { _ = run(&engine, gradleDaemon(start: 1), at: reading(sec)) }
     #expect(run(&engine, gradleDaemon(start: 1), at: reading(150)).isIdleOrSafe)
     let reused = gradleDaemon(start: 2)
     let states = engine.evaluate([reused], at: reading(180), settings: CoreSettings())
@@ -88,9 +88,9 @@ private struct ConstantSource: ProcessSource {
 
 @Test func protectedIdentityBeatsIdle() {
     var engine = Engine()
-    let p = gradleDaemon()
-    let settings = CoreSettings(idleThreshold: .seconds(15 * 60), protectedIdentities: [p.id])
-    for t in stride(from: 0.0, through: 3600, by: 30) {
-        #expect(run(&engine, p, at: reading(t), settings: settings) == .protected)
+    let daemon = gradleDaemon()
+    let settings = CoreSettings(idleThreshold: .seconds(15 * 60), protectedIdentities: [daemon.id])
+    for sec in stride(from: 0.0, through: 3600, by: 30) {
+        #expect(run(&engine, daemon, at: reading(sec), settings: settings) == .protected)
     }
 }

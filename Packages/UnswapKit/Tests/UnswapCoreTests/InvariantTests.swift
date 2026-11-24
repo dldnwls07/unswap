@@ -7,11 +7,12 @@ private let cleanupTools: Set<ToolID> = [.gradle, .kotlinDaemon]
 func onlySupportedQuietCleanupToolsBecomeSafe(_ name: String) async throws {
     for states in try await replay(name) {
         for state in states.values {
-            guard case .safeToClean(let c) = state else { continue }
-            #expect(cleanupTools.contains(c.tool), "\(name): detect-only tool \(c.tool) became safe")
-            #expect(RuleRegistry.standard.rules.first { $0.id == c.tool }!.support.allowsCleanup(version: c.version))
-            #expect(c.evidence.allSatisfy { $0.pointsToIdle }, "\(name): safe with activity evidence")
-            #expect(c.idleFor >= CoreSettings().idleThreshold)
+            guard case .safeToClean(let candidate) = state else { continue }
+            #expect(cleanupTools.contains(candidate.tool), "\(name): detect-only tool \(candidate.tool) became safe")
+            let rule = RuleRegistry.standard.rules.first { $0.id == candidate.tool }!
+            #expect(rule.support.allowsCleanup(version: candidate.version))
+            #expect(candidate.evidence.allSatisfy { $0.pointsToIdle }, "\(name): safe with activity evidence")
+            #expect(candidate.idleFor >= CoreSettings().idleThreshold)
         }
     }
 }
@@ -42,10 +43,10 @@ func protectionAlwaysWins(_ name: String) async throws {
 
 @Test func kotlinFollowsActiveGradle() async throws {
     for states in try await replay("kotlin-with-active-gradle") {
-        guard case .active(let ev) = states[4150] else {
+        guard case .active(let evidence) = states[4150] else {
             Issue.record("kotlin not active: \(String(describing: states[4150]))"); continue
         }
-        #expect(ev.contains { $0.code == .relatedToolActive })
+        #expect(evidence.contains { $0.code == .relatedToolActive })
     }
 }
 

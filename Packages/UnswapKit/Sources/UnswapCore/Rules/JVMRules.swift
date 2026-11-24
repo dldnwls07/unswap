@@ -10,8 +10,9 @@ public struct GradleRule: ToolRule {
 
     public func identify(_ process: ProcessSnapshot, in tree: ProcessTree) -> ToolMatch? {
         let argv = process.arguments
-        guard let i = argv.firstIndex(of: Self.mainClass) else { return nil }
-        return ToolMatch(tool: id, version: argv.indices.contains(i + 1) ? argv[i + 1] : nil, role: .daemon)
+        guard let main = argv.firstIndex(of: Self.mainClass) else { return nil }
+        let version = argv.indices.contains(main + 1) ? argv[main + 1] : nil
+        return ToolMatch(tool: id, version: version, role: .daemon)
     }
 
     public func evidence(for process: ProcessSnapshot, ctx: RuleContext) -> [Evidence] {
@@ -24,7 +25,7 @@ public struct GradleRule: ToolRule {
                      value: Double(process.inboundConnections)),
             Evidence(.workerChildren, pointsToIdle: workers == 0, value: Double(workers)),
             // The daemon's own LISTEN port is normal, not activity.
-            Evidence(.listeningServer, pointsToIdle: true, value: Double(process.listeningPorts.count)),
+            Evidence(.listeningServer, pointsToIdle: true, value: Double(process.listeningPorts.count))
         ]
     }
 
@@ -58,7 +59,7 @@ public struct KotlinDaemonRule: ToolRule {
         [
             Evidence(.relatedToolActive, pointsToIdle: !ctx.activeTools.contains(.gradle)),
             Evidence(.clientConnections, pointsToIdle: process.inboundConnections == 0,
-                     value: Double(process.inboundConnections)),
+                     value: Double(process.inboundConnections))
         ]
     }
 

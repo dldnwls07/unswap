@@ -17,18 +17,12 @@ public actor FixtureProcessSource: ProcessSource {
         public let inbound: Int?
     }
 
-    public struct Step: Codable, Sendable {
-        /// Seconds since the first step. Fixtures assume no sleep between steps.
-        public let t: Double
-        public let processes: [Process]
-    }
-
     struct File: Codable {
         let schema: Int
-        let steps: [Step]
+        let steps: [FixtureStep]
     }
 
-    public nonisolated let steps: [Step]
+    public nonisolated let steps: [FixtureStep]
     private var index = 0
 
     public init(json: Data) throws {
@@ -43,14 +37,26 @@ public actor FixtureProcessSource: ProcessSource {
     public func snapshot(argvFor executableNames: Set<String>) -> [ProcessSnapshot] {
         let step = steps[min(index, steps.count - 1)]
         index += 1
-        return step.processes.map { p in
-            let name = (p.exe.split(separator: "/").last.map(String.init) ?? p.exe).lowercased()
+        return step.processes.map { proc in
+            let name = (proc.exe.split(separator: "/").last.map(String.init) ?? proc.exe).lowercased()
             return ProcessSnapshot(
-                id: ProcessIdentity(pid: p.pid, startMicros: p.startMicros), parentPID: p.ppid,
-                executablePath: p.exe, arguments: executableNames.contains(name) ? p.argv : [],
-                cpuTime: .nanoseconds(p.cpuNs), diskIOBytes: p.ioBytes, physFootprint: p.footprint,
-                listeningPorts: p.listen, establishedConnections: p.established,
-                inboundConnections: p.inbound ?? 0)
+                id: ProcessIdentity(pid: proc.pid, startMicros: proc.startMicros), parentPID: proc.ppid,
+                executablePath: proc.exe, arguments: executableNames.contains(name) ? proc.argv : [],
+                cpuTime: .nanoseconds(proc.cpuNs), diskIOBytes: proc.ioBytes, physFootprint: proc.footprint,
+                listeningPorts: proc.listen, establishedConnections: proc.established,
+                inboundConnections: proc.inbound ?? 0)
         }
+    }
+}
+
+/// One recorded scan. Top-level to keep CodingKeys within SwiftLint's nesting limit.
+public struct FixtureStep: Codable, Sendable {
+    /// Seconds since the first step. Fixtures assume no sleep between steps.
+    public let seconds: Double
+    public let processes: [FixtureProcessSource.Process]
+
+    enum CodingKeys: String, CodingKey {
+        case seconds = "t"
+        case processes
     }
 }

@@ -12,12 +12,12 @@ final class FakeTimeSource: TimeSource {
     private let current: Mutex<TimeReading>
     init(_ start: TimeReading = reading(0)) { current = Mutex(start) }
     func now() -> TimeReading { current.withLock { $0 } }
-    func set(_ r: TimeReading) { current.withLock { $0 = r } }
+    func set(_ newReading: TimeReading) { current.withLock { $0 = newReading } }
 }
 
 let fixtureNames = [
     "gradle-idle", "gradle-building", "kotlin-with-active-gradle", "gradle-10",
-    "mcp-orphan", "node-server", "unknown-java",
+    "mcp-orphan", "node-server", "unknown-java"
 ]
 
 func fixture(_ name: String) throws -> FixtureProcessSource {
@@ -32,7 +32,7 @@ func replay(_ name: String, settings: CoreSettings = CoreSettings()) async throw
     var engine = Engine()
     var result: [[PID: ProcessState]] = []
     for step in source.steps {
-        clock.set(reading(step.t))
+        clock.set(reading(step.seconds))
         let states = try await engine.scan(source, time: clock, settings: settings)
         result.append(Dictionary(uniqueKeysWithValues: states.map { ($0.key.pid, $0.value) }))
     }
@@ -40,12 +40,12 @@ func replay(_ name: String, settings: CoreSettings = CoreSettings()) async throw
 }
 
 func gradleDaemon(pid: PID = 4101, start: UInt64 = 1, version: String = "8.10.2", cpu: Duration = .zero,
-                  io: UInt64 = 0, inbound: Int = 0) -> ProcessSnapshot {
+                  ioBytes: UInt64 = 0, inbound: Int = 0) -> ProcessSnapshot {
     ProcessSnapshot(
         id: ProcessIdentity(pid: pid, startMicros: start), parentPID: 1,
         executablePath: "/usr/bin/java",
         arguments: ["java", "-Xmx512m", "org.gradle.launcher.daemon.bootstrap.GradleDaemon", version],
-        cpuTime: cpu, diskIOBytes: io, physFootprint: 0, listeningPorts: [54123],
+        cpuTime: cpu, diskIOBytes: ioBytes, physFootprint: 0, listeningPorts: [54123],
         establishedConnections: 18, inboundConnections: inbound)
 }
 
