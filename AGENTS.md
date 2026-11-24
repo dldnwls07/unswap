@@ -6,6 +6,20 @@
 - **Zero telemetry**: no analytics or tracking; the only external network request is a weekly GitHub Releases update check.
 - **License / contribution model**: MIT License (`LICENSE`). Open source, not open contribution (external PRs are closed automatically).
 
+## Read First
+
+Before changing anything, read the spec documents in `docs/` (mirrored from the Notion project hub; Notion is the source of truth, update it first when a decision changes):
+
+- [`docs/github-rules.md`](docs/github-rules.md) — branch names, Conventional Commits, PR, release, labels, security settings
+- [`docs/architecture.md`](docs/architecture.md) — invariants, flow, version pins, module layout, judgment model, rules, cleanup design
+- [`docs/gate0-results.md`](docs/gate0-results.md) — real measurements that override the original plan where they differ
+
+Commit and PR rules in short:
+
+- Branch: `feat/`, `fix/`, `refactor/`, `test/`, `docs/`, `ci/`, `chore/` + kebab-case. Squash merge only.
+- Commit / PR title: `<type>(<scope>): <subject>`, English imperative, lowercase, no period, ≤ 72 chars. Scopes: `core`, `system`, `rules`, `cleanup`, `app`, `cli`.
+- If you change judgment or termination logic, say in the commit body why it is still safe, and add a fixture test.
+
 ## Module Layout
 
 Swift package code lives in `Packages/UnswapKit/` (Swift tools `6.2`, `.macOS(.v15)`):

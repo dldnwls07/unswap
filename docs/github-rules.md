@@ -1,0 +1,167 @@
+# GitHub 관리 규칙
+
+> 원본: Notion "10. GitHub 관리 규칙". 결정이 바뀌면 Notion을 먼저 고치고 이 파일을 같은 내용으로 맞춘다.
+> 모듈 이름은 확정된 공개 이름(Unswap) 기준이다.
+
+**GitHub Flow + Conventional Commits + SemVer.** main 하나를 항상 릴리스 가능한 상태로 두고, 작업은 짧은 브랜치에서 해서 PR로 합친다.
+
+## 1. 한눈에 보기
+
+| 항목 | 규칙 |
+| --- | --- |
+| 브랜치 전략 | GitHub Flow (main + 짧은 작업 브랜치). develop · release 브랜치는 쓰지 않는다 |
+| 커밋 메시지 | Conventional Commits, 영어 |
+| 머지 방식 | Squash merge만 허용. 머지 후 브랜치 자동 삭제 |
+| 버전 | SemVer, 태그 `vX.Y.Z` |
+| 변경 이력 | `CHANGELOG.md` (Keep a Changelog), 커밋에서 자동 생성 |
+| 기여 정책 | Open source, not open contribution. 외부 PR은 받지 않는다 |
+| 비공개 기간 | main 직접 push 허용, 로컬 pre-push 훅이 검사 |
+| 공개 후 | main 보호 켬. 모든 변경은 PR + CI 통과 후 머지 |
+
+## 2. 단계별 운영
+
+| 단계 | main에 들어가는 방법 | 검사 |
+| --- | --- | --- |
+| 비공개 1인 (지금 ~ 공개 전환) | 직접 push 가능. 하루를 넘기는 작업은 브랜치에서 한다 | 로컬 pre-push 훅 (`swift test`, SwiftLint). CI build는 main push에만 |
+| 공개 후 | 작업 브랜치 → PR → CI 통과 → squash merge | PR마다 build · linter 필수 |
+
+공개 전환 조건: 이름 상표 확인, 근로계약서 확인, Gate 0 통과. 공개하는 날 3번의 브랜치 보호를 켠다.
+
+## 3. 브랜치
+
+`종류/짧은-설명`, 소문자 kebab-case. 종류는 커밋 타입과 같다: `feat/` `fix/` `refactor/` `test/` `docs/` `ci/` `chore/`.
+Issue와 연결되면 번호를 붙여도 된다: `fix/42-timeout-label`.
+
+- 브랜치는 1~3일 산다. 일주일을 넘기면 쪼갠다.
+- 오래된 브랜치는 main에 rebase한다. merge commit으로 main을 끌어오지 않는다.
+- 머지된 브랜치는 GitHub이 자동 삭제한다.
+
+### main 보호 규칙 (공개 후, Ruleset)
+
+| 규칙 | 값 |
+| --- | --- |
+| PR 필수 | 켬, 승인 0명 (1인이라 PR은 CI와 기록용) |
+| 필수 status check | `build`, `linter` |
+| 브랜치 최신 상태 요구 | 켬 |
+| Linear history | 켬 |
+| Force push · 삭제 | 금지 |
+| 관리자 우회 | 끔. 치명 오탐 수정도 PR로 간다 |
+
+## 4. 커밋 메시지 — Conventional Commits
+
+```txt
+<type>(<scope>): <subject>
+
+<body: 무엇을, 왜. 어떻게는 코드가 말한다>
+
+<footer: Closes #12 / BREAKING CHANGE: ...>
+```
+
+| type | 뜻 | CHANGELOG 섹션 |
+| --- | --- | --- |
+| `feat` | 새 기능 | Added |
+| `fix` | 버그 · 오탐 수정 | Fixed |
+| `perf` | 성능 개선 | Changed |
+| `refactor` · `test` · `docs` · `ci` · `chore` | 동작 변화 없음 | 표시 안 함 |
+
+호환이 깨지는 변경은 `feat(core)!:`처럼 `!`를 붙이고 footer에 `BREAKING CHANGE:`를 쓴다. 0.x 동안은 minor를 올린다.
+
+| scope | 범위 |
+| --- | --- |
+| `core` | UnswapCore: 모델, 판정, Engine |
+| `system` | UnswapSystem: libproc, sysctl 프로브 |
+| `rules` | ToolRule · SignatureRule (Gradle, Kotlin, Node 등) |
+| `cleanup` | CleanupExecutor, 재검증 |
+| `app` | 메뉴바 패널, 메인 창, 온보딩 |
+| `cli` | unswap-cli |
+| `ci`, `docs` | type과 같을 때는 생략 가능 |
+
+- 제목은 영어 명령형, 소문자로 시작, 마침표 없음, 72자 이내.
+- 한 커밋에는 한 가지 변경만.
+- 판정 · 종료 로직을 바꿨으면 body에 왜 안전한지 한 줄을 남긴다.
+- 초대한 협업자는 `git commit -s` (DCO).
+
+```txt
+feat(rules): detect Kotlin daemon owned by Gradle daemon
+fix(cleanup): skip termination when process start time changed
+test(rules): add fixture for continuous build (-t) scenario
+docs: add terminal install path to README
+```
+
+## 5. Pull Request
+
+- PR 제목은 Conventional Commits 형식. squash merge하면 PR 제목이 main의 커밋 메시지가 된다.
+- 본문은 `.github/pull_request_template.md`를 쓴다 (What / Why, Safety impact, Test, Closes).
+
+셀프 리뷰 체크리스트 (머지 전):
+
+- [ ] diff를 처음부터 끝까지 한 번 읽었다
+- [ ] Unknown 프로세스가 정리 대상이 되는 경로가 없다
+- [ ] SIGKILL이나 도구 CLI 종료를 새로 넣지 않았다
+- [ ] 사용자에게 보이는 문구는 String Catalog에 넣었다
+- [ ] 필요하면 README · Rules 문서를 함께 고쳤다
+
+외부 PR은 `close-external-prs.yaml`이 안내 댓글을 달고 닫는다 (`author_association`이 OWNER · MEMBER · COLLABORATOR가 아닐 때). 좋은 아이디어는 Issue로 옮기고 코드는 직접 다시 쓴다.
+
+## 6. 버전 · 태그 · 릴리스
+
+- `MAJOR.MINOR.PATCH`. 0.x 동안 minor = 기능 묶음, patch = 수정.
+- 테스트 빌드는 `v0.1.0-beta.1` pre-release 태그.
+- `CFBundleShortVersionString` = 태그 버전, `CFBundleVersion` = CI 빌드 번호.
+
+릴리스 절차:
+
+1. main이 초록색인지 확인한다.
+2. `CHANGELOG.md`의 Unreleased를 새 버전으로 바꾼다. 커밋 `chore(release): v0.1.0`.
+3. `git tag -a v0.1.0 -m "v0.1.0"` → `git push origin v0.1.0`.
+4. `release.yaml`이 ad-hoc 서명 빌드 → DMG/zip → SHA-256 → GitHub Release.
+5. Release 노트 = CHANGELOG의 해당 섹션.
+6. 올라간 파일로 README 설치 절차를 처음부터 따라 해 본다.
+
+- 정기 릴리스는 월 1회 이하 (미서명 빌드는 업데이트마다 설치 허용을 다시 거친다).
+- 치명 오탐 수정만 바로 patch. hotfix 브랜치는 없다.
+- 태그는 지우거나 옮기지 않는다.
+
+## 7. Issue · 라벨 · 마일스톤
+
+- 템플릿 5종: Bug, False Positive, New Tool Support, Cleanup Rule, Feature Request. blank issue 끔.
+- 라벨: `bug`, `false-positive`, `new-tool`, `rule`, `needs-diagnostics`, `needs-repro` + 기본 `duplicate`, `wontfix`, `question`. `good first issue`, `help wanted`는 쓰지 않는다.
+- 마일스톤은 버전 단위 (`v0.1.0`, `v0.2.0`). 로드맵은 GitHub Projects 보드 하나.
+
+## 8. 보안 설정
+
+| 설정 | 값 |
+| --- | --- |
+| Secret scanning · push protection | 켬 |
+| Private vulnerability reporting | 켬, `SECURITY.md`에 신고 방법 |
+| Dependabot alerts | 켬 |
+| Dependabot version updates | `github-actions`만, 월 1회 |
+| Artifact Attestations | 공개 전환 뒤 `release.yaml`에 추가 |
+| `GITHUB_TOKEN` 기본 권한 | read. 필요한 워크플로에서만 `contents: write` |
+| 서드파티 Action | full commit SHA로 고정 |
+| 서명 인증서 (공증 전환 후) | GitHub Secrets에만 |
+
+## 9. 하루 작업 흐름
+
+비공개 기간:
+
+```bash
+git switch main && git pull --rebase
+# 작업
+git commit -m "feat(system): read process start time from proc_bsdinfo"
+git push                      # pre-push 훅이 테스트와 SwiftLint를 돌린다
+```
+
+하루를 넘기는 작업은 브랜치를 만들고, 끝나면 PR로 squash해서 main에 넣는다.
+
+공개 후:
+
+```bash
+git switch main && git pull --rebase
+git switch -c fix/kotlin-daemon-false-positive
+git push -u origin fix/kotlin-daemon-false-positive
+gh pr create --fill          # 제목을 Conventional Commits로 다듬는다
+# CI 통과 → Squash and merge
+```
+
+클론한 뒤 한 번만: `git config core.hooksPath .githooks`
