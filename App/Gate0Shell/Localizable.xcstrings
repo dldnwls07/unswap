@@ -33,66 +33,66 @@
         }
       }
     },
-    "Login item: %@": {
+    "Start at Mac login: %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Login item: %@"
+            "value": "Start at Mac login: %@"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "로그인 항목: %@"
+            "value": "Mac 로그인 시 자동 실행: %@"
           }
         }
       }
     },
-    "Register login item": {
+    "Turn on automatic start": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Register login item"
+            "value": "Turn on automatic start"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "로그인 항목 등록"
+            "value": "자동 실행 켜기"
           }
         }
       }
     },
-    "Remove login item": {
+    "Turn off automatic start": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove login item"
+            "value": "Turn off automatic start"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "로그인 항목 제거"
+            "value": "자동 실행 끄기"
           }
         }
       }
     },
-    "Refresh login status": {
+    "Check status again": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Refresh login status"
+            "value": "Check status again"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "로그인 상태 새로고침"
+            "value": "상태 다시 확인"
           }
         }
       }
@@ -161,66 +161,66 @@
         }
       }
     },
-    "Not registered": {
+    "Off": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not registered"
+            "value": "Off"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "등록 안 됨"
+            "value": "꺼짐"
           }
         }
       }
     },
-    "Enabled": {
+    "On": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enabled"
+            "value": "On"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "등록됨"
+            "value": "켜짐"
           }
         }
       }
     },
-    "Requires approval": {
+    "Needs approval in System Settings": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Requires approval"
+            "value": "Needs approval in System Settings"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "승인 필요"
+            "value": "시스템 설정에서 승인 필요"
           }
         }
       }
     },
-    "Not found": {
+    "Off (registration missing)": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not found"
+            "value": "Off (registration missing)"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "찾을 수 없음"
+            "value": "꺼짐 (등록 정보 없음)"
           }
         }
       }

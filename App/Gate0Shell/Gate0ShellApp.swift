@@ -30,16 +30,16 @@ struct Gate0ShellApp: App {
         MenuBarExtra("Unswap Gate 0", systemImage: "gauge.with.dots.needle.50percent") {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Build \(build)")
-                Text("Login item: \(loginStatusLabel)")
+                Text("Start at Mac login: \(loginStatusLabel)")
                 if let loginError {
                     Text(verbatim: loginError)
                         .foregroundStyle(.secondary)
                 }
-                Button("Register login item") { updateLoginItem(register: true) }
+                Button("Turn on automatic start") { updateLoginItem(register: true) }
                     .disabled(loginStatus == .enabled || loginStatus == .requiresApproval)
-                Button("Remove login item") { updateLoginItem(register: false) }
+                Button("Turn off automatic start") { updateLoginItem(register: false) }
                     .disabled(loginStatus == .notRegistered || loginStatus == .notFound)
-                Button("Refresh login status") { loginStatus = SMAppService.mainApp.status }
+                Button("Check status again") { loginStatus = SMAppService.mainApp.status }
                 Divider()
                 Button("Open experiment window") {
                     openWindow(id: "experiment")
@@ -96,10 +96,10 @@ struct Gate0ShellApp: App {
 
     private var loginStatusLabel: String {
         switch loginStatus {
-        case .notRegistered: String(localized: "Not registered")
-        case .enabled: String(localized: "Enabled")
-        case .requiresApproval: String(localized: "Requires approval")
-        case .notFound: String(localized: "Not found")
+        case .notRegistered: String(localized: "Off")
+        case .enabled: String(localized: "On")
+        case .requiresApproval: String(localized: "Needs approval in System Settings")
+        case .notFound: String(localized: "Off (registration missing)")
         @unknown default: String(localized: "Unknown")
         }
     }
