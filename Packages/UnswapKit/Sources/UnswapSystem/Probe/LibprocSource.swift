@@ -44,7 +44,7 @@ public struct LibprocSource: ProcessSource {
         guard path.withUnsafeMutableBytes({ proc_pidpath(pid, $0.baseAddress, UInt32($0.count)) }) > 0 else {
             return nil
         }
-        let executable = String(decoding: path.prefix { $0 != 0 }, as: UTF8.self)
+        let executable = String(decoding: path.prefix { $0 != 0 }, as: Unicode.UTF8.self)
         let name = executable.split(separator: "/").last.map(String.init) ?? executable
 
         var usage = rusage_info_v4()

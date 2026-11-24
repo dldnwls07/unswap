@@ -17,7 +17,7 @@ enum ProcArgs {
         var arguments: [String] = []
         for _ in 0..<count {
             guard let end = bytes[cursor...].firstIndex(of: 0) else { return nil }
-            arguments.append(String(decoding: bytes[cursor..<end], as: UTF8.self))
+            arguments.append(String(decoding: bytes[cursor..<end], as: Unicode.UTF8.self))
             cursor = end + 1
         }
         return arguments
