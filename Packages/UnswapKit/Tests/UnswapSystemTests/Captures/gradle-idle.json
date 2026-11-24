@@ -1,0 +1,114 @@
+{
+  "capturedAt": "2026-11-24T05:38:43Z",
+  "interval": {
+    "awakeSec": 30.01568475,
+    "wallSec": 30.015672708
+  },
+  "memory": {
+    "pressure": "normal",
+    "swapUsedBytes": 1027932160,
+    "totalBytes": 25769803776,
+    "usedBytes": 16326311936
+  },
+  "processes": [
+    {
+      "argv": [
+        "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+        "--add-opens=java.base/java.lang=ALL-UNNAMED",
+        "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+        "--add-opens=java.base/java.util=ALL-UNNAMED",
+        "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+        "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+        "--add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED",
+        "--add-opens=java.base/java.nio.charset=ALL-UNNAMED",
+        "--add-opens=java.base/java.net=ALL-UNNAMED",
+        "--add-opens=java.base/java.util.concurrent=ALL-UNNAMED",
+        "--add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED",
+        "--add-opens=java.xml/javax.xml.namespace=ALL-UNNAMED",
+        "--add-opens=java.base/java.time=ALL-UNNAMED",
+        "-XX:MaxMetaspaceSize=384m",
+        "-XX:+HeapDumpOnOutOfMemoryError",
+        "-Xms256m",
+        "-Xmx512m",
+        "-Dfile.encoding=UTF-8",
+        "-Duser.country=KR",
+        "-Duser.language=ko",
+        "-Duser.variant",
+        "-cp",
+        "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+        "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+        "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+        "9.9.0"
+      ],
+      "children": 1,
+      "cpuNs": 33344089583,
+      "cpuPct": 0.19458312707658618,
+      "established": 18,
+      "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "footprint": 737953256,
+      "ioBytes": 307343360,
+      "ioBytesPerMin": 16375.438511360298,
+      "listen": [
+        60431,
+        60651
+      ],
+      "pid": 11979,
+      "ppid": 1,
+      "role": null,
+      "startMicros": 1795498392119675,
+      "state": null,
+      "tool": null,
+      "version": null
+    },
+    {
+      "argv": [
+        "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+        "-cp",
+        "/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-build-tools-compat/2.3.21/d96ec659bcf373765197eddfcf19995bfeed9896/kotlin-build-tools-compat-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-build-tools-impl/2.3.21/c6c11fd63ff15677c11f14dbdbad624f8d8dbf04/kotlin-build-tools-impl-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-tooling-core/2.3.21/7a050c09910ee587944bc2a7413e2d97d751f647/kotlin-tooling-core-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-build-tools-cri-impl/2.3.21/15fb91d42e1985323b900ed0e0c24e70e601387a/kotlin-build-tools-cri-impl-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-build-tools-api/2.3.21/9b0a49a4d4c570c63a3a2553816bf0539536ab69/kotlin-build-tools-api-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-runner/2.3.21/3245f77bb78bff349c35e0f4dfaede07e9d1249c/kotlin-compiler-runner-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.3.21/c4b47f8e33cdbeedd8c1415ab9f9ade870388162/kotlin-compiler-embeddable-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-daemon-client/2.3.21/8bd63e265ea5e6472f96f7e9e2431d02b4e69f3e/kotlin-daemon-client-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.3.21/a2ee2c4e220fee522f0451b723bab2a43f3481a7/kotlin-stdlib-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains/annotations/13.0/919f0dfe192fb4e063e7dacadee7f8bb9a2672a9/annotations-13.0.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-script-runtime/2.3.21/8dafd7f0eb5efef35a446683a2774fef61c68aeb/kotlin-script-runtime-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-reflect/1.6.10/1cbe9c92c12a94eea200d23c2bbaedaf3daf5132/kotlin-reflect-1.6.10.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-daemon-embeddable/2.3.21/384c12222b10aaa06fdd2163435709efdade5a02/kotlin-daemon-embeddable-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.8.0/ac1dc37a30a93150b704022f8d895ee1bd3a36b3/kotlinx-coroutines-core-jvm-1.8.0.jar",
+        "-Djava.awt.headless=true",
+        "-Djava.rmi.server.hostname=127.0.0.1",
+        "-Xmx512m",
+        "-XX:MaxMetaspaceSize=384m",
+        "-XX:ReservedCodeCacheSize=320m",
+        "-Dkotlin.environment.keepalive",
+        "-ea",
+        "-Dkotlin.daemon.custom.run.files.path.for.tests=~/Library/Application Support/kotlin/daemon",
+        "-XX:+UseCodeCacheFlushing",
+        "-XX:+UseParallelGC",
+        "-Dkotlin.daemon.initiator.marker.file=/tmp/unswap-sample-tmp/kotlin-compiler-client-1661373209438000456-is-running",
+        "--add-exports",
+        "java.base/sun.nio.ch=ALL-UNNAMED",
+        "org.jetbrains.kotlin.daemon.KotlinCompileDaemon",
+        "--daemon-runFilesPath",
+        "~/Library/Application Support/kotlin/daemon",
+        "--daemon-autoshutdownIdleSeconds=7200",
+        "--daemon-compilerClasspath",
+        "/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-build-tools-compat/2.3.21/d96ec659bcf373765197eddfcf19995bfeed9896/kotlin-build-tools-compat-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-build-tools-impl/2.3.21/c6c11fd63ff15677c11f14dbdbad624f8d8dbf04/kotlin-build-tools-impl-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-tooling-core/2.3.21/7a050c09910ee587944bc2a7413e2d97d751f647/kotlin-tooling-core-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-build-tools-cri-impl/2.3.21/15fb91d42e1985323b900ed0e0c24e70e601387a/kotlin-build-tools-cri-impl-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-build-tools-api/2.3.21/9b0a49a4d4c570c63a3a2553816bf0539536ab69/kotlin-build-tools-api-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-runner/2.3.21/3245f77bb78bff349c35e0f4dfaede07e9d1249c/kotlin-compiler-runner-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.3.21/c4b47f8e33cdbeedd8c1415ab9f9ade870388162/kotlin-compiler-embeddable-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-daemon-client/2.3.21/8bd63e265ea5e6472f96f7e9e2431d02b4e69f3e/kotlin-daemon-client-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.3.21/a2ee2c4e220fee522f0451b723bab2a43f3481a7/kotlin-stdlib-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains/annotations/13.0/919f0dfe192fb4e063e7dacadee7f8bb9a2672a9/annotations-13.0.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-script-runtime/2.3.21/8dafd7f0eb5efef35a446683a2774fef61c68aeb/kotlin-script-runtime-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-reflect/1.6.10/1cbe9c92c12a94eea200d23c2bbaedaf3daf5132/kotlin-reflect-1.6.10.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-daemon-embeddable/2.3.21/384c12222b10aaa06fdd2163435709efdade5a02/kotlin-daemon-embeddable-2.3.21.jar:/tmp/unswap-sample/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlinx/kotlinx-coroutines-core-jvm/1.8.0/ac1dc37a30a93150b704022f8d895ee1bd3a36b3/kotlinx-coroutines-core-jvm-1.8.0.jar"
+      ],
+      "children": 0,
+      "cpuNs": 3083256000,
+      "cpuPct": 0.07340079089816534,
+      "established": 0,
+      "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "footprint": 358777960,
+      "ioBytes": 1884160,
+      "ioBytesPerMin": 0,
+      "listen": [
+        17788
+      ],
+      "pid": 13036,
+      "ppid": 11979,
+      "role": null,
+      "startMicros": 1795498484186974,
+      "state": null,
+      "tool": null,
+      "version": null
+    }
+  ],
+  "schema": 1,
+  "system": {
+    "arch": "arm64",
+    "memGB": 24,
+    "os": "Version 27.2.1 (Build 26B131)"
+  }
+}
