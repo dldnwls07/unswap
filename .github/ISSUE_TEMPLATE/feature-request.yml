@@ -1,0 +1,26 @@
+name: Feature Request
+description: Suggest an improvement or capability for Unswap
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: Describe the workflow friction or memory-pressure issue you are hitting on Apple Silicon.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: What should Unswap do? Note that Unswap avoids background auto-killing and stays strictly local with zero telemetry.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any workarounds or existing commands you currently use.
+    validations:
+      required: false

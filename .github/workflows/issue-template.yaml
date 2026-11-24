@@ -1,0 +1,51 @@
+name: Issue Template Check
+
+on:
+  issues:
+    types:
+      - opened
+
+permissions:
+  issues: write
+
+jobs:
+  check-template:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate issue uses a template
+        uses: actions/github-script@3a2844b7e9c422d3c18a287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const assoc = issue.author_association;
+            if (["OWNER", "COLLABORATOR", "MEMBER"].includes(assoc)) {
+              return;
+            }
+            const body = (issue.body || "").trim();
+            const expectedHeadings = [
+              "### What happened?",
+              "### Process or cache path flagged",
+              "### Developer tool / daemon name",
+              "### Target rule or cache/temp path",
+              "### Problem to solve",
+            ];
+            const matchesTemplate = expectedHeadings.some((h) => body.includes(h));
+            if (!matchesTemplate) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body: [
+                  "Thanks for reaching out! Please open issues using one of the repository issue templates so we have the required diagnostics and context.",
+                  "",
+                  "Closing this issue automatically — feel free to re-submit via **New Issue**.",
+                ].join("\n"),
+              });
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                state: "closed",
+                state_reason: "not_planned",
+              });
+            }

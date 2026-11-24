@@ -1,0 +1,26 @@
+name: Cleanup Rule Improvement
+description: Propose a new cache/temp cleanup rule or tighten safety heuristics on an existing rule
+title: "[Cleanup Rule]: "
+labels: ["cleanup-rule"]
+body:
+  - type: input
+    id: rule_target
+    attributes:
+      label: Target rule or cache/temp path
+      placeholder: "e.g., Gradle 8/9 daemon, ~/.gradle/caches/..., Kotlin daemon"
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Proposed rule change or heuristic
+      description: Describe what should be detected/reclaimed or what extra safety check should be required.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Safety & verification notes
+      description: How can we verify this will never cause data loss or break an active build/session?
+    validations:
+      required: true

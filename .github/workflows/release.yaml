@@ -1,0 +1,82 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build and archive artifacts without publishing a GitHub Release"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Select Xcode and verify version
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          expected="$(tr -d '[:space:]' < .xcode-version)"
+          actual="$(xcodebuild -version | awk '/^Xcode / {print $2}')"
+          if [[ "${actual}" != "${expected}" ]]; then
+            echo "error: expected Xcode ${expected}, got ${actual}" >&2
+            exit 1
+          fi
+
+      - name: Build unswap-cli release binary
+        working-directory: Packages/UnswapKit
+        run: swift build -c release --arch arm64 --product unswap-cli -Xswiftc -warnings-as-errors
+
+      - name: Package unswap-cli archive and SHA-256
+        run: |
+          mkdir -p dist
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME}"
+          else
+            VERSION="dry-run-${GITHUB_SHA::7}"
+          fi
+          BIN_PATH="Packages/UnswapKit/.build/arm64-apple-macosx/release/unswap-cli"
+          ARCHIVE="unswap-cli-${VERSION}-macos-arm64.zip"
+          zip -j "dist/${ARCHIVE}" "${BIN_PATH}" LICENSE
+          (cd dist && shasum -a 256 "${ARCHIVE}" > "${ARCHIVE}.sha256")
+          ls -la dist
+
+      # TODO (Week 11): Build Unswap.app (ad-hoc signed, arm64 only), package Unswap.dmg,
+      # generate SHA-256 checksums, and include them in the release assets below.
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: dist
+
+      # TODO (Week 11): Attach Unswap.app / Unswap.dmg and checksums alongside unswap-cli.
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        with:
+          files: |
+            dist/*.zip
+            dist/*.sha256
+          generate_release_notes: true
