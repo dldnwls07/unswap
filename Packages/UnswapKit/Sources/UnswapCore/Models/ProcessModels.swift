@@ -28,11 +28,15 @@ public struct ProcessSnapshot: Sendable, Hashable {
     public let physFootprint: UInt64
     public let listeningPorts: [UInt16]
     public let establishedConnections: Int
+    /// ESTABLISHED connections whose local port is one of `listeningPorts` (clients connected to
+    /// this process). Gate 0: idle Gradle holds ~18 outbound connections, so the total is not an
+    /// activity signal for daemons; inbound is.
+    public let inboundConnections: Int
 
     public init(
         id: ProcessIdentity, parentPID: PID, executablePath: String, arguments: [String],
         cpuTime: Duration, diskIOBytes: UInt64, physFootprint: UInt64,
-        listeningPorts: [UInt16], establishedConnections: Int
+        listeningPorts: [UInt16], establishedConnections: Int, inboundConnections: Int = 0
     ) {
         self.id = id
         self.parentPID = parentPID
@@ -43,6 +47,7 @@ public struct ProcessSnapshot: Sendable, Hashable {
         self.physFootprint = physFootprint
         self.listeningPorts = listeningPorts
         self.establishedConnections = establishedConnections
+        self.inboundConnections = inboundConnections
     }
 
     /// Executable file name ("java", "node"), the RuleRegistry index key.
