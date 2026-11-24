@@ -26,7 +26,7 @@ struct ScanSample {
         let time = SystemTimeSource()
         var engine = Engine()
         let registry = engine.registry
-        let settings = CoreSettings()
+        let settings = SettingsStore().current()
         func needsArguments(_ name: String) -> Bool {
             !registry.rules(forExecutable: name).isEmpty
         }
@@ -48,16 +48,17 @@ struct ScanSample {
             capturedAt: Date(timeIntervalSince1970: end.wall / .seconds(1)),
             wallSec: (end.continuous - start.continuous) / .seconds(1),
             awakeSec: (end.suspending - start.suspending) / .seconds(1),
-            diagnoses: diagnoses(in: tree, registry: registry, tracker: tracker, states: states)
+            diagnoses: diagnoses(in: tree, registry: registry, tracker: tracker, states: states, settings: settings)
         )
     }
 
     private static func diagnoses(
         in tree: ProcessTree, registry: RuleRegistry, tracker: ActivityTracker,
-        states: [ProcessIdentity: ProcessState]
+        states: [ProcessIdentity: ProcessState], settings: CoreSettings
     ) -> [ProcessIdentity: ProcessDiagnosis] {
         let matches = tree.processes.values.compactMap { process in
-            registry.match(process, in: tree).map { (process, $0.rule, $0.match, tracker.rateEvidence(for: process)) }
+            registry.match(process, in: tree, disabled: settings.disabledRules)
+                .map { (process, $0.rule, $0.match, tracker.rateEvidence(for: process)) }
         }
         // Engine returns states. Read the same evidence for diagnostics, including quiet signals.
         let firstContext = RuleContext(tree: tree)

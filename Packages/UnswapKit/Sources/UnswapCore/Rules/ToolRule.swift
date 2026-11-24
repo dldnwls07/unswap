@@ -114,8 +114,10 @@ public struct RuleRegistry: Sendable {
     public func match(
         _ process: ProcessSnapshot, in tree: ProcessTree, disabled: Set<ToolID> = []
     ) -> (rule: any ToolRule, match: ToolMatch)? {
-        for rule in rules(forExecutable: process.executableName) where !disabled.contains(rule.id) {
-            if let match = rule.identify(process, in: tree) { return (rule, match) }
+        for rule in rules(forExecutable: process.executableName) {
+            if let match = rule.identify(process, in: tree) {
+                return disabled.contains(rule.id) ? nil : (rule, match)
+            }
         }
         return nil
     }

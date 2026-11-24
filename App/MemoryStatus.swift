@@ -5,7 +5,7 @@ import UnswapCore
 import UnswapSystem
 
 @Observable
-final class MemoryMonitor {
+final class UnswapMonitor {
     struct Sample: Identifiable {
         let id: Double
         let usedBytes: UInt64
@@ -15,6 +15,11 @@ final class MemoryMonitor {
     private(set) var current: MemoryStats?
     private(set) var samples: [Sample] = []
     private(set) var failed = false
+    private(set) var processes: [GuardianProcess]?
+    private(set) var processScanFailed = false
+    private(set) var settings = SettingsStore().current()
+    private let guardian = GuardianScanner()
+    private let settingsStore = SettingsStore()
     @ObservationIgnored private var polling: Task<Void, Never>?
     @ObservationIgnored private var panelVisible = false
 
@@ -26,12 +31,29 @@ final class MemoryMonitor {
         startPolling()
     }
 
+    var idleMinutes: Int { Int(settings.idleThreshold / .seconds(60)) }
+
+    func setProtection(_ protected: Bool, for tool: ToolID) {
+        var tools = settings.protectedTools
+        if protected { tools.insert(tool) } else { tools.remove(tool) }
+        updateGuardian(idleMinutes: idleMinutes, protectedTools: tools, disabledRules: settings.disabledRules)
+    }
+
+    func updateGuardian(idleMinutes: Int, protectedTools: Set<ToolID>, disabledRules: Set<ToolID>) {
+        settingsStore.save(idleMinutes: idleMinutes, protectedTools: protectedTools, disabledRules: disabledRules)
+        settings = settingsStore.current()
+        processes = nil
+        processScanFailed = false
+        startPolling()
+    }
+
     private func startPolling() {
         polling?.cancel()
         let interval: Duration = .seconds(panelVisible ? 3 : 30)
+        let guardian = guardian
         polling = Task { [weak self] in
             let reader = MemoryReader()
-            while self != nil && !Task.isCancelled {
+            while let settings = self?.settings, !Task.isCancelled {
                 do {
                     let stats = try await reader.read()
                     guard !Task.isCancelled else { return }
@@ -40,6 +62,16 @@ final class MemoryMonitor {
                     guard !Task.isCancelled else { return }
                     self?.failed = true
                     self?.current = nil
+                }
+                do {
+                    let rows = try await guardian.scan(settings: settings)
+                    guard !Task.isCancelled else { return }
+                    self?.processes = rows
+                    self?.processScanFailed = false
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    self?.processes = nil
+                    self?.processScanFailed = true
                 }
                 do { try await Task.sleep(for: interval) } catch { return }
             }
@@ -58,7 +90,7 @@ final class MemoryMonitor {
 }
 
 struct MemoryStatusView: View {
-    let monitor: MemoryMonitor
+    let monitor: UnswapMonitor
 
     var body: some View {
         if let stats = monitor.current {

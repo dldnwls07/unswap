@@ -53,6 +53,13 @@ private func match(_ process: ProcessSnapshot) -> ToolMatch? {
     #expect(states[process.id] == .unknown)
 }
 
+@Test func disabledMCPDoesNotBecomePlainNode() {
+    let process = snap("/usr/local/bin/node", ["node", "/usr/local/bin/npx", "@acme/mcp-server"])
+    let tree = ProcessTree([process])
+    #expect(RuleRegistry.standard.match(process, in: tree)?.match.tool == .mcp)
+    #expect(RuleRegistry.standard.match(process, in: tree, disabled: [.mcp]) == nil)
+}
+
 @Test func gradleCountsInboundNotEstablished() {
     let idle = gradleDaemon() // 18 ESTABLISHED, 0 inbound: the Gate 0 idle shape
     let ctx = RuleContext(tree: ProcessTree([idle]))
