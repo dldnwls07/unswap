@@ -1,0 +1,383 @@
+{
+ "schema": 1,
+ "steps": [
+  {
+   "t": 0,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/8.10.2/libexec/lib/gradle-daemon-main-8.10.2.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/8.10.2/libexec/lib/agents/gradle-instrumentation-agent-8.10.2.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "8.10.2"
+     ],
+     "cpuNs": 12000000000,
+     "ioBytes": 40000000,
+     "footprint": 1153433600,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 23,
+     "inbound": 1
+    },
+    {
+     "pid": 4188,
+     "ppid": 4101,
+     "startMicros": 1764000004000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "-Dorg.gradle.native=false",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-cp",
+      "/opt/gradle-home/caches/8.10.2/workerMain/gradle-worker.jar",
+      "worker.org.gradle.process.internal.worker.GradleWorkerMain",
+      "'Gradle Test Executor 3'"
+     ],
+     "cpuNs": 3000000000,
+     "ioBytes": 0,
+     "footprint": 503316480,
+     "listen": [],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 30,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/8.10.2/libexec/lib/gradle-daemon-main-8.10.2.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/8.10.2/libexec/lib/agents/gradle-instrumentation-agent-8.10.2.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "8.10.2"
+     ],
+     "cpuNs": 39000000000,
+     "ioBytes": 70000000,
+     "footprint": 1153433600,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 23,
+     "inbound": 1
+    },
+    {
+     "pid": 4188,
+     "ppid": 4101,
+     "startMicros": 1764000004000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "-Dorg.gradle.native=false",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-cp",
+      "/opt/gradle-home/caches/8.10.2/workerMain/gradle-worker.jar",
+      "worker.org.gradle.process.internal.worker.GradleWorkerMain",
+      "'Gradle Test Executor 3'"
+     ],
+     "cpuNs": 27000000000,
+     "ioBytes": 0,
+     "footprint": 503316480,
+     "listen": [],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 60,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/8.10.2/libexec/lib/gradle-daemon-main-8.10.2.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/8.10.2/libexec/lib/agents/gradle-instrumentation-agent-8.10.2.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "8.10.2"
+     ],
+     "cpuNs": 66000000000,
+     "ioBytes": 100000000,
+     "footprint": 1153433600,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 23,
+     "inbound": 1
+    },
+    {
+     "pid": 4188,
+     "ppid": 4101,
+     "startMicros": 1764000004000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "-Dorg.gradle.native=false",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-cp",
+      "/opt/gradle-home/caches/8.10.2/workerMain/gradle-worker.jar",
+      "worker.org.gradle.process.internal.worker.GradleWorkerMain",
+      "'Gradle Test Executor 3'"
+     ],
+     "cpuNs": 51000000000,
+     "ioBytes": 0,
+     "footprint": 503316480,
+     "listen": [],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 90,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/8.10.2/libexec/lib/gradle-daemon-main-8.10.2.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/8.10.2/libexec/lib/agents/gradle-instrumentation-agent-8.10.2.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "8.10.2"
+     ],
+     "cpuNs": 93000000000,
+     "ioBytes": 130000000,
+     "footprint": 1153433600,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 23,
+     "inbound": 1
+    },
+    {
+     "pid": 4188,
+     "ppid": 4101,
+     "startMicros": 1764000004000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "-Dorg.gradle.native=false",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-cp",
+      "/opt/gradle-home/caches/8.10.2/workerMain/gradle-worker.jar",
+      "worker.org.gradle.process.internal.worker.GradleWorkerMain",
+      "'Gradle Test Executor 3'"
+     ],
+     "cpuNs": 75000000000,
+     "ioBytes": 0,
+     "footprint": 503316480,
+     "listen": [],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 120,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/8.10.2/libexec/lib/gradle-daemon-main-8.10.2.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/8.10.2/libexec/lib/agents/gradle-instrumentation-agent-8.10.2.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "8.10.2"
+     ],
+     "cpuNs": 120000000000,
+     "ioBytes": 160000000,
+     "footprint": 1153433600,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 23,
+     "inbound": 1
+    },
+    {
+     "pid": 4188,
+     "ppid": 4101,
+     "startMicros": 1764000004000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "-Dorg.gradle.native=false",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-cp",
+      "/opt/gradle-home/caches/8.10.2/workerMain/gradle-worker.jar",
+      "worker.org.gradle.process.internal.worker.GradleWorkerMain",
+      "'Gradle Test Executor 3'"
+     ],
+     "cpuNs": 99000000000,
+     "ioBytes": 0,
+     "footprint": 503316480,
+     "listen": [],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 150,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/8.10.2/libexec/lib/gradle-daemon-main-8.10.2.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/8.10.2/libexec/lib/agents/gradle-instrumentation-agent-8.10.2.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "8.10.2"
+     ],
+     "cpuNs": 147000000000,
+     "ioBytes": 190000000,
+     "footprint": 1153433600,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 23,
+     "inbound": 1
+    },
+    {
+     "pid": 4188,
+     "ppid": 4101,
+     "startMicros": 1764000004000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "-Dorg.gradle.native=false",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-cp",
+      "/opt/gradle-home/caches/8.10.2/workerMain/gradle-worker.jar",
+      "worker.org.gradle.process.internal.worker.GradleWorkerMain",
+      "'Gradle Test Executor 3'"
+     ],
+     "cpuNs": 123000000000,
+     "ioBytes": 0,
+     "footprint": 503316480,
+     "listen": [],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  }
+ ]
+}

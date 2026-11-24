@@ -1,0 +1,251 @@
+{
+ "schema": 1,
+ "steps": [
+  {
+   "t": 0,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/10.0.0/libexec/lib/gradle-daemon-main-10.0.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/10.0.0/libexec/lib/agents/gradle-instrumentation-agent-10.0.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "10.0.0"
+     ],
+     "cpuNs": 12000000000,
+     "ioBytes": 40000000,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 30,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/10.0.0/libexec/lib/gradle-daemon-main-10.0.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/10.0.0/libexec/lib/agents/gradle-instrumentation-agent-10.0.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "10.0.0"
+     ],
+     "cpuNs": 12030000000,
+     "ioBytes": 40004096,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 60,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/10.0.0/libexec/lib/gradle-daemon-main-10.0.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/10.0.0/libexec/lib/agents/gradle-instrumentation-agent-10.0.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "10.0.0"
+     ],
+     "cpuNs": 12060000000,
+     "ioBytes": 40008192,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 90,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/10.0.0/libexec/lib/gradle-daemon-main-10.0.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/10.0.0/libexec/lib/agents/gradle-instrumentation-agent-10.0.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "10.0.0"
+     ],
+     "cpuNs": 12090000000,
+     "ioBytes": 40012288,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 120,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/10.0.0/libexec/lib/gradle-daemon-main-10.0.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/10.0.0/libexec/lib/agents/gradle-instrumentation-agent-10.0.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "10.0.0"
+     ],
+     "cpuNs": 12120000000,
+     "ioBytes": 40016384,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 3700,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/10.0.0/libexec/lib/gradle-daemon-main-10.0.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/10.0.0/libexec/lib/agents/gradle-instrumentation-agent-10.0.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "10.0.0"
+     ],
+     "cpuNs": 15700000000,
+     "ioBytes": 40020480,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  }
+ ]
+}
