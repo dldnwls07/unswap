@@ -1,0 +1,245 @@
+{
+ "schema": 1,
+ "steps": [
+  {
+   "t": 0,
+   "processes": [
+    {
+     "pid": 5201,
+     "ppid": 1,
+     "startMicros": 1764000100000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/homebrew/bin/npx",
+      "-y",
+      "@modelcontextprotocol/server-filesystem",
+      "/tmp/project"
+     ],
+     "cpuNs": 800000000,
+     "ioBytes": 0,
+     "footprint": 60817408,
+     "listen": [],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 5230,
+     "ppid": 1,
+     "startMicros": 1764000120000000,
+     "exe": "/opt/homebrew/bin/uvx",
+     "argv": [
+      "uvx",
+      "mcp-server-fetch"
+     ],
+     "cpuNs": 200000000,
+     "ioBytes": 0,
+     "footprint": 12582912,
+     "listen": [],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 30,
+   "processes": [
+    {
+     "pid": 5201,
+     "ppid": 1,
+     "startMicros": 1764000100000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/homebrew/bin/npx",
+      "-y",
+      "@modelcontextprotocol/server-filesystem",
+      "/tmp/project"
+     ],
+     "cpuNs": 803000000,
+     "ioBytes": 0,
+     "footprint": 60817408,
+     "listen": [],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 5230,
+     "ppid": 1,
+     "startMicros": 1764000120000000,
+     "exe": "/opt/homebrew/bin/uvx",
+     "argv": [
+      "uvx",
+      "mcp-server-fetch"
+     ],
+     "cpuNs": 200000000,
+     "ioBytes": 0,
+     "footprint": 12582912,
+     "listen": [],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 60,
+   "processes": [
+    {
+     "pid": 5201,
+     "ppid": 1,
+     "startMicros": 1764000100000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/homebrew/bin/npx",
+      "-y",
+      "@modelcontextprotocol/server-filesystem",
+      "/tmp/project"
+     ],
+     "cpuNs": 806000000,
+     "ioBytes": 0,
+     "footprint": 60817408,
+     "listen": [],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 5230,
+     "ppid": 1,
+     "startMicros": 1764000120000000,
+     "exe": "/opt/homebrew/bin/uvx",
+     "argv": [
+      "uvx",
+      "mcp-server-fetch"
+     ],
+     "cpuNs": 200000000,
+     "ioBytes": 0,
+     "footprint": 12582912,
+     "listen": [],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 90,
+   "processes": [
+    {
+     "pid": 5201,
+     "ppid": 1,
+     "startMicros": 1764000100000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/homebrew/bin/npx",
+      "-y",
+      "@modelcontextprotocol/server-filesystem",
+      "/tmp/project"
+     ],
+     "cpuNs": 809000000,
+     "ioBytes": 0,
+     "footprint": 60817408,
+     "listen": [],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 5230,
+     "ppid": 1,
+     "startMicros": 1764000120000000,
+     "exe": "/opt/homebrew/bin/uvx",
+     "argv": [
+      "uvx",
+      "mcp-server-fetch"
+     ],
+     "cpuNs": 200000000,
+     "ioBytes": 0,
+     "footprint": 12582912,
+     "listen": [],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 120,
+   "processes": [
+    {
+     "pid": 5201,
+     "ppid": 1,
+     "startMicros": 1764000100000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/homebrew/bin/npx",
+      "-y",
+      "@modelcontextprotocol/server-filesystem",
+      "/tmp/project"
+     ],
+     "cpuNs": 812000000,
+     "ioBytes": 0,
+     "footprint": 60817408,
+     "listen": [],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 5230,
+     "ppid": 1,
+     "startMicros": 1764000120000000,
+     "exe": "/opt/homebrew/bin/uvx",
+     "argv": [
+      "uvx",
+      "mcp-server-fetch"
+     ],
+     "cpuNs": 200000000,
+     "ioBytes": 0,
+     "footprint": 12582912,
+     "listen": [],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 3700,
+   "processes": [
+    {
+     "pid": 5201,
+     "ppid": 1,
+     "startMicros": 1764000100000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/homebrew/bin/npx",
+      "-y",
+      "@modelcontextprotocol/server-filesystem",
+      "/tmp/project"
+     ],
+     "cpuNs": 1170000000,
+     "ioBytes": 0,
+     "footprint": 60817408,
+     "listen": [],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 5230,
+     "ppid": 1,
+     "startMicros": 1764000120000000,
+     "exe": "/opt/homebrew/bin/uvx",
+     "argv": [
+      "uvx",
+      "mcp-server-fetch"
+     ],
+     "cpuNs": 200000000,
+     "ioBytes": 0,
+     "footprint": 12582912,
+     "listen": [],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  }
+ ]
+}

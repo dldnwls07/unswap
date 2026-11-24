@@ -1,0 +1,431 @@
+{
+ "schema": 1,
+ "steps": [
+  {
+   "t": 0,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.1.0/libexec/lib/gradle-daemon-main-9.1.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.1.0/libexec/lib/agents/gradle-instrumentation-agent-9.1.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.1.0"
+     ],
+     "cpuNs": 12000000000,
+     "ioBytes": 40000000,
+     "footprint": 734003200,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 24,
+     "inbound": 2
+    },
+    {
+     "pid": 4150,
+     "ppid": 4101,
+     "startMicros": 1764000002000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "-cp",
+      "/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.3.21/a1b2c3/kotlin-compiler-embeddable-2.3.21.jar:/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.3.21/d4e5f6/kotlin-stdlib-2.3.21.jar:/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-daemon-embeddable/2.3.21/0a1b2c/kotlin-daemon-embeddable-2.3.21.jar",
+      "-Djava.awt.headless=true",
+      "-Djava.rmi.server.hostname=127.0.0.1",
+      "-Xmx2048m",
+      "-XX:+UseParallelGC",
+      "-ea",
+      "org.jetbrains.kotlin.daemon.KotlinCompileDaemon",
+      "--daemon-runFilesPath",
+      "/private/var/folders/zz/T/kotlin/daemon",
+      "--daemon-autoshutdownIdleSeconds=7200",
+      "--daemon-compilerClasspath",
+      "/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.3.21/a1b2c3/kotlin-compiler-embeddable-2.3.21.jar"
+     ],
+     "cpuNs": 30000000000,
+     "ioBytes": 9000000,
+     "footprint": 943718400,
+     "listen": [
+      17031
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 30,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.1.0/libexec/lib/gradle-daemon-main-9.1.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.1.0/libexec/lib/agents/gradle-instrumentation-agent-9.1.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.1.0"
+     ],
+     "cpuNs": 12030000000,
+     "ioBytes": 40000000,
+     "footprint": 734003200,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 24,
+     "inbound": 2
+    },
+    {
+     "pid": 4150,
+     "ppid": 4101,
+     "startMicros": 1764000002000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "-cp",
+      "/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.3.21/a1b2c3/kotlin-compiler-embeddable-2.3.21.jar:/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.3.21/d4e5f6/kotlin-stdlib-2.3.21.jar:/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-daemon-embeddable/2.3.21/0a1b2c/kotlin-daemon-embeddable-2.3.21.jar",
+      "-Djava.awt.headless=true",
+      "-Djava.rmi.server.hostname=127.0.0.1",
+      "-Xmx2048m",
+      "-XX:+UseParallelGC",
+      "-ea",
+      "org.jetbrains.kotlin.daemon.KotlinCompileDaemon",
+      "--daemon-runFilesPath",
+      "/private/var/folders/zz/T/kotlin/daemon",
+      "--daemon-autoshutdownIdleSeconds=7200",
+      "--daemon-compilerClasspath",
+      "/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.3.21/a1b2c3/kotlin-compiler-embeddable-2.3.21.jar"
+     ],
+     "cpuNs": 30030000000,
+     "ioBytes": 9000000,
+     "footprint": 943718400,
+     "listen": [
+      17031
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 60,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.1.0/libexec/lib/gradle-daemon-main-9.1.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.1.0/libexec/lib/agents/gradle-instrumentation-agent-9.1.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.1.0"
+     ],
+     "cpuNs": 12060000000,
+     "ioBytes": 40000000,
+     "footprint": 734003200,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 24,
+     "inbound": 2
+    },
+    {
+     "pid": 4150,
+     "ppid": 4101,
+     "startMicros": 1764000002000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "-cp",
+      "/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.3.21/a1b2c3/kotlin-compiler-embeddable-2.3.21.jar:/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.3.21/d4e5f6/kotlin-stdlib-2.3.21.jar:/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-daemon-embeddable/2.3.21/0a1b2c/kotlin-daemon-embeddable-2.3.21.jar",
+      "-Djava.awt.headless=true",
+      "-Djava.rmi.server.hostname=127.0.0.1",
+      "-Xmx2048m",
+      "-XX:+UseParallelGC",
+      "-ea",
+      "org.jetbrains.kotlin.daemon.KotlinCompileDaemon",
+      "--daemon-runFilesPath",
+      "/private/var/folders/zz/T/kotlin/daemon",
+      "--daemon-autoshutdownIdleSeconds=7200",
+      "--daemon-compilerClasspath",
+      "/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.3.21/a1b2c3/kotlin-compiler-embeddable-2.3.21.jar"
+     ],
+     "cpuNs": 30060000000,
+     "ioBytes": 9000000,
+     "footprint": 943718400,
+     "listen": [
+      17031
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 90,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.1.0/libexec/lib/gradle-daemon-main-9.1.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.1.0/libexec/lib/agents/gradle-instrumentation-agent-9.1.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.1.0"
+     ],
+     "cpuNs": 12090000000,
+     "ioBytes": 40000000,
+     "footprint": 734003200,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 24,
+     "inbound": 2
+    },
+    {
+     "pid": 4150,
+     "ppid": 4101,
+     "startMicros": 1764000002000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "-cp",
+      "/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.3.21/a1b2c3/kotlin-compiler-embeddable-2.3.21.jar:/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.3.21/d4e5f6/kotlin-stdlib-2.3.21.jar:/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-daemon-embeddable/2.3.21/0a1b2c/kotlin-daemon-embeddable-2.3.21.jar",
+      "-Djava.awt.headless=true",
+      "-Djava.rmi.server.hostname=127.0.0.1",
+      "-Xmx2048m",
+      "-XX:+UseParallelGC",
+      "-ea",
+      "org.jetbrains.kotlin.daemon.KotlinCompileDaemon",
+      "--daemon-runFilesPath",
+      "/private/var/folders/zz/T/kotlin/daemon",
+      "--daemon-autoshutdownIdleSeconds=7200",
+      "--daemon-compilerClasspath",
+      "/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.3.21/a1b2c3/kotlin-compiler-embeddable-2.3.21.jar"
+     ],
+     "cpuNs": 30090000000,
+     "ioBytes": 9000000,
+     "footprint": 943718400,
+     "listen": [
+      17031
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 120,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.1.0/libexec/lib/gradle-daemon-main-9.1.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.1.0/libexec/lib/agents/gradle-instrumentation-agent-9.1.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.1.0"
+     ],
+     "cpuNs": 12120000000,
+     "ioBytes": 40000000,
+     "footprint": 734003200,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 24,
+     "inbound": 2
+    },
+    {
+     "pid": 4150,
+     "ppid": 4101,
+     "startMicros": 1764000002000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "-cp",
+      "/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.3.21/a1b2c3/kotlin-compiler-embeddable-2.3.21.jar:/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.3.21/d4e5f6/kotlin-stdlib-2.3.21.jar:/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-daemon-embeddable/2.3.21/0a1b2c/kotlin-daemon-embeddable-2.3.21.jar",
+      "-Djava.awt.headless=true",
+      "-Djava.rmi.server.hostname=127.0.0.1",
+      "-Xmx2048m",
+      "-XX:+UseParallelGC",
+      "-ea",
+      "org.jetbrains.kotlin.daemon.KotlinCompileDaemon",
+      "--daemon-runFilesPath",
+      "/private/var/folders/zz/T/kotlin/daemon",
+      "--daemon-autoshutdownIdleSeconds=7200",
+      "--daemon-compilerClasspath",
+      "/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.3.21/a1b2c3/kotlin-compiler-embeddable-2.3.21.jar"
+     ],
+     "cpuNs": 30120000000,
+     "ioBytes": 9000000,
+     "footprint": 943718400,
+     "listen": [
+      17031
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 3700,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.1.0/libexec/lib/gradle-daemon-main-9.1.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.1.0/libexec/lib/agents/gradle-instrumentation-agent-9.1.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.1.0"
+     ],
+     "cpuNs": 15700000000,
+     "ioBytes": 40000000,
+     "footprint": 734003200,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 24,
+     "inbound": 2
+    },
+    {
+     "pid": 4150,
+     "ppid": 4101,
+     "startMicros": 1764000002000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "-cp",
+      "/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.3.21/a1b2c3/kotlin-compiler-embeddable-2.3.21.jar:/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.3.21/d4e5f6/kotlin-stdlib-2.3.21.jar:/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-daemon-embeddable/2.3.21/0a1b2c/kotlin-daemon-embeddable-2.3.21.jar",
+      "-Djava.awt.headless=true",
+      "-Djava.rmi.server.hostname=127.0.0.1",
+      "-Xmx2048m",
+      "-XX:+UseParallelGC",
+      "-ea",
+      "org.jetbrains.kotlin.daemon.KotlinCompileDaemon",
+      "--daemon-runFilesPath",
+      "/private/var/folders/zz/T/kotlin/daemon",
+      "--daemon-autoshutdownIdleSeconds=7200",
+      "--daemon-compilerClasspath",
+      "/opt/gradle-home/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-compiler-embeddable/2.3.21/a1b2c3/kotlin-compiler-embeddable-2.3.21.jar"
+     ],
+     "cpuNs": 33700000000,
+     "ioBytes": 9000000,
+     "footprint": 943718400,
+     "listen": [
+      17031
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  }
+ ]
+}

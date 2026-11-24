@@ -1,0 +1,37 @@
+name: New Tool Support
+description: Request detection or cleanup support for a developer tool or background daemon
+title: "[New Tool]: "
+labels: ["new-tool"]
+body:
+  - type: input
+    id: tool_name
+    attributes:
+      label: Developer tool / daemon name
+      placeholder: "e.g., Cargo / rust-analyzer, Bazel, Xcode SourceKitService"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Requested support level
+      options:
+        - Detect-only (visibility & memory attribution)
+        - Safe manual cleanup (idle daemon / reclaimable cache)
+    validations:
+      required: true
+  - type: textarea
+    id: detection_signal
+    attributes:
+      label: How can Unswap identify it safely using argv/ports/sockets (without env vars)?
+      description: |
+        Remember Unswap never reads environment variables of other processes.
+        Describe executable name, argv flags, parent process, listening ports, or lock/cache files.
+    validations:
+      required: true
+  - type: textarea
+    id: safety_notes
+    attributes:
+      label: Safety considerations
+      description: When is this process unsafe to terminate (active builds, unsaved state, locks)?
+    validations:
+      required: true

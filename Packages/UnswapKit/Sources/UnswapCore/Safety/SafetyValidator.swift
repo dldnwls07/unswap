@@ -1,0 +1,49 @@
+// The only place a SafeCandidate can be made (Notion 02 · 구조 불변식 3).
+
+public struct SafeCandidate: Hashable, Sendable {
+    public let identity: ProcessIdentity
+    public let tool: ToolID
+    public let version: String
+    public let plan: CleanupPlan
+    public let idleFor: Duration
+    public let evidence: [Evidence]
+
+    fileprivate init(identity: ProcessIdentity, tool: ToolID, version: String, plan: CleanupPlan,
+                     idleFor: Duration, evidence: [Evidence]) {
+        self.identity = identity
+        self.tool = tool
+        self.version = version
+        self.plan = plan
+        self.idleFor = idleFor
+        self.evidence = evidence
+    }
+}
+
+public struct SafetyValidator: Sendable {
+    public init() {}
+
+    public func judge(
+        _ process: ProcessSnapshot, matched: (rule: any ToolRule, match: ToolMatch)?,
+        evidence: [Evidence], activity: Activity?, settings: CoreSettings
+    ) -> ProcessState {
+        guard let (rule, match) = matched, let activity, rule.id == match.tool else { return .unknown }
+        if settings.protectedIdentities.contains(process.id) || settings.protectedTools.contains(match.tool) {
+            return .protected
+        }
+        let active = evidence.filter { !$0.pointsToIdle }
+        guard active.isEmpty else { return .active(active) }
+
+        switch activity {
+        case .active: return .active(active)
+        case .observing: return .observing
+        case .quiet(let idleFor, let wakeHold):
+            guard rule.support.allowsCleanup(version: match.version),
+                  let version = match.version, let plan = rule.cleanupPlan(for: match)
+            else { return .idle(idleFor: idleFor, candidate: false) }
+            guard idleFor >= settings.idleThreshold, !wakeHold else { return .idle(idleFor: idleFor, candidate: true) }
+            return .safeToClean(SafeCandidate(
+                identity: process.id, tool: match.tool, version: version, plan: plan,
+                idleFor: idleFor, evidence: evidence))
+        }
+    }
+}

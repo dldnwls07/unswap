@@ -1,0 +1,71 @@
+import Testing
+@testable import UnswapCore
+
+private let cleanupTools: Set<ToolID> = [.gradle, .kotlinDaemon]
+
+@Test(arguments: fixtureNames)
+func onlySupportedQuietCleanupToolsBecomeSafe(_ name: String) async throws {
+    for states in try await replay(name) {
+        for state in states.values {
+            guard case .safeToClean(let candidate) = state else { continue }
+            #expect(cleanupTools.contains(candidate.tool), "\(name): detect-only tool \(candidate.tool) became safe")
+            let rule = RuleRegistry.standard.rules.first { $0.id == candidate.tool }!
+            #expect(rule.support.allowsCleanup(version: candidate.version))
+            #expect(candidate.evidence.allSatisfy { $0.pointsToIdle }, "\(name): safe with activity evidence")
+            #expect(candidate.idleFor >= CoreSettings().idleThreshold)
+        }
+    }
+}
+
+@Test(arguments: fixtureNames)
+func protectionAlwaysWins(_ name: String) async throws {
+    let all = CoreSettings(protectedTools: [.gradle, .kotlinDaemon, .mcp, .node, .python])
+    for states in try await replay(name, settings: all) {
+        for state in states.values {
+            #expect(state == .protected || state == .unknown, "\(name): \(state)")
+        }
+    }
+}
+
+@Test func idleGradleBecomesSafe() async throws {
+    let steps = try await replay("gradle-idle")
+    #expect(steps[0][4101] == .observing)
+    #expect(steps[3][4101] == .idle(idleFor: .seconds(90), candidate: true))
+    #expect(steps.last![4101]!.isSafe)
+}
+
+@Test func buildingGradleIsNeverIdle() async throws {
+    for states in try await replay("gradle-building") {
+        #expect(states[4101]!.isActive)
+        #expect(states[4188] == .unknown) // the worker is not itself a rule match
+    }
+}
+
+@Test func kotlinFollowsActiveGradle() async throws {
+    for states in try await replay("kotlin-with-active-gradle") {
+        guard case .active(let evidence) = states[4150] else {
+            Issue.record("kotlin not active: \(String(describing: states[4150]))"); continue
+        }
+        #expect(evidence.contains { $0.code == .relatedToolActive })
+    }
+}
+
+@Test func unsupportedGradleStaysIdle() async throws {
+    let steps = try await replay("gradle-10")
+    #expect(steps.allSatisfy { !$0[4101]!.isSafe })
+    #expect(steps.last![4101] == .idle(idleFor: .seconds(3700), candidate: false))
+}
+
+@Test func detectOnlyFixturesNeverOfferCleanup() async throws {
+    for name in ["mcp-orphan", "node-server"] {
+        let last = try await replay(name).last!
+        for state in last.values {
+            guard case .idle(_, let candidate) = state else { Issue.record("\(name): \(state)"); continue }
+            #expect(!candidate)
+        }
+    }
+}
+
+@Test func unknownJavaIsUnknown() async throws {
+    #expect(try await replay("unknown-java").allSatisfy { $0[7401] == .unknown })
+}

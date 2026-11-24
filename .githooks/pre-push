@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(git rev-parse --show-toplevel)"
+
+echo "[pre-push] Running swift test in Packages/UnswapKit..."
+swift test --package-path "${ROOT_DIR}/Packages/UnswapKit"
+
+echo "[pre-push] Ensuring SwiftLint is installed..."
+"${ROOT_DIR}/scripts/install-swiftlint.sh"
+
+echo "[pre-push] Running SwiftLint..."
+"${ROOT_DIR}/.tools/bin/swiftlint" lint --config "${ROOT_DIR}/.swiftlint.yml"

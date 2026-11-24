@@ -1,0 +1,59 @@
+name: Bug Report
+description: Report a crash, incorrect behavior, or CLI/app bug in Unswap
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please include diagnostics below so we can reproduce and diagnose it safely.
+        Never paste secrets, API keys, or environment variables.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can we reproduce the issue?
+      placeholder: |
+        1. Run ...
+        2. Observe ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Unswap version & build
+      placeholder: "e.g., v0.1.0 (ad-hoc / source build)"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: macOS version & Apple Silicon model
+      placeholder: "e.g., macOS 15.3 on M3 Pro (18 GB)"
+    validations:
+      required: true
+  - type: textarea
+    id: cli_scan
+    attributes:
+      label: Output of `unswap-cli scan --json`
+      description: |
+        Run `unswap-cli scan --json` and paste the output (redact any personal project paths if needed).
+      render: json
+    validations:
+      required: false
+  - type: textarea
+    id: crash_logs
+    attributes:
+      label: Crash / diagnostic report (`~/Library/Logs/DiagnosticReports/*.ips`)
+      description: |
+        If Unswap crashed or hung, attach or paste the relevant `*.ips` file from `~/Library/Logs/DiagnosticReports/`.
+      render: text
+    validations:
+      required: false

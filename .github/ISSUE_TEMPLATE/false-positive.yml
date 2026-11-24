@@ -1,0 +1,39 @@
+name: False Positive
+description: Report a process or cache that Unswap wrongly flagged or classified as safe to clean
+title: "[False Positive]: "
+labels: ["false-positive"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        False positives are treated as high-priority safety issues in Unswap.
+        Please provide details below (redact private repo/project names if needed).
+  - type: input
+    id: target
+    attributes:
+      label: Process or cache path flagged
+      placeholder: "e.g., java (Gradle daemon) or /Users/.../Library/Caches/..."
+    validations:
+      required: true
+  - type: textarea
+    id: why_protected
+    attributes:
+      label: Why should this process or path be protected?
+      description: Explain what was running (active IDE session, build, dev server, etc.) and why terminating/cleaning it was unsafe or unwanted.
+    validations:
+      required: true
+  - type: textarea
+    id: cli_scan
+    attributes:
+      label: Output of `unswap-cli scan --json`
+      description: Paste the matching entry from `unswap-cli scan --json`.
+      render: json
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Unswap & macOS version
+      placeholder: "e.g., v0.1.0 / macOS 15.3 (arm64)"
+    validations:
+      required: true

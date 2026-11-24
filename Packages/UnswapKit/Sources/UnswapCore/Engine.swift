@@ -1,0 +1,50 @@
+// One scan: match → evidence → track → judge.
+
+public struct Engine: Sendable {
+    public let registry: RuleRegistry
+    public private(set) var tracker: ActivityTracker
+    private let validator = SafetyValidator()
+
+    public init(registry: RuleRegistry = .standard, policy: IdlePolicy = IdlePolicy()) {
+        self.registry = registry
+        self.tracker = ActivityTracker(policy: policy)
+    }
+
+    public mutating func scan(
+        _ source: some ProcessSource, time: some TimeSource, settings: some SettingsSource
+    ) async throws -> [ProcessIdentity: ProcessState] {
+        let snapshots = try await source.snapshot(argvFor: registry.argvExecutableNames)
+        return evaluate(snapshots, at: time.now(), settings: settings.current())
+    }
+
+    public mutating func evaluate(
+        _ snapshots: [ProcessSnapshot], at now: TimeReading, settings: CoreSettings
+    ) -> [ProcessIdentity: ProcessState] {
+        let tree = ProcessTree(snapshots)
+        tracker.advance(to: now)
+        let matched = snapshots.compactMap { process in
+            registry.match(process, in: tree, disabled: settings.disabledRules).map { (process, $0.rule, $0.match) }
+        }
+        let tracker = self.tracker
+        func evidence(_ activeTools: Set<ToolID>) -> [[Evidence]] {
+            let ctx = RuleContext(tree: tree, activeTools: activeTools)
+            return matched.map { process, rule, _ in
+                tracker.rateEvidence(for: process) + rule.evidence(for: process, ctx: ctx)
+            }
+        }
+        // ponytail: two passes resolve one level of cross-tool dependency (Kotlin → Gradle).
+        let firstPass = evidence([])
+        let activeTools = Set(zip(matched, firstPass).filter { $1.contains { !$0.pointsToIdle } }.map { $0.0.1.id })
+        let finalEvidence = evidence(activeTools)
+
+        var states = Dictionary(
+            snapshots.map { ($0.id, ProcessState.unknown) }, uniquingKeysWith: { first, _ in first })
+        for ((process, rule, match), evidence) in zip(matched, finalEvidence) {
+            let activity = self.tracker.record(process, evidence: evidence)
+            states[process.id] = validator.judge(process, matched: (rule, match), evidence: evidence,
+                                                 activity: activity, settings: settings)
+        }
+        self.tracker.prune(keeping: Set(matched.map(\.0.id)))
+        return states
+    }
+}

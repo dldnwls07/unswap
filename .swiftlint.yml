@@ -1,0 +1,22 @@
+included:
+  - Packages/UnswapKit/Sources
+  - Packages/UnswapKit/Tests
+  - App
+
+excluded:
+  - .build
+  - .tools
+  - Packages/UnswapKit/.build
+  - Packages/UnswapKit/Tests/UnswapCoreTests/Fixtures
+
+custom_rules:
+  kill_outside_terminator:
+    name: "kill() outside SignalTerminator"
+    regex: '\b(kill|killpg)\s*\('
+    excluded: ".*SignalTerminator\\.swift"
+    severity: error
+  process_spawn_outside_fallback:
+    name: "Process / posix_spawn outside PSFallback"
+    regex: '\b(Process\s*\(|posix_spawn|NSTask)'
+    excluded: ".*PSFallback\\.swift"
+    severity: error
