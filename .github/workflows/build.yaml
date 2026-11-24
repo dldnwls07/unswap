@@ -30,3 +30,9 @@ jobs:
         run: |
           swift build -Xswiftc -warnings-as-errors
           swift test -Xswiftc -warnings-as-errors
+
+      - name: Build Unswap app
+        run: |
+          xcodebuild -project Unswap.xcodeproj -scheme Unswap -configuration Debug \
+            -destination 'platform=macOS,arch=arm64' \
+            CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build

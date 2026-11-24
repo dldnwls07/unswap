@@ -1,0 +1,107 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 60;
+	objects = {
+		100000000000000000000001 = {
+			isa = PBXProject;
+			attributes = { LastSwiftUpdateCheck = 2720; LastUpgradeCheck = 2720; };
+			buildConfigurationList = 100000000000000000000010;
+			compatibilityVersion = "Xcode 15.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, ko, Base);
+			mainGroup = 100000000000000000000002;
+			packageReferences = (100000000000000000000016);
+			productRefGroup = 100000000000000000000004;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (100000000000000000000005);
+		};
+		100000000000000000000002 = {isa = PBXGroup; children = (100000000000000000000003, 100000000000000000000004); sourceTree = "<group>"; };
+		100000000000000000000003 = {
+			isa = PBXGroup;
+			children = (100000000000000000000006, 100000000000000000000007, 100000000000000000000008);
+			path = App;
+			sourceTree = "<group>";
+		};
+		100000000000000000000004 = {isa = PBXGroup; children = (100000000000000000000009); name = Products; sourceTree = "<group>"; };
+		100000000000000000000005 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 100000000000000000000011;
+			buildPhases = (10000000000000000000000A, 10000000000000000000000B, 10000000000000000000000C);
+			buildRules = ();
+			dependencies = ();
+			name = Unswap;
+			packageProductDependencies = (100000000000000000000017, 100000000000000000000018);
+			productName = Unswap;
+			productReference = 100000000000000000000009;
+			productType = "com.apple.product-type.application";
+		};
+		100000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnswapApp.swift; sourceTree = "<group>"; };
+		100000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryStatus.swift; sourceTree = "<group>"; };
+		100000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		100000000000000000000009 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Unswap.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		10000000000000000000000A = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (10000000000000000000000D, 10000000000000000000000E); runOnlyForDeploymentPostprocessing = 0; };
+		10000000000000000000000B = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (100000000000000000000019, 10000000000000000000001A); runOnlyForDeploymentPostprocessing = 0; };
+		10000000000000000000000C = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (10000000000000000000000F); runOnlyForDeploymentPostprocessing = 0; };
+		10000000000000000000000D = {isa = PBXBuildFile; fileRef = 100000000000000000000006; };
+		10000000000000000000000E = {isa = PBXBuildFile; fileRef = 100000000000000000000007; };
+		10000000000000000000000F = {isa = PBXBuildFile; fileRef = 100000000000000000000008; };
+		100000000000000000000010 = {isa = XCConfigurationList; buildConfigurations = (100000000000000000000012, 100000000000000000000013); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		100000000000000000000011 = {isa = XCConfigurationList; buildConfigurations = (100000000000000000000014, 100000000000000000000015); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		100000000000000000000012 = {isa = XCBuildConfiguration; buildSettings = { ALWAYS_SEARCH_USER_PATHS = NO; SDKROOT = macosx; }; name = Debug; };
+		100000000000000000000013 = {isa = XCBuildConfiguration; buildSettings = { ALWAYS_SEARCH_USER_PATHS = NO; SDKROOT = macosx; }; name = Release; };
+		100000000000000000000014 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CODE_SIGN_IDENTITY = "-";
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_DEBUG_DYLIB = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSUIElement = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				OTHER_CODE_SIGN_FLAGS = "--options runtime";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.dldnwls07.unswap;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		100000000000000000000015 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CODE_SIGN_IDENTITY = "-";
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSUIElement = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				OTHER_CODE_SIGN_FLAGS = "--options runtime";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.dldnwls07.unswap;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		100000000000000000000016 = {isa = XCLocalSwiftPackageReference; relativePath = Packages/UnswapKit; };
+		100000000000000000000017 = {isa = XCSwiftPackageProductDependency; package = 100000000000000000000016; productName = UnswapCore; };
+		100000000000000000000018 = {isa = XCSwiftPackageProductDependency; package = 100000000000000000000016; productName = UnswapSystem; };
+		100000000000000000000019 = {isa = PBXBuildFile; productRef = 100000000000000000000017; };
+		10000000000000000000001A = {isa = PBXBuildFile; productRef = 100000000000000000000018; };
+	};
+	rootObject = 100000000000000000000001;
+}
