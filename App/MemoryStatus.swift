@@ -12,18 +12,34 @@ final class UnswapMonitor {
     }
 
     private let started = ContinuousClock().now
+    private(set) var hardware = HardwareInfoReader.read()
     private(set) var current: MemoryStats?
     private(set) var samples: [Sample] = []
     private(set) var failed = false
     private(set) var processes: [GuardianProcess]?
     private(set) var processScanFailed = false
     private(set) var settings = SettingsStore().current()
+    private(set) var cleaningIdentity: ProcessIdentity?
+    private(set) var lastCleanupResult: CleanupResult?
+    private(set) var updateState: UpdateCheckState = .idle
+    private(set) var checkingUpdates = false
     private let guardian = GuardianScanner()
+    private let memoryReader = MemoryReader()
     private let settingsStore = SettingsStore()
+    private let updateChecker = UpdateChecker(
+        currentVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
+    )
     @ObservationIgnored private var polling: Task<Void, Never>?
     @ObservationIgnored private var panelVisible = false
+    @ObservationIgnored private var checkingDueUpdates = false
 
     init() { startPolling() }
+
+    /// Re-reads hardware summary and triggers an immediate memory and process refresh.
+    func refreshNow() {
+        hardware = HardwareInfoReader.read()
+        startPolling()
+    }
 
     func setPanelVisible(_ visible: Bool) {
         guard visible != panelVisible else { return }
@@ -47,34 +63,82 @@ final class UnswapMonitor {
         startPolling()
     }
 
+    func clean(identity: ProcessIdentity) async {
+        guard cleaningIdentity == nil else { return }
+        cleaningIdentity = identity
+        polling?.cancel()
+        let result = await guardian.clean(identity: identity, settings: settings)
+        lastCleanupResult = result
+        cleaningIdentity = nil
+        startPolling()
+    }
+
+    func dismissCleanupResult() {
+        lastCleanupResult = nil
+    }
+
+    func checkForUpdates() async {
+        guard !checkingUpdates else { return }
+        checkingUpdates = true
+        let state = await updateChecker.checkNow()
+        updateState = state
+        checkingUpdates = false
+    }
+
+    func skipUpdate(version: String) {
+        updateChecker.skip(version: version)
+        updateState = .idle
+    }
+
+    private func triggerDueUpdateCheckIfNeeded() {
+        guard !checkingDueUpdates else { return }
+        checkingDueUpdates = true
+        Task { [weak self] in
+            guard let self else { return }
+            if let state = await self.updateChecker.checkIfDue() {
+                self.updateState = state
+            }
+            self.checkingDueUpdates = false
+        }
+    }
+
     private func startPolling() {
         polling?.cancel()
         let interval: Duration = .seconds(panelVisible ? 3 : 30)
         let guardian = guardian
+        let reader = memoryReader
         polling = Task { [weak self] in
-            let reader = MemoryReader()
             while let settings = self?.settings, !Task.isCancelled {
-                do {
-                    let stats = try await reader.read()
-                    guard !Task.isCancelled else { return }
-                    self?.record(stats)
-                } catch {
-                    guard !Task.isCancelled else { return }
-                    self?.failed = true
-                    self?.current = nil
-                }
-                do {
-                    let rows = try await guardian.scan(settings: settings)
-                    guard !Task.isCancelled else { return }
-                    self?.processes = rows
-                    self?.processScanFailed = false
-                } catch {
-                    guard !Task.isCancelled else { return }
-                    self?.processes = nil
-                    self?.processScanFailed = true
-                }
+                self?.triggerDueUpdateCheckIfNeeded()
+                await self?.pollMemory(using: reader)
+                await self?.pollProcesses(using: guardian, settings: settings)
                 do { try await Task.sleep(for: interval) } catch { return }
             }
+        }
+    }
+
+    private func pollMemory(using reader: MemoryReader) async {
+        do {
+            let stats = try await reader.read()
+            guard !Task.isCancelled else { return }
+            record(stats)
+        } catch {
+            guard !Task.isCancelled else { return }
+            failed = true
+            current = nil
+        }
+    }
+
+    private func pollProcesses(using guardian: GuardianScanner, settings: CoreSettings) async {
+        do {
+            let rows = try await guardian.scan(settings: settings)
+            guard !Task.isCancelled else { return }
+            processes = rows
+            processScanFailed = false
+        } catch {
+            guard !Task.isCancelled else { return }
+            processes = nil
+            processScanFailed = true
         }
     }
 
@@ -95,31 +159,17 @@ struct MemoryStatusView: View {
     var body: some View {
         if let stats = monitor.current {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Memory usage").font(.subheadline)
-                    Spacer()
-                    Label(stats.pressure.title, systemImage: "circle.fill")
-                        .foregroundStyle(Color(nsColor: stats.pressure.color))
-                        .font(.subheadline.weight(.semibold))
-                        .accessibilityLabel(Text("Memory pressure") + Text(" ") + Text(stats.pressure.title))
-                }
+                headerRow(for: stats)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(bytes(stats.usedBytes)).font(.title2.weight(.semibold))
                     Text("of \(bytes(stats.totalBytes))").foregroundStyle(.secondary)
                 }
                 .monospacedDigit()
                 if monitor.samples.count > 1 {
-                    Chart(monitor.samples) { sample in
-                        LineMark(x: .value("Time", sample.id), y: .value("Memory usage", Double(sample.usedBytes)))
-                            .foregroundStyle(Color(nsColor: stats.pressure.color))
-                    }
-                    .chartYScale(domain: 0...Double(max(stats.totalBytes, 1)))
-                    .chartXAxis(.hidden)
-                    .chartYAxis(.hidden)
-                    .frame(height: 44)
-                    .accessibilityLabel("Memory usage over recent samples")
+                    chart(for: stats)
                 }
                 LabeledContent("Swap used", value: bytes(stats.swapUsedBytes))
+                    .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
         } else if monitor.failed {
@@ -130,6 +180,49 @@ struct MemoryStatusView: View {
         }
     }
 
+    private func headerRow(for stats: MemoryStats) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Memory usage").font(.subheadline)
+            Spacer()
+            HStack(spacing: 6) {
+                Label(stats.pressure.title, systemImage: "circle.fill")
+                    .foregroundStyle(Color(nsColor: stats.pressure.color))
+                    .font(.subheadline.weight(.semibold))
+                if let percent = stats.pressurePercent {
+                    Text(verbatim: "\(percent)%")
+                        .foregroundStyle(.secondary)
+                        .font(.subheadline)
+                        .monospacedDigit()
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(pressureAccessibilityLabel(for: stats))
+        }
+    }
+
+    private func pressureAccessibilityLabel(for stats: MemoryStats) -> Text {
+        if let percent = stats.pressurePercent {
+            Text("Memory pressure") + Text(" ") + Text(stats.pressure.title) + Text(verbatim: ", \(percent)%")
+        } else {
+            Text("Memory pressure") + Text(" ") + Text(stats.pressure.title)
+        }
+    }
+
+    private func chart(for stats: MemoryStats) -> some View {
+        let accent = Color(nsColor: stats.pressure.color)
+        return Chart(monitor.samples) { sample in
+            AreaMark(x: .value("Time", sample.id), y: .value("Memory usage", Double(sample.usedBytes)))
+                .foregroundStyle(accent.opacity(0.14))
+            LineMark(x: .value("Time", sample.id), y: .value("Memory usage", Double(sample.usedBytes)))
+                .foregroundStyle(accent)
+        }
+        .chartYScale(domain: 0...Double(max(stats.totalBytes, 1)))
+        .chartXAxis(.hidden)
+        .chartYAxis(.hidden)
+        .frame(height: 44)
+        .accessibilityLabel("Memory usage over recent samples")
+    }
+
     private func bytes(_ value: UInt64) -> String {
         ByteCountFormatter.string(fromByteCount: Int64(clamping: value), countStyle: .memory)
     }
@@ -137,20 +230,39 @@ struct MemoryStatusView: View {
 
 struct MemoryMenuLabel: View {
     let pressure: MemoryStats.Pressure?
+    let pressurePercent: Int?
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        if let pressure,
-           let image = NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)?
-            .withSymbolConfiguration(.init(paletteColors: [pressure.color(forDark: colorScheme == .dark)])) {
+        if let pressure, let image = statusDotImage(for: pressure) {
             Label {
-                Text("Unswap")
+                if let pressurePercent {
+                    Text(verbatim: "\(pressurePercent)%").monospacedDigit()
+                } else {
+                    Text("Unswap")
+                }
             } icon: {
                 Image(nsImage: image).renderingMode(.original)
             }
-            .accessibilityLabel(Text("Unswap") + Text(" ") + Text(pressure.title))
+            .accessibilityLabel(menuAccessibilityLabel(for: pressure))
         } else {
-            Label("Unswap", systemImage: "circle.dotted")
+            Label("Unswap", systemImage: "memorychip")
+        }
+    }
+
+    private func statusDotImage(for pressure: MemoryStats.Pressure) -> NSImage? {
+        let config = NSImage.SymbolConfiguration(pointSize: 9, weight: .regular)
+            .applying(.init(paletteColors: [pressure.color(forDark: colorScheme == .dark)]))
+        return NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)?
+            .withSymbolConfiguration(config)
+    }
+
+    private func menuAccessibilityLabel(for pressure: MemoryStats.Pressure) -> Text {
+        if let pressurePercent {
+            Text("Unswap") + Text(verbatim: ", ") + Text("Memory pressure") + Text(" ") + Text(pressure.title)
+                + Text(verbatim: ", \(pressurePercent)%")
+        } else {
+            Text("Unswap") + Text(" ") + Text(pressure.title)
         }
     }
 }

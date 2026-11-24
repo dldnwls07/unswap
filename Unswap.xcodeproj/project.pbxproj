@@ -22,7 +22,7 @@
 		100000000000000000000002 = {isa = PBXGroup; children = (100000000000000000000003, 100000000000000000000004); sourceTree = "<group>"; };
 		100000000000000000000003 = {
 			isa = PBXGroup;
-			children = (100000000000000000000006, 100000000000000000000007, 100000000000000000000008, 10000000000000000000001B);
+			children = (100000000000000000000006, 100000000000000000000007, 100000000000000000000008, 10000000000000000000001B, 10000000000000000000001D, 10000000000000000000001F, 100000000000000000000021);
 			path = App;
 			sourceTree = "<group>";
 		};
@@ -43,7 +43,7 @@
 		100000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryStatus.swift; sourceTree = "<group>"; };
 		100000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		100000000000000000000009 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Unswap.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		10000000000000000000000A = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (10000000000000000000000D, 10000000000000000000000E, 10000000000000000000001C); runOnlyForDeploymentPostprocessing = 0; };
+		10000000000000000000000A = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (10000000000000000000000D, 10000000000000000000000E, 10000000000000000000001C, 10000000000000000000001E, 100000000000000000000020, 100000000000000000000022); runOnlyForDeploymentPostprocessing = 0; };
 		10000000000000000000000B = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (100000000000000000000019, 10000000000000000000001A); runOnlyForDeploymentPostprocessing = 0; };
 		10000000000000000000000C = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (10000000000000000000000F); runOnlyForDeploymentPostprocessing = 0; };
 		10000000000000000000000D = {isa = PBXBuildFile; fileRef = 100000000000000000000006; };
@@ -104,6 +104,12 @@
 		10000000000000000000001A = {isa = PBXBuildFile; productRef = 100000000000000000000018; };
 		10000000000000000000001B = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessGuardian.swift; sourceTree = "<group>"; };
 		10000000000000000000001C = {isa = PBXBuildFile; fileRef = 10000000000000000000001B; };
+		10000000000000000000001D = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		10000000000000000000001E = {isa = PBXBuildFile; fileRef = 10000000000000000000001D; };
+		10000000000000000000001F = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuardianInspector.swift; sourceTree = "<group>"; };
+		100000000000000000000020 = {isa = PBXBuildFile; fileRef = 10000000000000000000001F; };
+		100000000000000000000021 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		100000000000000000000022 = {isa = PBXBuildFile; fileRef = 100000000000000000000021; };
 	};
 	rootObject = 100000000000000000000001;
 }

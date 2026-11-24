@@ -2,90 +2,180 @@ import AppKit
 import ServiceManagement
 import SwiftUI
 import UnswapCore
+import UnswapSystem
 
 @main
 struct UnswapApp: App {
+    @NSApplicationDelegateAdaptor(UnswapAppDelegate.self) private var appDelegate
     @Environment(\.openWindow) private var openWindow
     @State private var monitor = UnswapMonitor()
-    @State private var page: AppPage? = .processes
+    @State private var page: AppPage? = .dashboard
     @State private var selectedProcess: ProcessIdentity?
+
+    private var readyCount: Int {
+        monitor.processes?.filter(\.ready).count ?? 0
+    }
 
     var body: some Scene {
         MenuBarExtra {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    Text("Unswap").font(.headline)
-                    Spacer()
-                    Button {
-                        show(.settings)
-                    } label: {
-                        Label("Settings", systemImage: "gearshape")
-                            .labelStyle(.iconOnly)
-                    }
-                    .help("Settings")
-                }
-                MemoryStatusView(monitor: monitor)
-                Divider()
-                guardianSummary
-                Divider()
-                HStack {
-                    Button("Open Unswap") { show(.processes) }
-                    Spacer()
-                    Button("Quit Unswap") { NSApp.terminate(nil) }
-                }
-            }
-            .padding(16)
-            .frame(width: 360)
-            .onAppear { monitor.setPanelVisible(true) }
-            .onDisappear { monitor.setPanelVisible(false) }
+            menuBarContent
+                .onAppear { bindDelegate() }
         } label: {
-            MemoryMenuLabel(pressure: monitor.current?.pressure)
+            MemoryMenuLabel(
+                pressure: monitor.current?.pressure,
+                pressurePercent: monitor.current?.pressurePercent
+            )
         }
         .menuBarExtraStyle(.window)
 
         Window("Unswap", id: "main") {
             NavigationSplitView {
-                List(selection: $page) {
-                    Label("Development processes", systemImage: "list.bullet.rectangle").tag(AppPage.processes)
-                    Label("Memory", systemImage: "memorychip").tag(AppPage.memory)
-                    Label("Settings", systemImage: "gearshape").tag(AppPage.settings)
-                }
-                .navigationSplitViewColumnWidth(150)
+                sidebarView
             } detail: {
-                switch page ?? .processes {
-                case .processes:
-                    GuardianProcessList(monitor: monitor, selected: $selectedProcess)
-                        .navigationTitle("Development processes")
-                case .memory:
-                    Form {
-                        Section { MemoryStatusView(monitor: monitor) }
-                    }
-                    .formStyle(.grouped)
-                    .navigationTitle("Memory")
-                case .settings:
-                    AppSettingsView(monitor: monitor)
-                        .navigationTitle("Settings")
+                detailContent
+            }
+            .onAppear { bindDelegate() }
+        }
+        .defaultSize(width: 820, height: 500)
+    }
+
+    private var menuBarContent: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("Unswap").font(.headline)
+                Spacer()
+                Button {
+                    show(.settings)
+                } label: {
+                    Label("Settings", systemImage: "gearshape")
+                        .labelStyle(.iconOnly)
                 }
+                .buttonStyle(.borderless)
+                .help("Settings")
+                .keyboardShortcut(",", modifiers: .command)
+            }
+            MemoryStatusView(monitor: monitor)
+            Divider()
+            guardianSummary
+            Divider()
+            HStack {
+                Button("Open Unswap") { show(.dashboard) }
+                    .keyboardShortcut("o", modifiers: .command)
+                Spacer()
+                Button("Quit Unswap") { NSApp.terminate(nil) }
+                    .keyboardShortcut("q", modifiers: .command)
             }
         }
-        .defaultSize(width: 640, height: 420)
-        .defaultLaunchBehavior(.suppressed)
+        .padding(14)
+        .frame(width: 340)
+        .onAppear { monitor.setPanelVisible(true) }
+        .onDisappear { monitor.setPanelVisible(false) }
+    }
+
+    private var sidebarView: some View {
+        List(selection: $page) {
+            Label("Dashboard", systemImage: "square.grid.2x2")
+                .tag(AppPage.dashboard)
+            Label("Development processes", systemImage: "list.bullet.rectangle")
+                .badge(readyCount)
+                .tag(AppPage.processes)
+            Label("Memory", systemImage: "memorychip")
+                .tag(AppPage.memory)
+            Label("Settings", systemImage: "gearshape")
+                .tag(AppPage.settings)
+        }
+        .listStyle(.sidebar)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            sidebarBottomBar
+        }
+        .navigationSplitViewColumnWidth(min: 170, ideal: 195, max: 225)
+    }
+
+    private var sidebarBottomBar: some View {
+        VStack(spacing: 0) {
+            Divider()
+            HStack(spacing: 14) {
+                Button {
+                    page = .settings
+                } label: {
+                    Label("Settings", systemImage: "gearshape")
+                        .labelStyle(.iconOnly)
+                }
+                .help("Settings")
+
+                Button {
+                    monitor.refreshNow()
+                } label: {
+                    Label("Refresh", systemImage: "arrow.clockwise")
+                        .labelStyle(.iconOnly)
+                }
+                .help("Refresh")
+
+                Spacer()
+
+                Button {
+                    NSApp.terminate(nil)
+                } label: {
+                    Label("Quit Unswap", systemImage: "power")
+                        .labelStyle(.iconOnly)
+                }
+                .help("Quit Unswap")
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+        }
+    }
+
+    @ViewBuilder
+    private var detailContent: some View {
+        switch page ?? .dashboard {
+        case .dashboard:
+            DashboardView(
+                monitor: monitor,
+                onOpenProcesses: { page = .processes },
+                onOpenMemory: { page = .memory }
+            )
+        case .processes:
+            GuardianProcessList(monitor: monitor, selected: $selectedProcess)
+                .navigationTitle("Development processes")
+        case .memory:
+            Form {
+                Section { MemoryStatusView(monitor: monitor) }
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Memory")
+        case .settings:
+            AppSettingsView(monitor: monitor)
+                .navigationTitle("Settings")
+        }
     }
 
     private var guardianSummary: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Development processes").font(.headline)
-            if let rows = monitor.processes, !rows.isEmpty {
-                let ready = rows.filter(\.ready).count
-                if ready > 0 {
-                    Text("\(ready) meet cleanup criteria").foregroundStyle(.secondary)
+            HStack {
+                Text("Development processes").font(.headline)
+                Spacer()
+                if let count = monitor.processes?.count, count > 0 {
+                    Text(verbatim: "\(count)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
                 }
-                ForEach(rows.prefix(3)) { row in
+            }
+            if let rows = monitor.processes, !rows.isEmpty {
+                if readyCount > 0 {
+                    Text("\(readyCount) meet cleanup criteria")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(rows.prefix(4)) { row in
                     Button {
                         selectedProcess = row.id
                         show(.processes)
                     } label: {
-                        GuardianProcessRow(process: row)
+                        GuardianProcessRow(process: row, compact: true)
                     }
                     .buttonStyle(.plain)
                 }
@@ -95,14 +185,22 @@ struct UnswapApp: App {
         }
     }
 
+    private func bindDelegate() {
+        appDelegate.openMainWindow = { show(.dashboard) }
+    }
+
     private func show(_ page: AppPage) {
         self.page = page
+        if NSApp.activationPolicy() != .accessory {
+            NSApp.setActivationPolicy(.accessory)
+        }
         openWindow(id: "main")
-        NSApp.activate()
+        NSApp.activate(ignoringOtherApps: true)
     }
 }
 
 private enum AppPage: Hashable {
+    case dashboard
     case processes
     case memory
     case settings
@@ -149,6 +247,22 @@ private struct AppSettingsView: View {
                     Toggle(tool.displayName, isOn: detection(for: tool))
                 }
             }
+            Section("Updates") {
+                LabeledContent(
+                    "Current version",
+                    value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
+                )
+                HStack {
+                    Button("Check for Updates") {
+                        Task { await monitor.checkForUpdates() }
+                    }
+                    .disabled(monitor.checkingUpdates)
+                    if monitor.checkingUpdates {
+                        ProgressView().controlSize(.small)
+                    }
+                }
+                updateStatusView
+            }
         }
         .formStyle(.grouped)
         .onAppear { status = SMAppService.mainApp.status }
@@ -184,6 +298,49 @@ private struct AppSettingsView: View {
             if enabled { try service.register() } else { try service.unregister() }
         } catch {
             self.error = error.localizedDescription
+        }
+    }
+
+    @ViewBuilder
+    private var updateStatusView: some View {
+        switch monitor.updateState {
+        case .idle:
+            EmptyView()
+        case .upToDate:
+            Text("Unswap is up to date.")
+                .foregroundStyle(.secondary)
+        case .rateLimited:
+            Text("GitHub rate limit reached. Try again later.")
+                .foregroundStyle(.secondary)
+        case .failed(let message):
+            Text(verbatim: message)
+                .foregroundStyle(.secondary)
+        case .available(let offer, _):
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Version \(offer.version) is available.")
+                    .fontWeight(.semibold)
+                Text("Ad-hoc builds update manually. Verify the SHA-256 checksum after downloading.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if let notes = offer.notes {
+                    Text(verbatim: String(notes.prefix(300)))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                HStack(spacing: 8) {
+                    Button("Open Release Page") {
+                        NSWorkspace.shared.open(offer.releaseURL)
+                    }
+                    if let downloadURL = offer.downloadURL {
+                        Button("Download") {
+                            NSWorkspace.shared.open(downloadURL)
+                        }
+                    }
+                    Button("Skip This Version") {
+                        monitor.skipUpdate(version: offer.version)
+                    }
+                }
+            }
         }
     }
 }
