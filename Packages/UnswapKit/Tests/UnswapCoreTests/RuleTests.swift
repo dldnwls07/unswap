@@ -67,3 +67,78 @@ private func match(_ process: ProcessSnapshot) -> ToolMatch? {
     let client = gradleDaemon(inbound: 1)
     #expect(GradleRule().evidence(for: client, ctx: ctx).contains { $0.code == .clientConnections && !$0.pointsToIdle })
 }
+
+@Test func extractsDirectMCPDetails() {
+    let dataAgent = ProcessSnapshot(
+        id: ProcessIdentity(pid: 1017, startMicros: 1),
+        parentPID: 1010,
+        executablePath: "/opt/homebrew/bin/node",
+        arguments: ["node", "mcp/dist/index.js", "--mode=data-agent-kit"],
+        cpuTime: .zero, diskIOBytes: 0, physFootprint: 0,
+        listeningPorts: [], establishedConnections: 0,
+        workingDirectory: "/Users/alice/plugins/data-agent-kit-plugin"
+    )
+    let notebook = snap("/opt/homebrew/bin/node", ["node", "mcp/dist/notebook-mcp.js"], ppid: 1010)
+    let playwright = snap(
+        "/opt/homebrew/bin/node",
+        ["node", "/Users/alice/.npm/_npx/9833c18b/node_modules/.bin/playwright-mcp"],
+        ppid: 2856
+    )
+    let pluginMCP = ProcessSnapshot(
+        id: ProcessIdentity(pid: 58624, startMicros: 1),
+        parentPID: 1010,
+        executablePath: "/opt/homebrew/bin/node",
+        arguments: ["node", "./mcp/launch.mjs"],
+        cpuTime: .zero, diskIOBytes: 0, physFootprint: 0,
+        listeningPorts: [], establishedConnections: 0,
+        workingDirectory: "/Users/alice/.codex/plugins/cache/openai/data-analytics/1.2.2"
+    )
+
+    #expect(match(dataAgent)?.tool == .mcp)
+    #expect(match(dataAgent)?.detail == "data-agent-kit")
+    #expect(match(notebook)?.detail == "notebook-mcp")
+    #expect(match(playwright)?.detail == "playwright-mcp")
+    #expect(match(pluginMCP)?.detail == "data-analytics")
+}
+
+@Test func extractsNodePythonAndParentContext() {
+    let parentApp = ProcessSnapshot(
+        id: ProcessIdentity(pid: 1010, startMicros: 1), parentPID: 1,
+        executablePath: "/Applications/Orb.app/Contents/MacOS/agy",
+        arguments: [], cpuTime: .zero, diskIOBytes: 0, physFootprint: 0,
+        listeningPorts: [], establishedConnections: 0
+    )
+    let npmWrapper = ProcessSnapshot(
+        id: ProcessIdentity(pid: 2856, startMicros: 1), parentPID: 2778,
+        executablePath: "/opt/homebrew/bin/node",
+        arguments: ["npm exec @playwright/mcp@latest"],
+        cpuTime: .zero, diskIOBytes: 0, physFootprint: 0,
+        listeningPorts: [], establishedConnections: 0
+    )
+    let claudeApp = ProcessSnapshot(
+        id: ProcessIdentity(pid: 2778, startMicros: 1), parentPID: 1,
+        executablePath: "/Users/alice/.local/bin/claude",
+        arguments: [], cpuTime: .zero, diskIOBytes: 0, physFootprint: 0,
+        listeningPorts: [], establishedConnections: 0
+    )
+    let playwright = snap(
+        "/opt/homebrew/bin/node",
+        ["node", "/Users/alice/.npm/_npx/9833c18b/node_modules/.bin/playwright-mcp"],
+        ppid: 2856
+    )
+    let flowCLI = snap("/opt/homebrew/bin/node", ["npm exec @claude-flow/cli@latest"], ppid: 2778)
+    let uvicorn = snap("/opt/homebrew/bin/python3.14", ["python3", "-m", "uvicorn", "main:app"], ppid: 1010)
+
+    let tree = ProcessTree([parentApp, npmWrapper, claudeApp, playwright, flowCLI, uvicorn])
+    let flowMatch = RuleRegistry.standard.match(flowCLI, in: tree)?.match
+    #expect(flowMatch?.tool == .node)
+    #expect(flowMatch?.detail == "@claude-flow/cli@latest")
+    #expect(match(uvicorn)?.detail == "uvicorn")
+
+    let playwrightDesc = ProcessDescriptor.describe(playwright, in: tree, match: match(playwright)!)
+    #expect(playwrightDesc.parentName == "claude")
+    #expect(playwrightDesc.commandSummary == "node [npx]/playwright-mcp")
+
+    let flowDesc = ProcessDescriptor.describe(flowCLI, in: tree, match: flowMatch!)
+    #expect(flowDesc.parentName == "claude")
+}

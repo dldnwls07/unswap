@@ -30,13 +30,15 @@ public struct ProcessSnapshot: Sendable, Hashable {
     public let establishedConnections: Int
     /// ESTABLISHED connections whose local port is one of `listeningPorts` (clients connected to
     /// this process). Gate 0: idle Gradle holds ~18 outbound connections, so the total is not an
-    /// activity signal for daemons; inbound is.
+    /// Activity signal for daemons; inbound is.
     public let inboundConnections: Int
+    public let workingDirectory: String?
 
     public init(
         id: ProcessIdentity, parentPID: PID, executablePath: String, arguments: [String],
         cpuTime: Duration, diskIOBytes: UInt64, physFootprint: UInt64,
-        listeningPorts: [UInt16], establishedConnections: Int, inboundConnections: Int = 0
+        listeningPorts: [UInt16], establishedConnections: Int, inboundConnections: Int = 0,
+        workingDirectory: String? = nil
     ) {
         self.id = id
         self.parentPID = parentPID
@@ -48,6 +50,7 @@ public struct ProcessSnapshot: Sendable, Hashable {
         self.listeningPorts = listeningPorts
         self.establishedConnections = establishedConnections
         self.inboundConnections = inboundConnections
+        self.workingDirectory = workingDirectory
     }
 
     /// Executable file name ("java", "node"), the RuleRegistry index key.
@@ -63,11 +66,19 @@ public struct MemoryStats: Sendable, Hashable, Codable {
     public let usedBytes: UInt64
     public let swapUsedBytes: UInt64
     public let pressure: Pressure
+    public let pressurePercent: Int?
 
-    public init(totalBytes: UInt64, usedBytes: UInt64, swapUsedBytes: UInt64, pressure: Pressure) {
+    public init(
+        totalBytes: UInt64,
+        usedBytes: UInt64,
+        swapUsedBytes: UInt64,
+        pressure: Pressure,
+        pressurePercent: Int? = nil
+    ) {
         self.totalBytes = totalBytes
         self.usedBytes = usedBytes
         self.swapUsedBytes = swapUsedBytes
         self.pressure = pressure
+        self.pressurePercent = pressurePercent
     }
 }
