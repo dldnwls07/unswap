@@ -1,4 +1,3 @@
-import Darwin
 import Foundation
 import UnswapCore
 import UnswapSystem
@@ -24,6 +23,7 @@ struct ScanSample {
 
     static func take(interval: Double, raw: Bool = false, all: Bool = false) async throws -> ScanSample {
         let source = LibprocSource()
+        let time = SystemTimeSource()
         var engine = Engine()
         let registry = engine.registry
         let settings = CoreSettings()
@@ -31,12 +31,12 @@ struct ScanSample {
             !registry.rules(forExecutable: name).isEmpty
         }
 
-        let start = readTime()
+        let start = time.now()
         let first = try await source.snapshot(collectArguments: needsArguments)
         _ = engine.evaluate(first, at: start, settings: settings)
         try await Task.sleep(for: .seconds(interval), tolerance: .zero)
 
-        let end = readTime()
+        let end = time.now()
         let second = try await source.snapshot { needsArguments($0) || (raw && (all || isCandidate($0))) }
         let tree = ProcessTree(second)
         var tracker = engine.tracker
@@ -49,14 +49,6 @@ struct ScanSample {
             wallSec: (end.continuous - start.continuous) / .seconds(1),
             awakeSec: (end.suspending - start.suspending) / .seconds(1),
             diagnoses: diagnoses(in: tree, registry: registry, tracker: tracker, states: states)
-        )
-    }
-
-    private static func readTime() -> TimeReading {
-        TimeReading(
-            wall: .seconds(Date().timeIntervalSince1970),
-            continuous: .nanoseconds(MachTime.nanoseconds(forTicks: mach_continuous_time())),
-            suspending: .nanoseconds(MachTime.nanoseconds(forTicks: mach_absolute_time()))
         )
     }
 
