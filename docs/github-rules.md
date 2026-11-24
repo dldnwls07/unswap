@@ -47,6 +47,38 @@ Issue와 연결되면 번호를 붙여도 된다: `fix/42-timeout-label`.
 | Force push · 삭제 | 금지 |
 | 관리자 우회 | 끔. 치명 오탐 수정도 PR로 간다 |
 
+### 현재 적용 상태 (2026-11-24)
+
+| 설정 | 상태 |
+| --- | --- |
+| Squash merge만 허용 (merge commit · rebase 끔) | 적용 |
+| squash 커밋 제목 = PR 제목, 본문 = PR 본문 | 적용 |
+| 머지 후 head 브랜치 자동 삭제 | 적용 |
+| Dependabot alerts | 적용 |
+| main Ruleset | 대기. 비공개 저장소는 GitHub Pro가 필요하다 (403). 정의는 `.github/rulesets/main.json` |
+| Secret scanning · push protection, Private vulnerability reporting | 대기. 공개 저장소에서 무료 |
+
+### 공개 전환일 절차
+
+순서를 지킨다. 2번보다 1번이 먼저다. 그렇지 않으면 PR에서 `build` 체크가 영원히 안 떠서 머지할 수 없다.
+
+1. `.github/workflows/build.yaml`의 `on:`에 `pull_request:`를 추가한다 (비공개 기간에는 macOS 러너 분을 아끼려고 main push에만 돈다). 이 변경을 main에 넣는다.
+2. 저장소를 공개로 바꾼다.
+3. Ruleset을 적용한다:
+   ```bash
+   gh api -X POST repos/dldnwls07/unswap/rulesets --input .github/rulesets/main.json
+   ```
+4. 보안 설정을 켠다:
+   ```bash
+   gh api -X PATCH repos/dldnwls07/unswap \
+     -f 'security_and_analysis[secret_scanning][status]=enabled' \
+     -f 'security_and_analysis[secret_scanning_push_protection][status]=enabled'
+   gh api -X PUT repos/dldnwls07/unswap/private-vulnerability-reporting
+   ```
+5. 테스트 PR 하나로 `build`, `linter` 체크가 뜨고 squash merge만 되는지 확인한다.
+
+필수 체크 이름은 워크플로의 job id다 (`build.yaml`의 `build`, `linter.yaml`의 `linter`). job id를 바꾸면 `main.json`도 같이 바꾼다.
+
 ## 4. 커밋 메시지 — Conventional Commits
 
 ```txt

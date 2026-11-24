@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 jobs:
-  swiftlint:
+  linter:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
