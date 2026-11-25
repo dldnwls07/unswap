@@ -1,0 +1,100 @@
+import Foundation
+import Synchronization
+import Testing
+@testable import UnswapCore
+@testable import UnswapSystem
+
+private final class RecordingTrashGuard: FileSystemGuard, Sendable {
+    private let delegate = DarwinFileSystemGuard()
+    private let trashedStorage = Mutex<[String]>([])
+
+    var trashedPaths: [String] {
+        trashedStorage.withLock { $0 }
+    }
+
+    func exists(atPath path: String) -> Bool { delegate.exists(atPath: path) }
+    func isProtectedFromDeletion(atPath path: String) -> Bool { delegate.isProtectedFromDeletion(atPath: path) }
+    func hasSymlinkBelowHome(_ path: String, home: String) -> Bool {
+        delegate.hasSymlinkBelowHome(path, home: home)
+    }
+    func resolveSymlinks(atPath path: String) -> String { delegate.resolveSymlinks(atPath: path) }
+
+    func trashItem(atPath path: String) throws {
+        trashedStorage.withLock { $0.append(path) }
+    }
+
+    func removeItem(atPath path: String) throws {
+        Issue.record("Expected trashItem instead of permanent removeItem for \(path)")
+    }
+}
+
+@Test func cacheScannerMeasuresExistingRootsRefusesSymlinksAndChecksGradleOwner() async throws {
+    let baseTemp = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+    let fakeHome = baseTemp.appendingPathComponent("unswap-cache-home-\(UUID())", isDirectory: true)
+    let externalDir = baseTemp.appendingPathComponent("unswap-cache-ext-\(UUID())", isDirectory: true)
+    try FileManager.default.createDirectory(at: fakeHome, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: externalDir, withIntermediateDirectories: true)
+    defer {
+        try? FileManager.default.removeItem(at: fakeHome)
+        try? FileManager.default.removeItem(at: externalDir)
+    }
+
+    let gradleDir = fakeHome.appendingPathComponent(".gradle/caches", isDirectory: true)
+    let uvDir = fakeHome.appendingPathComponent(".cache/uv", isDirectory: true)
+    let bunParent = fakeHome.appendingPathComponent(".bun/install", isDirectory: true)
+    try FileManager.default.createDirectory(at: gradleDir, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: uvDir, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: bunParent, withIntermediateDirectories: true)
+
+    try Data(repeating: 0xAA, count: 4096).write(to: gradleDir.appendingPathComponent("a.bin"))
+    try Data(repeating: 0xBB, count: 8192).write(to: uvDir.appendingPathComponent("b.bin"))
+    try Data(repeating: 0xCC, count: 16384).write(to: externalDir.appendingPathComponent("ext.bin"))
+    try FileManager.default.createSymbolicLink(
+        at: bunParent.appendingPathComponent("cache"),
+        withDestinationURL: externalDir
+    )
+
+    let scanner = CacheScanner(
+        home: fakeHome.path,
+        gradleOwnerProbe: { .present("pid 123 (GradleDaemon)") }
+    )
+    let entries = await scanner.scan()
+
+    #expect(Set(entries.map(\.id)) == ["gradle-caches", "uv-xdg", "bun"])
+
+    let uvEntry = try #require(entries.first { $0.id == "uv-xdg" })
+    #expect(uvEntry.canClean)
+    #expect(uvEntry.sizeBytes > 0)
+
+    let gradleEntry = try #require(entries.first { $0.id == "gradle-caches" })
+    #expect(gradleEntry.refusalReason == .ownerActive("pid 123 (GradleDaemon)"))
+
+    let bunEntry = try #require(entries.first { $0.id == "bun" })
+    #expect(bunEntry.refusalReason == .symlinkInPath)
+    #expect(bunEntry.sizeBytes == 0)
+}
+
+@Test func cacheScannerCleansAllowedRootIntoTrashAndRefusesUnknownID() async throws {
+    let baseTemp = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+    let fakeHome = baseTemp.appendingPathComponent("unswap-clean-home-\(UUID())", isDirectory: true)
+    let uvDir = fakeHome.appendingPathComponent(".cache/uv", isDirectory: true)
+    try FileManager.default.createDirectory(at: uvDir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: fakeHome) }
+    try Data(repeating: 0xDD, count: 4096).write(to: uvDir.appendingPathComponent("pkg.bin"))
+
+    let fileGuard = RecordingTrashGuard()
+    let scanner = CacheScanner(
+        fileSystem: fileGuard,
+        home: fakeHome.path,
+        gradleOwnerProbe: { .absent }
+    )
+
+    let missingOutcome = await scanner.clean(rootID: "does-not-exist")
+    #expect(missingOutcome == .refused(.notInAllowList))
+    #expect(fileGuard.trashedPaths.isEmpty)
+
+    let uvRoot = try #require(DevToolCacheCatalog.roots.first { $0.id == "uv-xdg" })
+    let cleanOutcome = await scanner.clean(rootID: "uv-xdg")
+    #expect(cleanOutcome == .cleaned(uvRoot, trashed: true))
+    #expect(fileGuard.trashedPaths == ["\(fakeHome.path)/.cache/uv"])
+}
