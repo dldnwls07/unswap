@@ -38,6 +38,13 @@ enum CommandError: Error, CustomStringConvertible {
     }
 }
 
+private func runScanCommand(_ arguments: ArraySlice<String>) async throws {
+    guard let options = ScanOptions(arguments) else {
+        throw CommandError.usage("scan --json [--raw] [--all] [--interval <sec>]")
+    }
+    try await scan(options)
+}
+
 private func runExplain(_ arguments: ArraySlice<String>) async throws {
     guard arguments.count == 1, let pid = arguments.first.flatMap(PID.init), pid > 0 else {
         throw CommandError.usage("explain <pid>")
@@ -47,27 +54,41 @@ private func runExplain(_ arguments: ArraySlice<String>) async throws {
     explain(process, diagnosis: sample.diagnoses[process.id])
 }
 
+private func runCleanCommand(_ arguments: ArraySlice<String>) async throws {
+    guard let options = CleanOptions(arguments) else {
+        throw CommandError.usage("clean <pid> [--dry-run] [--interval <sec>]")
+    }
+    let exitCode = try await runClean(options)
+    if exitCode != 0 { exit(exitCode) }
+}
+
+private func runCachesCommand(_ arguments: ArraySlice<String>) async throws {
+    guard let command = CachesCommand.parse(arguments) else {
+        throw CommandError.usage("caches [--json] | caches clean <id> [--dry-run]")
+    }
+    let exitCode = try await runCaches(command)
+    if exitCode != 0 { exit(exitCode) }
+}
+
+private func runWatchCommand(_ arguments: ArraySlice<String>) async throws {
+    guard let options = WatchOptions(arguments) else {
+        throw CommandError.usage("watch [--interval <sec>] [--count <n>] [--json]")
+    }
+    try await runWatch(options)
+}
+
 private func run(_ arguments: ArraySlice<String>) async throws {
     switch arguments.first {
     case "scan":
-        guard let options = ScanOptions(arguments.dropFirst()) else {
-            throw CommandError.usage("scan --json [--raw] [--all] [--interval <sec>]")
-        }
-        try await scan(options)
+        try await runScanCommand(arguments.dropFirst())
     case "explain":
         try await runExplain(arguments.dropFirst())
     case "clean":
-        guard let options = CleanOptions(arguments.dropFirst()) else {
-            throw CommandError.usage("clean <pid> [--dry-run] [--interval <sec>]")
-        }
-        let exitCode = try await runClean(options)
-        if exitCode != 0 { exit(exitCode) }
+        try await runCleanCommand(arguments.dropFirst())
     case "caches":
-        guard let command = CachesCommand.parse(arguments.dropFirst()) else {
-            throw CommandError.usage("caches [--json] | caches clean <id> [--dry-run]")
-        }
-        let exitCode = try await runCaches(command)
-        if exitCode != 0 { exit(exitCode) }
+        try await runCachesCommand(arguments.dropFirst())
+    case "watch":
+        try await runWatchCommand(arguments.dropFirst())
     default:
         print("not implemented yet")
         exit(2)
