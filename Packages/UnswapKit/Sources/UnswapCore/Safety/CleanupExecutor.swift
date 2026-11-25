@@ -1,0 +1,258 @@
+// Revalidation token and executor: RevalidatedTarget can only be built here.
+
+public struct RevalidatedTarget: Hashable, Sendable {
+    public let identity: ProcessIdentity
+    public let tool: ToolID
+    public let executablePath: String
+    public let plan: CleanupPlan
+
+    fileprivate init(
+        identity: ProcessIdentity,
+        tool: ToolID,
+        executablePath: String,
+        plan: CleanupPlan
+    ) {
+        self.identity = identity
+        self.tool = tool
+        self.executablePath = executablePath
+        self.plan = plan
+    }
+}
+
+public enum SkipReason: Hashable, Sendable {
+    case systemProcess
+    case selfProcess
+    case processExited
+    case executableChanged
+    case protected
+    case identityChanged
+    case becameActive([Evidence])
+}
+
+public enum CleanupResult: Hashable, Sendable {
+    case exited(ProcessIdentity, ToolID)
+    case alreadyExited(ProcessIdentity, ToolID)
+    case timedOut(ProcessIdentity, ToolID)
+    case skipped(ProcessIdentity, ToolID, SkipReason)
+    case failed(ProcessIdentity, ToolID, String)
+}
+
+public struct CleanupExecutor: Sendable {
+    public let source: any ProcessSource
+    public let terminator: any ProcessTerminator
+    public let time: any TimeSource
+    public let registry: RuleRegistry
+    public let policy: IdlePolicy
+    public let ownPID: PID
+
+    public init(
+        source: any ProcessSource,
+        terminator: any ProcessTerminator,
+        time: any TimeSource,
+        registry: RuleRegistry = .standard,
+        policy: IdlePolicy = IdlePolicy(),
+        ownPID: PID
+    ) {
+        self.source = source
+        self.terminator = terminator
+        self.time = time
+        self.registry = registry
+        self.policy = policy
+        self.ownPID = ownPID
+    }
+
+    public func execute(
+        _ candidate: SafeCandidate,
+        baseline: ProcessSnapshot? = nil,
+        baselineTime: TimeReading? = nil,
+        settings: CoreSettings
+    ) async -> CleanupResult {
+        let baselines = baseline.map { [candidate.identity: $0] } ?? [:]
+        return await execute(candidate, baselines: baselines, baselineTime: baselineTime, settings: settings)
+    }
+
+    public func executeBatch(
+        _ candidates: [SafeCandidate],
+        baselines: [ProcessIdentity: ProcessSnapshot] = [:],
+        baselineTime: TimeReading? = nil,
+        settings: CoreSettings
+    ) async -> [CleanupResult] {
+        var seen: Set<ProcessIdentity> = []
+        let unique = candidates.filter { seen.insert($0.identity).inserted }
+        let ordered = unique.sorted { lhs, rhs in
+            let leftOrder = planOrder(lhs.plan)
+            let rightOrder = planOrder(rhs.plan)
+            if leftOrder != rightOrder { return leftOrder < rightOrder }
+            return lhs.identity.pid < rhs.identity.pid
+        }
+
+        var results: [CleanupResult] = []
+        results.reserveCapacity(ordered.count)
+        for candidate in ordered {
+            let result = await execute(
+                candidate, baselines: baselines, baselineTime: baselineTime, settings: settings
+            )
+            results.append(result)
+        }
+        return results
+    }
+
+    public func execute(
+        _ candidate: SafeCandidate,
+        baselines: [ProcessIdentity: ProcessSnapshot],
+        baselineTime: TimeReading? = nil,
+        settings: CoreSettings
+    ) async -> CleanupResult {
+        if let earlySkip = preScanRejection(for: candidate, settings: settings) {
+            return .skipped(candidate.identity, candidate.tool, earlySkip)
+        }
+
+        let snapshots: [ProcessSnapshot]
+        do {
+            snapshots = try await source.snapshot(argvFor: registry.argvExecutableNames)
+        } catch {
+            return .failed(candidate.identity, candidate.tool, error.localizedDescription)
+        }
+        let context = RevalidationContext(
+            snapshots: snapshots,
+            baselines: baselines,
+            baselineTime: baselineTime,
+            now: time.now(),
+            settings: settings
+        )
+
+        let target: RevalidatedTarget
+        switch revalidate(candidate: candidate, context: context) {
+        case .revalidated(let validTarget):
+            target = validTarget
+        case .skip(let reason):
+            return .skipped(candidate.identity, candidate.tool, reason)
+        }
+
+        let grace: Duration
+        switch target.plan {
+        case .terminate(let plannedGrace, _):
+            grace = plannedGrace
+        }
+
+        switch await terminator.terminate(target, grace: grace) {
+        case .exited: return .exited(target.identity, target.tool)
+        case .alreadyExited: return .alreadyExited(target.identity, target.tool)
+        case .timedOut: return .timedOut(target.identity, target.tool)
+        case .failed(let message): return .failed(target.identity, target.tool, message)
+        }
+    }
+
+    private struct RevalidationContext {
+        let snapshots: [ProcessSnapshot]
+        let tree: ProcessTree
+        let baselines: [ProcessIdentity: ProcessSnapshot]
+        let baselineTime: TimeReading?
+        let now: TimeReading
+        let settings: CoreSettings
+
+        init(
+            snapshots: [ProcessSnapshot],
+            baselines: [ProcessIdentity: ProcessSnapshot],
+            baselineTime: TimeReading?,
+            now: TimeReading,
+            settings: CoreSettings
+        ) {
+            self.snapshots = snapshots
+            self.tree = ProcessTree(snapshots)
+            self.baselines = baselines
+            self.baselineTime = baselineTime
+            self.now = now
+            self.settings = settings
+        }
+    }
+
+    private enum RevalidationOutcome {
+        case revalidated(RevalidatedTarget)
+        case skip(SkipReason)
+    }
+
+    private func preScanRejection(for candidate: SafeCandidate, settings: CoreSettings) -> SkipReason? {
+        guard candidate.identity.pid > 1 else { return .systemProcess }
+        guard candidate.identity.pid != ownPID else { return .selfProcess }
+        let isProtected = settings.protectedIdentities.contains(candidate.identity)
+            || settings.protectedTools.contains(candidate.tool)
+            || settings.disabledRules.contains(candidate.tool)
+        return isProtected ? .protected : nil
+    }
+
+    private func revalidate(candidate: SafeCandidate, context: RevalidationContext) -> RevalidationOutcome {
+        guard let live = context.snapshots.first(where: { $0.id == candidate.identity }) else {
+            return .skip(.processExited)
+        }
+        guard live.executablePath == candidate.executablePath else {
+            return .skip(.executableChanged)
+        }
+
+        guard let (liveRule, liveMatch) = registry.match(
+            live, in: context.tree, disabled: context.settings.disabledRules
+        ),
+              liveMatch.tool == candidate.tool,
+              liveRule.support.allowsCleanup(version: liveMatch.version),
+              let refreshedPlan = liveRule.cleanupPlan(for: liveMatch) else {
+            return .skip(.identityChanged)
+        }
+
+        let activeTools = detectActiveTools(in: context)
+        let finalContext = RuleContext(tree: context.tree, activeTools: activeTools)
+        let liveEvidence = rateEvidence(for: live, in: context) + liveRule.evidence(for: live, ctx: finalContext)
+        let active = liveEvidence.filter { !$0.pointsToIdle }
+        guard active.isEmpty else {
+            return .skip(.becameActive(active))
+        }
+
+        let target = RevalidatedTarget(
+            identity: live.id,
+            tool: liveMatch.tool,
+            executablePath: live.executablePath,
+            plan: refreshedPlan
+        )
+        return .revalidated(target)
+    }
+
+    private func detectActiveTools(in context: RevalidationContext) -> Set<ToolID> {
+        let ruleContext = RuleContext(tree: context.tree)
+        var activeTools: Set<ToolID> = []
+        for process in context.snapshots {
+            guard let (rule, _) = registry.match(
+                process, in: context.tree, disabled: context.settings.disabledRules
+            ) else {
+                continue
+            }
+            let evidence = rateEvidence(for: process, in: context) + rule.evidence(for: process, ctx: ruleContext)
+            if evidence.contains(where: { !$0.pointsToIdle }) {
+                activeTools.insert(rule.id)
+            }
+        }
+        return activeTools
+    }
+
+    private func rateEvidence(for process: ProcessSnapshot, in context: RevalidationContext) -> [Evidence] {
+        guard let baseline = context.baselines[process.id],
+              let baselineTime = context.baselineTime else {
+            return []
+        }
+        let awake = context.now.suspending - baselineTime.suspending
+        guard awake > .zero else { return [] }
+        let cpu = process.cpuTime > baseline.cpuTime ? (process.cpuTime - baseline.cpuTime) / awake * 100 : 0
+        let ioBytes = process.diskIOBytes > baseline.diskIOBytes
+            ? Double(process.diskIOBytes - baseline.diskIOBytes) : 0
+        let disk = ioBytes / (awake / .seconds(60))
+        return [
+            Evidence(.cpuRate, pointsToIdle: cpu < policy.cpuPercent, value: cpu),
+            Evidence(.diskIORate, pointsToIdle: disk < policy.diskBytesPerMinute, value: disk)
+        ]
+    }
+
+    private func planOrder(_ plan: CleanupPlan) -> Int {
+        switch plan {
+        case .terminate(_, let order):
+            return order
+        }
+    }
+}

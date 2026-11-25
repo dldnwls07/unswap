@@ -1,0 +1,1146 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ available of %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 사용 가능 (전체 %@)"
+          }
+        }
+      }
+    },
+    "%@ used · Swap %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 사용 중 · 스왑 %@"
+          }
+        }
+      }
+    },
+    "%lld %@ cores": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld %@ 코어"
+          }
+        }
+      }
+    },
+    "%lld cores, %lld threads": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 코어, %lld 스레드"
+          }
+        }
+      }
+    },
+    "%lld detected": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개 탐지됨"
+          }
+        }
+      }
+    },
+    "%lld efficiency cores": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 효율 코어"
+          }
+        }
+      }
+    },
+    "%lld meet cleanup criteria": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개가 정리 기준을 충족합니다"
+          }
+        }
+      }
+    },
+    "%lld performance cores": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 성능 코어"
+          }
+        }
+      }
+    },
+    "%lld super cores": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 슈퍼 코어"
+          }
+        }
+      }
+    },
+    "A quiet supported process can meet cleanup criteria after this time.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지원하는 프로세스가 이 시간 동안 유휴 상태일 때 정리 기준을 충족할 수 있습니다."
+          }
+        }
+      }
+    },
+    "Ad-hoc builds update manually. Verify the SHA-256 checksum after downloading.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "비공증 빌드는 수동으로 업데이트합니다. 다운로드 후 SHA-256 체크섬을 확인하세요."
+          }
+        }
+      }
+    },
+    "All": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체"
+          }
+        }
+      }
+    },
+    "Allow quitting normally with Cmd+Q or when closing the last window": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cmd+Q 또는 마지막 창을 닫을 때 앱을 함께 종료합니다"
+          }
+        }
+      }
+    },
+    "Approve in System Settings": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 설정에서 승인"
+          }
+        }
+      }
+    },
+    "Background": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백그라운드 동작"
+          }
+        }
+      }
+    },
+    "Background mode": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백그라운드 모드"
+          }
+        }
+      }
+    },
+    "Build workers": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "빌드 작업 프로세스"
+          }
+        }
+      }
+    },
+    "CPU activity": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU 활동"
+          }
+        }
+      }
+    },
+    "CPU activity below threshold": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU 활동이 기준보다 낮음"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "취소"
+          }
+        }
+      }
+    },
+    "Check for Updates": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업데이트 확인"
+          }
+        }
+      }
+    },
+    "Clean process": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세스 정리"
+          }
+        }
+      }
+    },
+    "Cleanup criteria": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 기준"
+          }
+        }
+      }
+    },
+    "Cleanup tools": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 지원 도구"
+          }
+        }
+      }
+    },
+    "Client connections": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클라이언트 연결"
+          }
+        }
+      }
+    },
+    "Close Window": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "창 닫기"
+          }
+        }
+      }
+    },
+    "Command": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행 명령"
+          }
+        }
+      }
+    },
+    "Confirm stop (SIGTERM)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "종료 확인 (SIGTERM)"
+          }
+        }
+      }
+    },
+    "Current version": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 버전"
+          }
+        }
+      }
+    },
+    "Dashboard": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "대시보드"
+          }
+        }
+      }
+    },
+    "Detection only": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "탐지 전용"
+          }
+        }
+      }
+    },
+    "Development processes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개발 프로세스"
+          }
+        }
+      }
+    },
+    "Disk": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "디스크"
+          }
+        }
+      }
+    },
+    "Disk activity": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "디스크 활동"
+          }
+        }
+      }
+    },
+    "Disk activity below threshold": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "디스크 활동이 기준보다 낮음"
+          }
+        }
+      }
+    },
+    "Dismiss": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "닫기"
+          }
+        }
+      }
+    },
+    "Download": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다운로드"
+          }
+        }
+      }
+    },
+    "Failed to stop PID %lld.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PID %lld 종료에 실패했습니다."
+          }
+        }
+      }
+    },
+    "Filter": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "필터"
+          }
+        }
+      }
+    },
+    "Filter processes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세스 검색"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일반"
+          }
+        }
+      }
+    },
+    "GitHub rate limit reached. Try again later.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 요청 한도에 도달했습니다. 잠시 후 다시 시도하세요."
+          }
+        }
+      }
+    },
+    "Idle": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유휴"
+          }
+        }
+      }
+    },
+    "Idle for %lld min": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld분 유휴"
+          }
+        }
+      }
+    },
+    "Idle threshold: %lld min": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유휴 기준 %lld분"
+          }
+        }
+      }
+    },
+    "In use": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용 중"
+          }
+        }
+      }
+    },
+    "Keep running in the menu bar even on Cmd+Q and Cmd+W": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cmd+Q와 Cmd+W를 눌러도 창만 닫고 메뉴 막대에서 계속 실행합니다"
+          }
+        }
+      }
+    },
+    "Keep running when closing windows (Cmd+W), but quit on Cmd+Q": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "창을 닫을 때(Cmd+W)만 백그라운드에 유지하고, Cmd+Q로는 종료합니다"
+          }
+        }
+      }
+    },
+    "Launched by": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행 앱"
+          }
+        }
+      }
+    },
+    "Listening on a port": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "포트에서 연결 대기"
+          }
+        }
+      }
+    },
+    "Meets cleanup criteria": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 기준 충족"
+          }
+        }
+      }
+    },
+    "Memory": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리"
+          }
+        }
+      }
+    },
+    "Memory information is unavailable": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리 정보를 읽을 수 없습니다"
+          }
+        }
+      }
+    },
+    "Memory pressure": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리 압력"
+          }
+        }
+      }
+    },
+    "Memory usage": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리 사용량"
+          }
+        }
+      }
+    },
+    "Memory usage over recent samples": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최근 메모리 사용량"
+          }
+        }
+      }
+    },
+    "No Process Selected": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택된 프로세스 없음"
+          }
+        }
+      }
+    },
+    "No active build workers": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "활성 빌드 작업 없음"
+          }
+        }
+      }
+    },
+    "No connected clients": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결된 클라이언트 없음"
+          }
+        }
+      }
+    },
+    "No listening ports": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "수신 대기 포트 없음"
+          }
+        }
+      }
+    },
+    "No related build tool activity": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "관련 빌드 도구 활동 없음"
+          }
+        }
+      }
+    },
+    "No supported development processes found": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지원하는 개발 프로세스를 찾지 못했습니다"
+          }
+        }
+      }
+    },
+    "Observing": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "관찰 중"
+          }
+        }
+      }
+    },
+    "Off": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "꺼짐"
+          }
+        }
+      }
+    },
+    "On": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "켜짐"
+          }
+        }
+      }
+    },
+    "Open Release Page": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "릴리즈 페이지 열기"
+          }
+        }
+      }
+    },
+    "Open Unswap": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap 열기"
+          }
+        }
+      }
+    },
+    "PID %lld": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PID %lld"
+          }
+        }
+      }
+    },
+    "PID %lld had already exited.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PID %lld 프로세스가 이미 종료되었습니다."
+          }
+        }
+      }
+    },
+    "Parent process exited": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "부모 프로세스 종료"
+          }
+        }
+      }
+    },
+    "Ports": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "포트"
+          }
+        }
+      }
+    },
+    "Processor": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세서"
+          }
+        }
+      }
+    },
+    "Process information is unavailable": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세스 정보를 읽을 수 없습니다"
+          }
+        }
+      }
+    },
+    "Protect Gradle": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gradle 보호"
+          }
+        }
+      }
+    },
+    "Protect Kotlin": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kotlin 보호"
+          }
+        }
+      }
+    },
+    "Protect this tool": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 도구 보호"
+          }
+        }
+      }
+    },
+    "Protected": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보호 중"
+          }
+        }
+      }
+    },
+    "Protected tools": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보호할 도구"
+          }
+        }
+      }
+    },
+    "Quit Unswap": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap 종료"
+          }
+        }
+      }
+    },
+    "Reading memory…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리 정보를 읽는 중…"
+          }
+        }
+      }
+    },
+    "Ready": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 가능"
+          }
+        }
+      }
+    },
+    "Related build tool is active": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "관련 빌드 도구가 사용 중"
+          }
+        }
+      }
+    },
+    "Refresh": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새로고침"
+          }
+        }
+      }
+    },
+    "Remove tool protection": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도구 보호 해제"
+          }
+        }
+      }
+    },
+    "Room available": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여유"
+          }
+        }
+      }
+    },
+    "Scanning development processes…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개발 프로세스를 확인하는 중…"
+          }
+        }
+      }
+    },
+    "Select a process to inspect what it is doing.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세스를 선택하면 실행 맥락과 활동을 확인할 수 있습니다."
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정"
+          }
+        }
+      }
+    },
+    "Skip This Version": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 버전 건너뛰기"
+          }
+        }
+      }
+    },
+    "Skipped PID %lld: activity resumed before stopping.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PID %lld 건너뜀: 종료 전 활동이 다시 감지되었습니다."
+          }
+        }
+      }
+    },
+    "Skipped PID %lld: process already exited.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PID %lld 건너뜀: 프로세스가 이미 종료되었습니다."
+          }
+        }
+      }
+    },
+    "Skipped PID %lld: process identity changed.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PID %lld 건너뜀: 프로세스 식별 정보가 변경되었습니다."
+          }
+        }
+      }
+    },
+    "Skipped PID %lld: restricted process.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PID %lld 건너뜀: 제한된 프로세스입니다."
+          }
+        }
+      }
+    },
+    "Skipped PID %lld: tool or process is protected.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PID %lld 건너뜀: 보호된 도구 또는 프로세스입니다."
+          }
+        }
+      }
+    },
+    "Start at Mac login": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 로그인 시 자동 실행"
+          }
+        }
+      }
+    },
+    "Stopped PID %lld.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PID %lld 프로세스를 종료했습니다."
+          }
+        }
+      }
+    },
+    "Supported for cleanup": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 지원 버전"
+          }
+        }
+      }
+    },
+    "Swap used": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스왑 사용량"
+          }
+        }
+      }
+    },
+    "Time": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시각"
+          }
+        }
+      }
+    },
+    "Timed out waiting for PID %lld to stop (no force quit).": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PID %lld 종료 대기 시간이 지났습니다 (강제 종료 안 함)."
+          }
+        }
+      }
+    },
+    "Toggle Inspector": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상세 정보 보기 전환"
+          }
+        }
+      }
+    },
+    "Tool": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도구"
+          }
+        }
+      }
+    },
+    "Under heavy pressure": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "버거움"
+          }
+        }
+      }
+    },
+    "Under some pressure": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "조금 버거움"
+          }
+        }
+      }
+    },
+    "Unknown": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "알 수 없음"
+          }
+        }
+      }
+    },
+    "Unswap": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap"
+          }
+        }
+      }
+    },
+    "Unswap is up to date.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap이 최신 버전입니다."
+          }
+        }
+      }
+    },
+    "Updates": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업데이트"
+          }
+        }
+      }
+    },
+    "Version %@ is available.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 버전을 사용할 수 있습니다."
+          }
+        }
+      }
+    },
+    "View": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보기"
+          }
+        }
+      }
+    },
+    "Window close only": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "창 닫기만 유지"
+          }
+        }
+      }
+    },
+    "Working folder": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작업 폴더"
+          }
+        }
+      }
+    },
+    "macOS %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS %@"
+          }
+        }
+      }
+    },
+    "of %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/ %@"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

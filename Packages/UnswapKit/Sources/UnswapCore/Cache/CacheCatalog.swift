@@ -1,0 +1,189 @@
+public enum OwnerPresence: Hashable, Sendable {
+    case absent
+    case present(String)
+    case unknown(String)
+}
+
+public enum CacheRefusalReason: Error, Hashable, Sendable {
+    case outsideHome
+    case notInAllowList
+    case sensitivePathProtected
+    case containerUserFolderAlias
+    case symlinkInPath
+    case systemProtected
+    case excludedByUser
+    case ownerActive(String)
+    case ownerUnknown(String)
+    case missing
+}
+
+public struct DevToolCacheRoot: Hashable, Sendable {
+    public let id: String
+    public let tool: ToolID?
+    public let relativePath: String
+    public let selectedByDefault: Bool
+    public let requiresGradleAbsent: Bool
+    public let trashPreferred: Bool
+
+    public init(
+        id: String,
+        tool: ToolID? = nil,
+        relativePath: String,
+        selectedByDefault: Bool = true,
+        requiresGradleAbsent: Bool = false,
+        trashPreferred: Bool = true
+    ) {
+        self.id = id
+        self.tool = tool
+        self.relativePath = relativePath
+        self.selectedByDefault = selectedByDefault
+        self.requiresGradleAbsent = requiresGradleAbsent
+        self.trashPreferred = trashPreferred
+    }
+}
+
+public enum DevToolCacheCatalog {
+    public static let roots: [DevToolCacheRoot] = [
+        DevToolCacheRoot(id: "bun", relativePath: ".bun/install/cache"),
+        DevToolCacheRoot(id: "uv-xdg", relativePath: ".cache/uv"),
+        DevToolCacheRoot(id: "uv-library", relativePath: "Library/Caches/uv"),
+        DevToolCacheRoot(id: "pip-library", tool: .python, relativePath: "Library/Caches/pip"),
+        DevToolCacheRoot(id: "pip-xdg", tool: .python, relativePath: ".cache/pip"),
+        DevToolCacheRoot(id: "poetry-library", tool: .python, relativePath: "Library/Caches/pypoetry"),
+        DevToolCacheRoot(id: "poetry-xdg", tool: .python, relativePath: ".cache/pypoetry"),
+        DevToolCacheRoot(id: "cocoapods", relativePath: "Library/Caches/CocoaPods"),
+        DevToolCacheRoot(id: "swiftpm", relativePath: "Library/Caches/org.swift.swiftpm"),
+        DevToolCacheRoot(
+            id: "gradle-caches",
+            tool: .gradle,
+            relativePath: ".gradle/caches",
+            requiresGradleAbsent: true
+        ),
+        DevToolCacheRoot(
+            id: "gradle-wrapper",
+            tool: .gradle,
+            relativePath: ".gradle/wrapper/dists",
+            requiresGradleAbsent: true
+        ),
+        DevToolCacheRoot(id: "cargo-registry-cache", relativePath: ".cargo/registry/cache"),
+        DevToolCacheRoot(id: "cargo-registry-index", relativePath: ".cargo/registry/index"),
+        DevToolCacheRoot(id: "cargo-git-db", relativePath: ".cargo/git/db"),
+        DevToolCacheRoot(id: "cargo-git-checkouts", relativePath: ".cargo/git/checkouts"),
+        DevToolCacheRoot(id: "go-build", relativePath: "Library/Caches/go-build"),
+        DevToolCacheRoot(id: "deno-library", relativePath: "Library/Caches/deno"),
+        DevToolCacheRoot(id: "deno-xdg", relativePath: ".cache/deno"),
+        DevToolCacheRoot(id: "pub-hosted", relativePath: ".pub-cache/hosted"),
+        DevToolCacheRoot(id: "pub-git", relativePath: ".pub-cache/git"),
+        DevToolCacheRoot(id: "playwright-library", relativePath: "Library/Caches/ms-playwright"),
+        DevToolCacheRoot(id: "playwright-xdg", relativePath: ".cache/ms-playwright"),
+        DevToolCacheRoot(id: "puppeteer", relativePath: ".cache/puppeteer"),
+        DevToolCacheRoot(id: "node-gyp-library", tool: .node, relativePath: "Library/Caches/node-gyp"),
+        DevToolCacheRoot(id: "node-gyp-xdg", tool: .node, relativePath: ".cache/node-gyp"),
+        DevToolCacheRoot(id: "electron", relativePath: "Library/Caches/electron"),
+        DevToolCacheRoot(id: "electron-builder", relativePath: "Library/Caches/electron-builder"),
+        DevToolCacheRoot(id: "maven", relativePath: ".m2/repository", selectedByDefault: false),
+        DevToolCacheRoot(id: "nuget-packages", relativePath: ".nuget/packages", selectedByDefault: false),
+        DevToolCacheRoot(id: "nuget-http", relativePath: ".local/share/NuGet/http-cache", selectedByDefault: false)
+    ]
+
+    public static let protectedRelativePaths: [String] = [
+        ".npmrc",
+        ".netrc",
+        ".pypirc",
+        ".ssh",
+        ".gnupg",
+        ".aws",
+        ".aws/cli/cache",
+        ".yarn/berry/cache",
+        ".jupyter/runtime",
+        ".cache/huggingface",
+        ".cache/torch",
+        ".cache/tensorflow",
+        ".cache/wandb"
+    ]
+
+    public static let gradleProcessMarkers: [String] = [
+        "GradleDaemon",
+        "GradleWrapperMain",
+        "GradleWorkerMain",
+        "org.gradle.launcher.GradleMain"
+    ]
+
+    private static let containerUserFolders: [String] = [
+        "Downloads",
+        "Desktop",
+        "Pictures",
+        "Music",
+        "Movies"
+    ]
+
+    /// Normalizes lexical slashes and rejects empty paths, relative paths, NUL bytes, or `.`/`..` segments.
+    public static func normalizeLexicalPath(_ path: String) -> String? {
+        guard path.hasPrefix("/"), !path.utf8.contains(0) else { return nil }
+        let parts = path.split(separator: "/", omittingEmptySubsequences: true)
+        guard !parts.contains(where: { $0 == "." || $0 == ".." }) else { return nil }
+        return "/" + parts.joined(separator: "/")
+    }
+
+    public static func exactRoot(forPath path: String, home: String) -> DevToolCacheRoot? {
+        guard let normalizedHome = normalizeLexicalPath(home),
+              normalizedHome != "/",
+              let standardized = normalizeLexicalPath(path),
+              standardized == path else {
+            return nil
+        }
+        return roots.first { "\(normalizedHome)/\($0.relativePath)" == standardized }
+    }
+
+    public static func isSensitivePath(_ path: String, home: String) -> Bool {
+        guard let normalizedHome = normalizeLexicalPath(home),
+              let normalizedPath = normalizeLexicalPath(path) else {
+            return true
+        }
+        let lowerPath = normalizedPath.lowercased()
+        let lowerHome = normalizedHome.lowercased()
+        return protectedRelativePaths.contains { relative in
+            let protectedRoot = "\(lowerHome)/\(relative.lowercased())"
+            return lowerPath == protectedRoot || lowerPath.hasPrefix(protectedRoot + "/")
+        }
+    }
+
+    public static func isContainerUserFolderAlias(
+        lexicalPath: String,
+        resolvedPath: String,
+        home: String
+    ) -> Bool {
+        guard let normalizedHome = normalizeLexicalPath(home),
+              let normalizedLexical = normalizeLexicalPath(lexicalPath) else {
+            return true
+        }
+        let lowerHome = normalizedHome.lowercased()
+        let lowerLexical = normalizedLexical.lowercased()
+        let lowerResolved = (normalizeLexicalPath(resolvedPath) ?? resolvedPath).lowercased()
+        let containerPrefix = "\(lowerHome)/library/containers/"
+        guard lowerLexical.hasPrefix(containerPrefix) else { return false }
+
+        if lowerLexical.hasSuffix("/data/documents") || lowerLexical.contains("/data/documents/")
+            || lowerResolved.hasSuffix("/data/documents") || lowerResolved.contains("/data/documents/") {
+            return true
+        }
+
+        return containerUserFolders.contains { folder in
+            let realUserRoot = "\(lowerHome)/\(folder.lowercased())"
+            return lowerResolved == realUserRoot || lowerResolved.hasPrefix(realUserRoot + "/")
+        }
+    }
+
+    public static func gradleOwnerState(from snapshots: [ProcessSnapshot]?) -> OwnerPresence {
+        guard let snapshots else { return .unknown("process list unavailable") }
+        for snapshot in snapshots {
+            if let marker = gradleProcessMarkers.first(where: { marker in
+                snapshot.executablePath.contains(marker)
+                    || snapshot.arguments.contains { $0.contains(marker) }
+            }) {
+                return .present("pid \(snapshot.id.pid) (\(marker))")
+            }
+        }
+        return .absent
+    }
+}

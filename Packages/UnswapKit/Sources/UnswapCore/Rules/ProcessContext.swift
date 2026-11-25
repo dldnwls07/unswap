@@ -1,0 +1,263 @@
+import Foundation
+
+public struct ProcessDescriptor: Hashable, Sendable {
+    public let detail: String?
+    public let projectName: String?
+    public let parentName: String?
+    public let commandSummary: String?
+
+    public init(
+        detail: String? = nil,
+        projectName: String? = nil,
+        parentName: String? = nil,
+        commandSummary: String? = nil
+    ) {
+        self.detail = detail
+        self.projectName = projectName
+        self.parentName = parentName
+        self.commandSummary = commandSummary
+    }
+
+    private static let genericFolders: Set<String> = [
+        "app", "bin", "build", "dist", "lib", "out", "src", "target"
+    ]
+    private static let genericScriptStems: Set<String> = [
+        "app", "cli", "index", "launch", "main", "server", "server.bundle", "worker"
+    ]
+    private static let runtimeNames: Set<String> = [
+        "node", "nodejs", "npm", "npx", "python", "uvx"
+    ]
+    private static let wrapperNames: Set<String> = [
+        "bash", "bunx", "env", "fish", "npm", "npx", "pnpm", "sh", "uvx", "yarn", "zsh"
+    ]
+
+    public static func describe(
+        _ process: ProcessSnapshot,
+        in tree: ProcessTree,
+        match: ToolMatch
+    ) -> ProcessDescriptor {
+        ProcessDescriptor(
+            detail: match.detail ?? extractScriptDetail(for: match.tool, process: process),
+            projectName: projectName(from: process.workingDirectory),
+            parentName: parentName(for: process, in: tree),
+            commandSummary: commandSummary(from: process.arguments)
+        )
+    }
+
+    public static func extractMCPDetail(from process: ProcessSnapshot) -> String? {
+        if let launched = MCPRule.launchedPackage(process.arguments) {
+            return launched.lowercased().contains("mcp") ? launched : nil
+        }
+
+        let firstTitle = basename(process.arguments.first)
+        if let firstTitle, !isRuntime(firstTitle), firstTitle.lowercased().contains("mcp") {
+            return firstTitle
+        }
+
+        let script = firstScriptToken(in: process.arguments)
+        let pkg = script.flatMap(extractNodePackage)
+        let hasMCP = (script?.lowercased().contains("mcp") ?? false)
+            || (pkg?.lowercased().contains("mcp") ?? false)
+        guard hasMCP else { return nil }
+
+        if let pkg, pkg.lowercased().contains("mcp") { return pkg }
+        if let mode = flagValue(named: ["--mode", "--server", "--name"], in: process.arguments) { return mode }
+        if let stem = script.flatMap(specificScriptStem) { return stem }
+        if let project = projectName(from: process.workingDirectory) { return project }
+        return script.flatMap(basename)
+    }
+
+    public static func extractScriptDetail(for tool: ToolID, process: ProcessSnapshot) -> String? {
+        switch tool {
+        case .node:
+            return extractNodeDetail(arguments: process.arguments, workingDirectory: process.workingDirectory)
+        case .python:
+            return extractPythonDetail(arguments: process.arguments)
+        case .mcp:
+            return extractMCPDetail(from: process)
+        default:
+            return nil
+        }
+    }
+
+    public static func projectName(from workingDirectory: String?) -> String? {
+        guard let workingDirectory, !workingDirectory.isEmpty, workingDirectory != "~" else { return nil }
+        let parts = workingDirectory.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
+        guard !parts.isEmpty else { return nil }
+
+        let minIndex: Int
+        if parts.first == "Users" {
+            guard parts.count > 2 else { return nil }
+            minIndex = 2
+        } else if parts.first == "~" {
+            guard parts.count > 1 else { return nil }
+            minIndex = 1
+        } else {
+            minIndex = 0
+        }
+
+        for index in stride(from: parts.count - 1, through: minIndex, by: -1) {
+            let segment = parts[index]
+            if genericFolders.contains(segment.lowercased()) || isVersionSegment(segment) {
+                continue
+            }
+            return segment
+        }
+        return nil
+    }
+
+    public static func parentName(for process: ProcessSnapshot, in tree: ProcessTree) -> String? {
+        var currentPID = process.parentPID
+        var visited: Set<PID> = [process.id.pid]
+        var fallback: String?
+
+        for _ in 0..<6 {
+            guard currentPID > 1,
+                  visited.insert(currentPID).inserted,
+                  let parent = tree.processes[currentPID] else {
+                break
+            }
+            let name = parent.executableName
+            fallback = fallback ?? name
+            let lower = name.lowercased()
+            let isWrapper = wrapperNames.contains(lower)
+                || (lower == "node" && MCPRule.launchedPackage(parent.arguments) != nil)
+            if !isWrapper || parent.parentPID <= 1 {
+                return name
+            }
+            currentPID = parent.parentPID
+        }
+        return fallback
+    }
+
+    public static func commandSummary(from arguments: [String]) -> String? {
+        let tokens = arguments
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .map(redactPathToken)
+        guard !tokens.isEmpty else { return nil }
+
+        let joined = tokens.joined(separator: " ")
+        if joined.count <= 180 { return joined }
+        return String(joined.prefix(179)) + "…"
+    }
+
+    private static func extractNodeDetail(arguments: [String], workingDirectory: String?) -> String? {
+        if let launched = MCPRule.launchedPackage(arguments) { return launched }
+        let firstTitle = basename(arguments.first)
+        if let firstTitle, !isRuntime(firstTitle) { return firstTitle }
+
+        let script = firstScriptToken(in: arguments)
+        if let pkg = script.flatMap(extractNodePackage) { return pkg }
+        if let mode = flagValue(named: ["--mode", "--name"], in: arguments) { return mode }
+        if let stem = script.flatMap(specificScriptStem) { return stem }
+        if let project = projectName(from: workingDirectory) { return project }
+        return script.flatMap(basename)
+    }
+
+    private static func extractPythonDetail(arguments: [String]) -> String? {
+        var index = 1
+        while index < arguments.count {
+            let token = arguments[index]
+            if token == "-m", index + 1 < arguments.count {
+                return arguments[index + 1]
+            }
+            if token == "-c" { return "-c" }
+            if token == "-W" || token == "-X" {
+                index += 2
+                continue
+            }
+            if !token.isEmpty, !token.hasPrefix("-") {
+                return basename(token)
+            }
+            index += 1
+        }
+        return nil
+    }
+
+    private static func firstScriptToken(in arguments: [String]) -> String? {
+        arguments.dropFirst().first { token in
+            !token.isEmpty && !token.hasPrefix("-")
+        }
+    }
+
+    private static func extractNodePackage(from path: String) -> String? {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
+        guard let nmIndex = parts.lastIndex(of: "node_modules"), nmIndex + 1 < parts.count else {
+            return nil
+        }
+        let first = parts[nmIndex + 1]
+        if first == ".bin", nmIndex + 2 < parts.count {
+            return parts[nmIndex + 2]
+        }
+        if first.hasPrefix("@"), nmIndex + 2 < parts.count {
+            return "\(first)/\(parts[nmIndex + 2])"
+        }
+        return first.hasPrefix(".") ? nil : first
+    }
+
+    private static func flagValue(named names: [String], in arguments: [String]) -> String? {
+        for index in arguments.indices {
+            let token = arguments[index]
+            for name in names {
+                if token.hasPrefix(name + "=") {
+                    let value = String(token.dropFirst(name.count + 1))
+                    if !value.isEmpty { return value }
+                } else if token == name, index + 1 < arguments.count {
+                    let value = arguments[index + 1]
+                    if !value.isEmpty, !value.hasPrefix("-") { return value }
+                }
+            }
+        }
+        return nil
+    }
+
+    private static func specificScriptStem(_ path: String) -> String? {
+        guard let file = basename(path) else { return nil }
+        let stem = stripScriptExtension(file)
+        return genericScriptStems.contains(stem.lowercased()) ? nil : stem
+    }
+
+    private static func stripScriptExtension(_ filename: String) -> String {
+        for ext in [".mjs", ".cjs", ".js", ".ts", ".py"] where filename.lowercased().hasSuffix(ext) {
+            return String(filename.dropLast(ext.count))
+        }
+        return filename
+    }
+
+    private static func basename(_ path: String?) -> String? {
+        guard let path, !path.isEmpty else { return nil }
+        return path.split(separator: "/", omittingEmptySubsequences: true).last.map(String.init)
+    }
+
+    private static func isRuntime(_ name: String) -> Bool {
+        let lower = name.lowercased()
+        return runtimeNames.contains(lower) || lower.hasPrefix("python")
+    }
+
+    private static func isVersionSegment(_ segment: String) -> Bool {
+        let stripped = segment.hasPrefix("v") ? String(segment.dropFirst()) : segment
+        guard let first = stripped.first, first.isNumber, stripped.contains(".") else { return false }
+        return stripped.unicodeScalars.allSatisfy { CharacterSet.decimalDigits.contains($0) || $0 == "." || $0 == "-" }
+    }
+
+    private static func redactPathToken(_ token: String) -> String {
+        var result = token
+        if result.hasPrefix("/Users/") {
+            let rest = result.dropFirst("/Users/".count)
+            if let slash = rest.firstIndex(of: "/") {
+                result = "~" + rest[slash...]
+            }
+        }
+        if let range = result.range(of: "/.npm/_npx/") {
+            let tail = result[range.upperBound...]
+            if let modulesRange = tail.range(of: "/node_modules/.bin/") {
+                return "[npx]/" + tail[modulesRange.upperBound...]
+            }
+            if let modulesRange = tail.range(of: "/node_modules/") {
+                return "[npx]/" + tail[modulesRange.upperBound...]
+            }
+        }
+        return result
+    }
+}

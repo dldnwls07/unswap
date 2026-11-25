@@ -21,14 +21,18 @@ public struct SignatureRule: ToolRule {
     public func identify(_ process: ProcessSnapshot, in tree: ProcessTree) -> ToolMatch? {
         let argvMatches = argvContains.allSatisfy { needle in process.arguments.contains { $0.contains(needle) } }
         guard argvMatches else { return nil }
-        return ToolMatch(tool: id, role: process.listeningPorts.isEmpty ? nil : .server)
+        return ToolMatch(
+            tool: id,
+            role: process.listeningPorts.isEmpty ? nil : .server,
+            detail: ProcessDescriptor.extractScriptDetail(for: id, process: process)
+        )
     }
 
     public static let node = SignatureRule(id: .node, executableNames: ["node"])
     public static let python = SignatureRule(id: .python, executablePrefixes: ["python"])
 }
 
-/// MCP servers launched through `npx`, `npm exec` or `uvx`.
+/// MCP servers launched through `npx`, `npm exec`, `uvx` or direct `node` MCP entrypoints.
 public struct MCPRule: ToolRule {
     public init() {}
     public var id: ToolID { .mcp }
@@ -36,9 +40,8 @@ public struct MCPRule: ToolRule {
     public var executableNames: Set<String> { ["node", "npm", "npx", "uvx"] }
 
     public func identify(_ process: ProcessSnapshot, in tree: ProcessTree) -> ToolMatch? {
-        guard let package = Self.launchedPackage(process.arguments),
-              package.lowercased().contains("mcp") else { return nil }
-        return ToolMatch(tool: id, role: .server, detail: package)
+        guard let detail = ProcessDescriptor.extractMCPDetail(from: process) else { return nil }
+        return ToolMatch(tool: id, role: .server, detail: detail)
     }
 
     public func evidence(for process: ProcessSnapshot, ctx: RuleContext) -> [Evidence] {

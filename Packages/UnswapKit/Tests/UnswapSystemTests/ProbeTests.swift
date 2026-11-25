@@ -73,6 +73,7 @@ private func procArgsBuffer(argc: Int32, path: String = "/bin/tool", payload: St
     let source = LibprocSource()
     let currentPID = getpid()
     let snapshot = try await source.snapshot(argvFor: [])
+    #expect(!snapshot.contains { $0.id.pid == 1 })
     let current = try #require(snapshot.first { $0.id.pid == currentPID })
     #expect(current.id.startMicros > 0)
     #expect(current.physFootprint > 0)
@@ -81,4 +82,30 @@ private func procArgsBuffer(argc: Int32, path: String = "/bin/tool", payload: St
     let withArgs = try await source.snapshot(argvFor: [current.executableName])
     let currentWithArgs = try #require(withArgs.first { $0.id == current.id })
     #expect(currentWithArgs.arguments.first == CommandLine.arguments.first)
+}
+
+@Test func memoryReaderReturnsValidStatsAndCachesHandles() async throws {
+    let reader = MemoryReader()
+    let first = try await reader.read()
+    let second = try await reader.read()
+
+    for stats in [first, second] {
+        #expect(stats.totalBytes > 0)
+        #expect(stats.usedBytes <= stats.totalBytes)
+        let percent = try #require(stats.pressurePercent)
+        #expect((0...100).contains(percent))
+    }
+}
+
+@Test func hardwareInfoReaderReturnsMacSummary() {
+    let summary = HardwareInfoReader.read()
+    #expect(!summary.modelName.isEmpty)
+    #expect(!summary.chipName.isEmpty)
+    #expect(summary.physicalCores > 0)
+    #expect(summary.logicalCores >= summary.physicalCores)
+    #expect(summary.totalMemoryBytes > 0)
+    #expect(!summary.osVersion.isEmpty)
+    #expect(!summary.diskName.isEmpty)
+    #expect(summary.diskTotalBytes > 0)
+    #expect(summary.diskAvailableBytes <= summary.diskTotalBytes)
 }

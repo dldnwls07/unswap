@@ -9,3 +9,14 @@ public protocol ProcessSource: Sendable {
 public protocol MemorySource: Sendable {
     func read() async throws -> MemoryStats
 }
+
+public enum TerminationOutcome: Hashable, Sendable {
+    case exited
+    case alreadyExited
+    case timedOut
+    case failed(String)
+}
+
+public protocol ProcessTerminator: Sendable {
+    func terminate(_ target: RevalidatedTarget, grace: Duration) async -> TerminationOutcome
+}

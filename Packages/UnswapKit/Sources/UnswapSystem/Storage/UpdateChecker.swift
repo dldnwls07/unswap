@@ -1,0 +1,122 @@
+import Foundation
+import UnswapCore
+
+public enum UpdateCheckState: Equatable, Sendable {
+    case idle
+    case upToDate(checkedAt: Date)
+    case available(UpdateOffer, checkedAt: Date)
+    case rateLimited
+    case failed(String)
+}
+
+public struct UpdateChecker: Sendable {
+    private static let lastCheckKey = "lastUpdateCheckAt"
+    private static let skippedVersionKey = "skippedUpdateVersion"
+
+    public let currentVersion: String
+    public let policy: UpdatePolicy
+    private let suiteName: String
+    private let currentBundleID: String?
+    private let fetch: @Sendable (URLRequest) async throws -> (Data, URLResponse)
+
+    public init(
+        currentVersion: String,
+        policy: UpdatePolicy = UpdatePolicy(),
+        suiteName: String = "io.github.dldnwls07.unswap",
+        currentBundleID: String? = Bundle.main.bundleIdentifier,
+        fetch: @escaping @Sendable (URLRequest) async throws -> (Data, URLResponse) = {
+            try await URLSession.shared.data(for: $0)
+        }
+    ) {
+        self.currentVersion = currentVersion
+        self.policy = policy
+        self.suiteName = suiteName
+        self.currentBundleID = currentBundleID
+        self.fetch = fetch
+    }
+
+    var resolvedDefaults: UserDefaults? {
+        if currentBundleID == suiteName { return .standard }
+        return UserDefaults(suiteName: suiteName)
+    }
+
+    public var lastCheckedAt: Date? {
+        guard let seconds = resolvedDefaults?.object(forKey: Self.lastCheckKey) as? Double else { return nil }
+        return Date(timeIntervalSince1970: seconds)
+    }
+
+    public var skippedVersion: String? {
+        resolvedDefaults?.string(forKey: Self.skippedVersionKey)
+    }
+
+    public func skip(version: String) {
+        let normalized = SemanticVersion(version)?.normalized ?? version
+        resolvedDefaults?.set(normalized, forKey: Self.skippedVersionKey)
+    }
+
+    public func checkIfDue(now: Date = Date()) async -> UpdateCheckState? {
+        if let lastCheckedAt {
+            let intervalSeconds = Double(policy.checkInterval.components.seconds)
+                + Double(policy.checkInterval.components.attoseconds) / 1e18
+            if now.timeIntervalSince(lastCheckedAt) < intervalSeconds {
+                return nil
+            }
+        }
+        let result = await runCheck(includeSkipped: false, now: now)
+        switch result {
+        case .available, .upToDate:
+            return result
+        case .idle, .rateLimited, .failed:
+            // Background checks fail silently when offline or rate limited.
+            return nil
+        }
+    }
+
+    public func checkNow(now: Date = Date()) async -> UpdateCheckState {
+        await runCheck(includeSkipped: true, now: now)
+    }
+
+    private func runCheck(includeSkipped: Bool, now: Date) async -> UpdateCheckState {
+        guard SemanticVersion(currentVersion) != nil else {
+            return .failed("Invalid application version")
+        }
+        guard let url = URL(string: "https://api.github.com/repos/\(policy.repository)/releases?per_page=100") else {
+            return .failed("Invalid update URL")
+        }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 20
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        request.setValue("Unswap/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+
+        do {
+            let (data, response) = try await fetch(request)
+            try Task.checkCancellation()
+            guard let http = response as? HTTPURLResponse else {
+                return .failed("Invalid server response")
+            }
+            if http.statusCode == 403 || http.statusCode == 429 {
+                return .rateLimited
+            }
+            guard http.statusCode == 200 else {
+                return .failed("HTTP \(http.statusCode)")
+            }
+
+            let releases = try JSONDecoder().decode([GitHubRelease].self, from: data)
+            resolvedDefaults?.set(now.timeIntervalSince1970, forKey: Self.lastCheckKey)
+            if let offer = policy.selectUpdate(
+                from: releases,
+                currentVersion: currentVersion,
+                skippedVersion: skippedVersion,
+                includeSkipped: includeSkipped
+            ) {
+                return .available(offer, checkedAt: now)
+            }
+            return .upToDate(checkedAt: now)
+        } catch is CancellationError {
+            return .idle
+        } catch {
+            return .failed(error.localizedDescription)
+        }
+    }
+}

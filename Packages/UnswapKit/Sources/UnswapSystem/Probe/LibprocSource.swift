@@ -3,6 +3,8 @@ import Foundation
 import UnswapCore
 
 public struct LibprocSource: ProcessSource {
+    private static let maxPIDCapacity = 1_048_576
+
     public init() {}
 
     public func snapshot(argvFor executableNames: Set<String>) async throws -> [ProcessSnapshot] {
@@ -10,26 +12,30 @@ public struct LibprocSource: ProcessSource {
     }
 
     public func snapshot(collectArguments: (String) -> Bool) async throws -> [ProcessSnapshot] {
-        let estimate = proc_listallpids(nil, 0)
-        guard estimate > 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        let uid = getuid()
+        let pidSize = MemoryLayout<PID>.stride
+        // Filter at the kernel boundary so we only inspect current-UID processes and avoid EPERM scans.
+        let estimateBytes = proc_listpids(UInt32(PROC_UID_ONLY), uid, nil, 0)
+        guard estimateBytes >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
 
-        var capacity = Int(estimate) + 32
+        var capacity = max(estimateBytes > 0 ? Int(estimateBytes) / pidSize + 32 : 128, 128)
         var pids: [PID]
-        var count: Int32
+        var count: Int
         while true {
             try Task.checkCancellation()
             pids = [PID](repeating: 0, count: capacity)
-            count = pids.withUnsafeMutableBytes {
-                proc_listallpids($0.baseAddress, Int32($0.count))
+            let bytesRead = pids.withUnsafeMutableBytes {
+                proc_listpids(UInt32(PROC_UID_ONLY), uid, $0.baseAddress, Int32($0.count))
             }
-            guard count > 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+            guard bytesRead >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+            count = Int(bytesRead) / pidSize
             if count < capacity { break }
-            capacity *= 2
+            guard capacity < Self.maxPIDCapacity else { throw POSIXError(.ENOMEM) }
+            capacity = min(capacity * 2, Self.maxPIDCapacity)
         }
 
-        let uid = getuid()
         let argMax = sysconf(_SC_ARG_MAX)
-        return try pids.prefix(Int(count)).compactMap { pid in
+        return try pids.prefix(count).compactMap { pid in
             try Task.checkCancellation()
             return read(pid, ownedBy: uid, argMax: argMax, collectArguments: collectArguments)
         }
@@ -55,7 +61,9 @@ public struct LibprocSource: ProcessSource {
         }
         guard result == 0 else { return nil }
 
-        let arguments = collectArguments(name) ? readArguments(pid, capacity: argMax) : []
+        let needContext = collectArguments(name)
+        let arguments = needContext ? readArguments(pid, capacity: argMax) : []
+        let workingDirectory = needContext ? readWorkingDirectory(pid) : nil
         let sockets = SocketInspector.read(pid)
         guard let latest = bsdInfo(pid), latest.pbi_uid == uid,
               latest.pbi_start_tvsec == info.pbi_start_tvsec,
@@ -71,7 +79,8 @@ public struct LibprocSource: ProcessSource {
             physFootprint: usage.ri_phys_footprint,
             listeningPorts: sockets.listeningPorts,
             establishedConnections: sockets.establishedConnections,
-            inboundConnections: sockets.inboundConnections
+            inboundConnections: sockets.inboundConnections,
+            workingDirectory: workingDirectory
         )
     }
 
@@ -79,6 +88,18 @@ public struct LibprocSource: ProcessSource {
         var info = proc_bsdinfo()
         let size = Int32(MemoryLayout<proc_bsdinfo>.size)
         return proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size ? info : nil
+    }
+
+    private func readWorkingDirectory(_ pid: PID) -> String? {
+        var vnodeInfo = proc_vnodepathinfo()
+        let size = Int32(MemoryLayout<proc_vnodepathinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDVNODEPATHINFO, 0, &vnodeInfo, size) == size else {
+            return nil
+        }
+        let path = withUnsafeBytes(of: vnodeInfo.pvi_cdir.vip_path) { raw in
+            String(bytes: raw.prefix { $0 != 0 }, encoding: .utf8)
+        }
+        return path?.isEmpty == false ? path : nil
     }
 
     private func readArguments(_ pid: PID, capacity: Int) -> [String] {

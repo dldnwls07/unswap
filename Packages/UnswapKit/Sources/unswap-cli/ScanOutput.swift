@@ -36,6 +36,7 @@ private func processRow(_ process: ProcessSnapshot, sample: ScanSample, raw: Boo
         "exe": raw ? redactedHome(process.executablePath) : process.executableName,
         "tool": diagnosis.map { $0.toolName as Any } ?? NSNull(),
         "role": diagnosis?.match.role.map { $0.rawValue as Any } ?? NSNull(),
+        "detail": diagnosis?.match.detail.map { $0 as Any } ?? NSNull(),
         "version": diagnosis?.match.version.map { $0 as Any } ?? NSNull(),
         "state": (diagnosis?.state ?? .unknown).code,
         "evidence": diagnosis?.evidence.map { item in
@@ -51,7 +52,10 @@ private func processRow(_ process: ProcessSnapshot, sample: ScanSample, raw: Boo
         "inbound": process.inboundConnections,
         "children": sample.tree.children(of: process.id.pid).count
     ]
-    if raw { row["argv"] = process.arguments.map(redactedHome) }
+    if raw {
+        row["argv"] = process.arguments.map(redactedHome)
+        row["cwd"] = process.workingDirectory.map(redactedHome) ?? NSNull()
+    }
     return row
 }
 
@@ -81,7 +85,8 @@ func scan(_ options: ScanOptions) async throws {
             "totalBytes": memory.totalBytes,
             "usedBytes": memory.usedBytes,
             "swapUsedBytes": memory.swapUsedBytes,
-            "pressure": memory.pressure.rawValue
+            "pressure": memory.pressure.rawValue,
+            "pressurePercent": memory.pressurePercent.map { $0 as Any } ?? NSNull()
         ] as [String: Any],
         "processes": processes
     ]

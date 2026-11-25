@@ -3,15 +3,17 @@
 public struct SafeCandidate: Hashable, Sendable {
     public let identity: ProcessIdentity
     public let tool: ToolID
+    public let executablePath: String
     public let version: String
     public let plan: CleanupPlan
     public let idleFor: Duration
     public let evidence: [Evidence]
 
-    fileprivate init(identity: ProcessIdentity, tool: ToolID, version: String, plan: CleanupPlan,
-                     idleFor: Duration, evidence: [Evidence]) {
+    fileprivate init(identity: ProcessIdentity, tool: ToolID, executablePath: String, version: String,
+                     plan: CleanupPlan, idleFor: Duration, evidence: [Evidence]) {
         self.identity = identity
         self.tool = tool
+        self.executablePath = executablePath
         self.version = version
         self.plan = plan
         self.idleFor = idleFor
@@ -42,8 +44,8 @@ public struct SafetyValidator: Sendable {
             else { return .idle(idleFor: idleFor, candidate: false) }
             guard idleFor >= settings.idleThreshold, !wakeHold else { return .idle(idleFor: idleFor, candidate: true) }
             return .safeToClean(SafeCandidate(
-                identity: process.id, tool: match.tool, version: version, plan: plan,
-                idleFor: idleFor, evidence: evidence))
+                identity: process.id, tool: match.tool, executablePath: process.executablePath,
+                version: version, plan: plan, idleFor: idleFor, evidence: evidence))
         }
     }
 }
