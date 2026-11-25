@@ -1,5 +1,8 @@
 import Darwin
+import Foundation
+import Synchronization
 import Testing
+@testable import UnswapCore
 @testable import UnswapSystem
 
 private func procArgsBuffer(argc: Int32, path: String = "/bin/tool", payload: String) -> [UInt8] {
@@ -108,4 +111,94 @@ private func procArgsBuffer(argc: Int32, path: String = "/bin/tool", payload: St
     #expect(!summary.diskName.isEmpty)
     #expect(summary.diskTotalBytes > 0)
     #expect(summary.diskAvailableBytes <= summary.diskTotalBytes)
+}
+
+@Test func psFallbackParsesOutputWithSpacesAndLeavesArgsEmpty() throws {
+    let sample = """
+       42    1  10240 /Applications/My App.app/Contents/MacOS/My App
+        0    0    100 /sbin/ignored
+      -5     1    100 /usr/bin/negative
+      not_a_pid 1 100 /usr/bin/bad
+      99   42  invalid /usr/bin/bad-rss
+      123  42   2048
+      777  42   4096 /usr/bin/python3
+    """
+    let parsed = PSFallback.parse(sample)
+    #expect(parsed.count == 2)
+
+    let first = parsed[0]
+    #expect(first.id.pid == 42)
+    #expect(first.id.startMicros == 0)
+    #expect(first.parentPID == 1)
+    #expect(first.executablePath == "/Applications/My App.app/Contents/MacOS/My App")
+    #expect(first.physFootprint == 10240 * 1024)
+    #expect(first.arguments.isEmpty)
+
+    let second = parsed[1]
+    #expect(second.id.pid == 777)
+    #expect(second.executableName == "python3")
+    #expect(second.physFootprint == 4096 * 1024)
+}
+
+private struct FailingPrimarySource: ProcessSource {
+    let error: any Error
+
+    func snapshot(argvFor executableNames: Set<String>) async throws -> [ProcessSnapshot] {
+        throw error
+    }
+}
+
+private final class SpyFallbackSource: ProcessSource, Sendable {
+    let called = Mutex(false)
+    let result: [ProcessSnapshot]
+
+    init(result: [ProcessSnapshot]) {
+        self.result = result
+    }
+
+    func snapshot(argvFor executableNames: Set<String>) async throws -> [ProcessSnapshot] {
+        called.withLock { $0 = true }
+        return result
+    }
+}
+
+@Test func psFallbackLiveReadsCurrentUIDOnlyAndFallbackWrapperRecovers() async throws {
+    let live = try await PSFallback().snapshot(argvFor: ["swift"])
+    let currentPID = getpid()
+    let current = try #require(live.first { $0.id.pid == currentPID })
+    #expect(current.id.startMicros == 0)
+    #expect(current.arguments.isEmpty)
+    #expect(!live.contains { $0.id.pid == 1 })
+
+    let marker = ProcessSnapshot(
+        id: ProcessIdentity(pid: 888, startMicros: 0),
+        parentPID: 1,
+        executablePath: "/usr/bin/true",
+        arguments: [],
+        cpuTime: .zero,
+        diskIOBytes: 0,
+        physFootprint: 1024,
+        listeningPorts: [],
+        establishedConnections: 0,
+        inboundConnections: 0
+    )
+
+    let recoverySpy = SpyFallbackSource(result: [marker])
+    let wrapped = FallbackProcessSource(
+        primary: FailingPrimarySource(error: POSIXError(.EIO)),
+        fallback: recoverySpy
+    )
+    let recovered = try await wrapped.snapshot(argvFor: [])
+    #expect(recovered == [marker])
+    #expect(recoverySpy.called.withLock { $0 })
+
+    let cancelSpy = SpyFallbackSource(result: [marker])
+    let cancelled = FallbackProcessSource(
+        primary: FailingPrimarySource(error: CancellationError()),
+        fallback: cancelSpy
+    )
+    await #expect(throws: CancellationError.self) {
+        _ = try await cancelled.snapshot(argvFor: [])
+    }
+    #expect(cancelSpy.called.withLock { !$0 })
 }

@@ -105,30 +105,101 @@ public struct CleanupRecorder: Sendable {
         settings: CoreSettings,
         measureDelay: Duration = .seconds(10)
     ) async -> CleanupHistoryEntry {
-        let parsed = classifyResult(result)
-        let beforeMemoryBytes = beforeSnapshots.first { $0.id == parsed.identity }?.physFootprint
-        let preExistingSameToolIDs = matchingToolIDs(
-            in: beforeSnapshots,
-            tool: parsed.tool,
-            settings: settings
+        let entries = await measureAndRecordBatch(
+            results: [result],
+            beforeSnapshots: beforeSnapshots,
+            settings: settings,
+            measureDelay: measureDelay
+        )
+        return entries[0]
+    }
+
+    public func measureAndRecordBatch(
+        results: [CleanupResult],
+        beforeSnapshots: [ProcessSnapshot],
+        settings: CoreSettings,
+        measureDelay: Duration = .seconds(10)
+    ) async -> [CleanupHistoryEntry] {
+        guard !results.isEmpty else { return [] }
+        let classified = results.map(classifyResult)
+        let needsMeasure = classified.contains { $0.outcome == .exited || $0.outcome == .alreadyExited }
+
+        var afterSnapshots: [ProcessSnapshot]?
+        if needsMeasure {
+            if measureDelay > .zero {
+                try? await sleeper(measureDelay)
+            }
+            if !Task.isCancelled {
+                afterSnapshots = try? await source.snapshot(argvFor: registry.argvExecutableNames)
+            }
+        }
+
+        let recordedAt = Int64(time.now().wall / .seconds(1))
+        let delaySeconds = max(0, Int(measureDelay / .seconds(1)))
+        let context = BatchRecordContext(
+            beforeSnapshots: beforeSnapshots,
+            afterSnapshots: afterSnapshots,
+            afterTree: afterSnapshots.map(ProcessTree.init),
+            batchTargetIDs: Set(classified.map(\.identity)),
+            settings: settings,
+            recordedAt: recordedAt,
+            delaySeconds: delaySeconds
         )
 
+        var entries: [CleanupHistoryEntry] = []
+        entries.reserveCapacity(classified.count)
+        for item in classified {
+            let entry = buildEntry(for: item, context: context)
+            try? await history.append(entry)
+            entries.append(entry)
+        }
+        return entries
+    }
+
+    private struct BatchRecordContext {
+        let beforeSnapshots: [ProcessSnapshot]
+        let afterSnapshots: [ProcessSnapshot]?
+        let afterTree: ProcessTree?
+        let batchTargetIDs: Set<ProcessIdentity>
+        let settings: CoreSettings
+        let recordedAt: Int64
+        let delaySeconds: Int
+    }
+
+    private func buildEntry(for parsed: ClassifiedResult, context: BatchRecordContext) -> CleanupHistoryEntry {
+        let beforeMemoryBytes = context.beforeSnapshots.first { $0.id == parsed.identity }?.physFootprint
         var measurement: CleanupHistoryMeasurement?
-        if parsed.outcome == .exited || parsed.outcome == .alreadyExited {
-            measurement = await measurePostCleanup(
-                targetIdentity: parsed.identity,
+        let exited = parsed.outcome == .exited || parsed.outcome == .alreadyExited
+        if exited,
+           let afterSnapshots = context.afterSnapshots,
+           let afterTree = context.afterTree {
+            let preExisting = matchingToolIDs(
+                in: context.beforeSnapshots,
                 tool: parsed.tool,
-                beforeMemoryBytes: beforeMemoryBytes,
-                context: MeasurementContext(
-                    preExistingSameToolIDs: preExistingSameToolIDs,
-                    settings: settings,
-                    measureDelay: measureDelay
-                )
+                settings: context.settings
+            )
+            let excludedIDs = preExisting.union(context.batchTargetIDs).union([parsed.identity])
+            let respawnedMatches = afterSnapshots.filter { snapshot in
+                guard !excludedIDs.contains(snapshot.id) else { return false }
+                return registry.match(
+                    snapshot,
+                    in: afterTree,
+                    disabled: context.settings.disabledRules
+                )?.match.tool == parsed.tool
+            }
+            let reclaimed: UInt64? = beforeMemoryBytes.map { before in
+                let respawnBytes = respawnedMatches.reduce(UInt64(0)) { $0 &+ $1.physFootprint }
+                return before > respawnBytes ? before - respawnBytes : 0
+            }
+            measurement = CleanupHistoryMeasurement(
+                reclaimedMemoryBytes: reclaimed,
+                respawned: !respawnedMatches.isEmpty,
+                measuredAfterSeconds: context.delaySeconds
             )
         }
 
-        let entry = CleanupHistoryEntry(
-            recordedAtEpochSeconds: Int64(time.now().wall / .seconds(1)),
+        return CleanupHistoryEntry(
+            recordedAtEpochSeconds: context.recordedAt,
             process: CleanupHistoryProcess(
                 pid: parsed.identity.pid,
                 startMicros: parsed.identity.startMicros,
@@ -138,52 +209,6 @@ public struct CleanupRecorder: Sendable {
             outcome: parsed.outcome,
             skipReasonCode: parsed.skipReasonCode,
             measurement: measurement
-        )
-        try? await history.append(entry)
-        return entry
-    }
-
-    private struct MeasurementContext {
-        let preExistingSameToolIDs: Set<ProcessIdentity>
-        let settings: CoreSettings
-        let measureDelay: Duration
-    }
-
-    private func measurePostCleanup(
-        targetIdentity: ProcessIdentity,
-        tool: ToolID,
-        beforeMemoryBytes: UInt64?,
-        context: MeasurementContext
-    ) async -> CleanupHistoryMeasurement? {
-        if context.measureDelay > .zero {
-            try? await sleeper(context.measureDelay)
-        }
-        guard !Task.isCancelled else { return nil }
-        guard let afterSnapshots = try? await source.snapshot(argvFor: registry.argvExecutableNames) else {
-            return nil
-        }
-
-        let afterTree = ProcessTree(afterSnapshots)
-        let respawnedMatches = afterSnapshots.filter { snapshot in
-            guard snapshot.id != targetIdentity,
-                  !context.preExistingSameToolIDs.contains(snapshot.id) else {
-                return false
-            }
-            return registry.match(
-                snapshot,
-                in: afterTree,
-                disabled: context.settings.disabledRules
-            )?.match.tool == tool
-        }
-        let respawned = !respawnedMatches.isEmpty
-        let reclaimed: UInt64? = beforeMemoryBytes.map { before in
-            let respawnBytes = respawnedMatches.reduce(UInt64(0)) { $0 &+ $1.physFootprint }
-            return before > respawnBytes ? before - respawnBytes : 0
-        }
-        return CleanupHistoryMeasurement(
-            reclaimedMemoryBytes: reclaimed,
-            respawned: respawned,
-            measuredAfterSeconds: max(0, Int(context.measureDelay / .seconds(1)))
         )
     }
 

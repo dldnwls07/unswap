@@ -192,3 +192,56 @@ private func sizedGradle(
     _ = wakeEngine.evaluate([daemon], at: reading(120, awake: 90), settings: CoreSettings())
     #expect(wakeEngine.manualCandidates.isEmpty)
 }
+
+@Test func cleanupRecorderBatchWaitsOnceAndRecordsMultipleOutcomes() async throws {
+    let gradle = sizedGradle(pid: 4101, start: 100, footprint: 600_000_000)
+    let kotlin = ProcessSnapshot(
+        id: ProcessIdentity(pid: 4150, startMicros: 200),
+        parentPID: 4101,
+        executablePath: "/usr/bin/java",
+        arguments: [
+            "java",
+            "-cp", "/opt/kotlin/kotlin-daemon-embeddable-2.1.0.jar",
+            "org.jetbrains.kotlin.daemon.KotlinCompileDaemon"
+        ],
+        cpuTime: .zero,
+        diskIOBytes: 0,
+        physFootprint: 250_000_000,
+        listeningPorts: [55001],
+        establishedConnections: 1,
+        inboundConnections: 0
+    )
+    let extraGradle = sizedGradle(pid: 4199, start: 300, footprint: 120_000_000)
+    let store = StubHistoryStore()
+    let sleepCount = Mutex(0)
+    let recorder = CleanupRecorder(
+        source: SequenceProcessSource([extraGradle]),
+        time: FakeTimeSource(reading(500)),
+        history: store,
+        sleeper: { _ in sleepCount.withLock { $0 += 1 } }
+    )
+
+    let results: [CleanupResult] = [
+        .exited(gradle.id, .gradle),
+        .exited(kotlin.id, .kotlinDaemon),
+        .skipped(extraGradle.id, .gradle, .protected)
+    ]
+    let entries = await recorder.measureAndRecordBatch(
+        results: results,
+        beforeSnapshots: [gradle, kotlin, extraGradle],
+        settings: CoreSettings(),
+        measureDelay: .seconds(10)
+    )
+
+    #expect(sleepCount.withLock { $0 } == 1)
+    #expect(entries.count == 3)
+    #expect(entries[0].reclaimedMemoryBytes == 600_000_000)
+    #expect(!entries[0].respawned)
+    #expect(entries[1].reclaimedMemoryBytes == 250_000_000)
+    #expect(!entries[1].respawned)
+    #expect(entries[2].outcome == .skipped)
+    #expect(entries[2].skipReasonCode == "protected")
+    #expect(entries[2].measurement == nil)
+    let stored = try await store.recent(limit: 10)
+    #expect(stored.count == 3)
+}
