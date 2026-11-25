@@ -1,0 +1,154 @@
+import Foundation
+import UnswapCore
+import UnswapSystem
+
+enum CachesCommand {
+    case list(json: Bool)
+    case clean(rootID: String, dryRun: Bool)
+
+    static func parse(_ arguments: ArraySlice<String>) -> CachesCommand? {
+        guard let first = arguments.first else {
+            return .list(json: false)
+        }
+        if first == "--json" {
+            return arguments.count == 1 ? .list(json: true) : nil
+        }
+        if first == "clean" {
+            return parseClean(arguments.dropFirst())
+        }
+        return nil
+    }
+
+    private static func parseClean(_ arguments: ArraySlice<String>) -> CachesCommand? {
+        var rootID: String?
+        var dryRun = false
+        for arg in arguments {
+            if arg == "--dry-run" {
+                dryRun = true
+            } else if rootID == nil, !arg.hasPrefix("-") {
+                rootID = arg
+            } else {
+                return nil
+            }
+        }
+        guard let id = rootID else { return nil }
+        return .clean(rootID: id, dryRun: dryRun)
+    }
+}
+
+private struct CachesJSONEntry: Encodable {
+    let id: String
+    let path: String
+    let sizeBytes: UInt64
+    let eligible: Bool
+    let refusalReason: String?
+}
+
+func runCaches(_ command: CachesCommand) async throws -> Int32 {
+    switch command {
+    case .list(let json):
+        let entries = await CacheScanner().scan()
+        if json {
+            try printJSON(entries)
+        } else {
+            printList(entries)
+        }
+        return 0
+    case .clean(let rootID, let dryRun):
+        return await cleanCache(rootID: rootID, dryRun: dryRun)
+    }
+}
+
+private func printJSON(_ entries: [CacheEntryStatus]) throws {
+    let payload = entries.map { entry in
+        CachesJSONEntry(
+            id: entry.id,
+            path: entry.displayPath,
+            sizeBytes: entry.sizeBytes,
+            eligible: entry.canClean,
+            refusalReason: entry.refusalReason.map(describeRefusal)
+        )
+    }
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    let data = try encoder.encode(payload)
+    if let text = String(bytes: data, encoding: .utf8) {
+        print(text)
+    }
+}
+
+private func printList(_ entries: [CacheEntryStatus]) {
+    guard !entries.isEmpty else {
+        print("No allow-listed developer caches found.")
+        return
+    }
+    var totalReclaimable: UInt64 = 0
+    for entry in entries {
+        let sizeText = ByteCountFormatter.string(fromByteCount: Int64(clamping: entry.sizeBytes), countStyle: .file)
+        let statusText = entry.refusalReason.map { "refused: \(describeRefusal($0))" } ?? "eligible"
+        if entry.canClean { totalReclaimable &+= entry.sizeBytes }
+        print("\(entry.id)\t\(sizeText)\t\(entry.displayPath)\t\(statusText)")
+    }
+    let totalText = ByteCountFormatter.string(fromByteCount: Int64(clamping: totalReclaimable), countStyle: .file)
+    print("Total reclaimable: \(totalText)")
+}
+
+private func cleanCache(rootID: String, dryRun: Bool) async -> Int32 {
+    guard let root = DevToolCacheCatalog.roots.first(where: { $0.id == rootID }) else {
+        print("Refused: unknown cache id '\(rootID)'.")
+        return 1
+    }
+    let displayPath = "~/\(root.relativePath)"
+
+    if dryRun {
+        guard let normalizedHome = DevToolCacheCatalog.normalizeLexicalPath(NSHomeDirectory()),
+              normalizedHome != "/" else {
+            print("Refused: invalid home directory.")
+            return 1
+        }
+        let sink = CacheCleanupSink(
+            fileSystem: DarwinFileSystemGuard(),
+            home: normalizedHome,
+            gradleOwnerProbe: DarwinFileSystemGuard.liveGradleOwnerProbe()
+        )
+        switch await sink.dryRun(path: "\(normalizedHome)/\(root.relativePath)") {
+        case .wouldClean:
+            print("Dry run: would move \(displayPath) to Trash.")
+            return 0
+        case .refused(let reason):
+            print("Refused \(displayPath): \(describeRefusal(reason)).")
+            return 1
+        case .cleaned, .failed:
+            return 1
+        }
+    }
+
+    switch await CacheScanner().clean(rootID: rootID) {
+    case .cleaned(_, let trashed):
+        print(trashed ? "Moved \(displayPath) to Trash." : "Removed \(displayPath).")
+        return 0
+    case .refused(let reason):
+        print("Refused \(displayPath): \(describeRefusal(reason)).")
+        return 1
+    case .failed(let message):
+        print("Failed to clean \(displayPath): \(message)")
+        return 1
+    case .wouldClean:
+        return 1
+    }
+}
+
+private func describeRefusal(_ reason: CacheRefusalReason) -> String {
+    switch reason {
+    case .outsideHome: "outside home"
+    case .notInAllowList: "not in allow-list"
+    case .sensitivePathProtected: "sensitive path"
+    case .containerUserFolderAlias: "container user folder alias"
+    case .symlinkInPath: "symlink in path"
+    case .systemProtected: "protected by macOS"
+    case .excludedByUser: "excluded by user"
+    case .ownerActive(let info): "owner active (\(info))"
+    case .ownerUnknown(let detail): "owner unknown (\(detail))"
+    case .missing: "missing on disk"
+    }
+}
