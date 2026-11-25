@@ -8,12 +8,24 @@ import UnswapSystem
 struct UnswapApp: App {
     @NSApplicationDelegateAdaptor(UnswapAppDelegate.self) private var appDelegate
     @Environment(\.openWindow) private var openWindow
+    @AppStorage(BackgroundMode.storageKey) private var backgroundModeRaw = BackgroundMode.alwaysKeepRunning.rawValue
     @State private var monitor = UnswapMonitor()
     @State private var page: AppPage? = .dashboard
     @State private var selectedProcess: ProcessIdentity?
 
     private var readyCount: Int {
         monitor.processes?.filter(\.ready).count ?? 0
+    }
+
+    private var backgroundMode: BackgroundMode {
+        BackgroundMode(rawValue: backgroundModeRaw) ?? .alwaysKeepRunning
+    }
+
+    private var backgroundModeBinding: Binding<BackgroundMode> {
+        Binding(
+            get: { backgroundMode },
+            set: { backgroundModeRaw = $0.rawValue }
+        )
     }
 
     var body: some Scene {
@@ -37,6 +49,14 @@ struct UnswapApp: App {
             .onAppear { bindDelegate() }
         }
         .defaultSize(width: 820, height: 500)
+        .commands {
+            CommandGroup(replacing: .appTermination) {
+                Button(backgroundMode.keepsRunningOnQuitShortcut ? "Close Window" : "Quit Unswap") {
+                    appDelegate.handleQuitShortcut()
+                }
+                .keyboardShortcut("q", modifiers: .command)
+            }
+        }
     }
 
     private var menuBarContent: some View {
@@ -44,6 +64,7 @@ struct UnswapApp: App {
             HStack {
                 Text("Unswap").font(.headline)
                 Spacer()
+                BackgroundModePopoverButton(selection: backgroundModeBinding, arrowEdge: .bottom)
                 Button {
                     show(.settings)
                 } label: {
@@ -62,8 +83,7 @@ struct UnswapApp: App {
                 Button("Open Unswap") { show(.dashboard) }
                     .keyboardShortcut("o", modifiers: .command)
                 Spacer()
-                Button("Quit Unswap") { NSApp.terminate(nil) }
-                    .keyboardShortcut("q", modifiers: .command)
+                Button("Quit Unswap") { appDelegate.quitExplicitly() }
             }
         }
         .padding(14)
@@ -111,10 +131,12 @@ struct UnswapApp: App {
                 }
                 .help("Refresh")
 
+                BackgroundModePopoverButton(selection: backgroundModeBinding, arrowEdge: .top)
+
                 Spacer()
 
                 Button {
-                    NSApp.terminate(nil)
+                    appDelegate.quitExplicitly()
                 } label: {
                     Label("Quit Unswap", systemImage: "power")
                         .labelStyle(.iconOnly)
@@ -208,8 +230,16 @@ private enum AppPage: Hashable {
 
 private struct AppSettingsView: View {
     let monitor: UnswapMonitor
+    @AppStorage(BackgroundMode.storageKey) private var backgroundModeRaw = BackgroundMode.alwaysKeepRunning.rawValue
     @State private var status = SMAppService.mainApp.status
     @State private var error: String?
+
+    private var backgroundModeBinding: Binding<BackgroundMode> {
+        Binding(
+            get: { BackgroundMode(rawValue: backgroundModeRaw) ?? .alwaysKeepRunning },
+            set: { backgroundModeRaw = $0.rawValue }
+        )
+    }
 
     var body: some View {
         Form {
@@ -224,6 +254,9 @@ private struct AppSettingsView: View {
                 if let error {
                     Text(verbatim: error).foregroundStyle(.secondary)
                 }
+            }
+            Section("Background") {
+                BackgroundModePicker(selection: backgroundModeBinding)
             }
             Section("Cleanup criteria") {
                 Stepper(value: Binding(

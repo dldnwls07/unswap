@@ -121,12 +121,42 @@
         }
       }
     },
+    "Allow quitting normally with Cmd+Q or when closing the last window": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cmd+Q 또는 마지막 창을 닫을 때 앱을 함께 종료합니다"
+          }
+        }
+      }
+    },
     "Approve in System Settings": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "시스템 설정에서 승인"
+          }
+        }
+      }
+    },
+    "Background": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백그라운드 동작"
+          }
+        }
+      }
+    },
+    "Background mode": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백그라운드 모드"
           }
         }
       }
@@ -217,6 +247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "클라이언트 연결"
+          }
+        }
+      }
+    },
+    "Close Window": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "창 닫기"
           }
         }
       }
@@ -421,6 +461,26 @@
         }
       }
     },
+    "Keep running in the menu bar even on Cmd+Q and Cmd+W": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cmd+Q와 Cmd+W를 눌러도 창만 닫고 메뉴 막대에서 계속 실행합니다"
+          }
+        }
+      }
+    },
+    "Keep running when closing windows (Cmd+W), but quit on Cmd+Q": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "창을 닫을 때(Cmd+W)만 백그라운드에 유지하고, Cmd+Q로는 종료합니다"
+          }
+        }
+      }
+    },
     "Launched by": {
       "localizations": {
         "ko": {
@@ -567,6 +627,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "관찰 중"
+          }
+        }
+      }
+    },
+    "Off": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "꺼짐"
+          }
+        }
+      }
+    },
+    "On": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "켜짐"
           }
         }
       }
@@ -1017,6 +1097,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "보기"
+          }
+        }
+      }
+    },
+    "Window close only": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "창 닫기만 유지"
           }
         }
       }
