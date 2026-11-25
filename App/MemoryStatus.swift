@@ -22,9 +22,13 @@ final class UnswapMonitor {
     private(set) var cleaningIdentity: ProcessIdentity?
     private(set) var lastCleanupResult: CleanupResult?
     private(set) var history: [CleanupHistoryEntry] = []
+    private(set) var caches: [CacheEntryStatus]?
+    private(set) var cleaningCacheID: String?
+    private(set) var lastCacheOutcome: CacheCleanupOutcome?
     private(set) var updateState: UpdateCheckState = .idle
     private(set) var checkingUpdates = false
     private let guardian = GuardianScanner()
+    private let cacheScanner = CacheScanner()
     private let memoryReader = MemoryReader()
     private let settingsStore = SettingsStore()
     private let updateChecker = UpdateChecker(
@@ -32,12 +36,14 @@ final class UnswapMonitor {
     )
     @ObservationIgnored private var polling: Task<Void, Never>?
     @ObservationIgnored private var historyTask: Task<Void, Never>?
+    @ObservationIgnored private var cacheTask: Task<Void, Never>?
     @ObservationIgnored private var panelVisible = false
     @ObservationIgnored private var checkingDueUpdates = false
 
     init() {
         startPolling()
         reloadHistory()
+        refreshCaches()
     }
 
     /// Re-reads hardware summary and triggers an immediate memory and process refresh.
@@ -45,6 +51,7 @@ final class UnswapMonitor {
         hardware = HardwareInfoReader.read()
         startPolling()
         reloadHistory()
+        refreshCaches()
     }
 
     func setPanelVisible(_ visible: Bool) {
@@ -101,6 +108,34 @@ final class UnswapMonitor {
 
     func dismissCleanupResult() {
         lastCleanupResult = nil
+    }
+
+    func refreshCaches() {
+        cacheTask?.cancel()
+        let scanner = cacheScanner
+        cacheTask = Task { [weak self] in
+            let entries = await Task.detached(priority: .utility) {
+                await scanner.scan()
+            }.value
+            guard !Task.isCancelled else { return }
+            self?.caches = entries
+        }
+    }
+
+    func cleanCache(rootID: String) async {
+        guard cleaningCacheID == nil else { return }
+        cleaningCacheID = rootID
+        let scanner = cacheScanner
+        let outcome = await Task.detached(priority: .userInitiated) {
+            await scanner.clean(rootID: rootID)
+        }.value
+        lastCacheOutcome = outcome
+        cleaningCacheID = nil
+        refreshCaches()
+    }
+
+    func dismissCacheOutcome() {
+        lastCacheOutcome = nil
     }
 
     func checkForUpdates() async {

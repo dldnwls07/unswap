@@ -31,6 +31,16 @@
         }
       }
     },
+    "%lld caches · %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개 · %@"
+          }
+        }
+      }
+    },
     "%lld cores, %lld threads": {
       "localizations": {
         "ko": {
@@ -141,6 +151,16 @@
         }
       }
     },
+    "Allow-listed developer caches present on this Mac will appear here.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 Mac에서 확인된 허용 목록 내 개발자 캐시가 여기에 표시됩니다."
+          }
+        }
+      }
+    },
     "Allow quitting normally with Cmd+Q or when closing the last window": {
       "localizations": {
         "ko": {
@@ -191,6 +211,56 @@
         }
       }
     },
+    "Blocked: Gradle process is active": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단됨: Gradle 프로세스가 실행 중입니다"
+          }
+        }
+      }
+    },
+    "Blocked: cannot verify Gradle status": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단됨: Gradle 상태를 확인할 수 없습니다"
+          }
+        }
+      }
+    },
+    "Blocked: path is outside allowed caches": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단됨: 허용된 캐시 경로가 아닙니다"
+          }
+        }
+      }
+    },
+    "Blocked: protected by macOS": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단됨: macOS에서 보호된 경로입니다"
+          }
+        }
+      }
+    },
+    "Blocked: symlink in path": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단됨: 경로에 심볼릭 링크가 포함되어 있습니다"
+          }
+        }
+      }
+    },
     "Build workers": {
       "localizations": {
         "ko": {
@@ -217,6 +287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "CPU 활동이 기준보다 낮음"
+          }
+        }
+      }
+    },
+    "Caches": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시"
           }
         }
       }
@@ -321,6 +401,16 @@
         }
       }
     },
+    "Confirm Trash": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴지통 이동 확인"
+          }
+        }
+      }
+    },
     "Confirm stop (SIGTERM)": {
       "localizations": {
         "ko": {
@@ -357,6 +447,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "탐지 전용"
+          }
+        }
+      }
+    },
+    "Developer caches": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개발자 캐시"
           }
         }
       }
@@ -421,12 +521,32 @@
         }
       }
     },
+    "Eligible for cleanup": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 가능"
+          }
+        }
+      }
+    },
     "Failed": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "실패"
+          }
+        }
+      }
+    },
+    "Failed to clean cache.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시 정리에 실패했습니다."
           }
         }
       }
@@ -631,6 +751,26 @@
         }
       }
     },
+    "Move to Trash": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴지통으로 이동"
+          }
+        }
+      }
+    },
+    "Moved %@ to Trash.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@을(를) 휴지통으로 옮겼습니다."
+          }
+        }
+      }
+    },
     "No Process Selected": {
       "localizations": {
         "ko": {
@@ -667,6 +807,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "연결된 클라이언트 없음"
+          }
+        }
+      }
+    },
+    "No developer caches found": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개발자 캐시를 찾지 못했습니다"
           }
         }
       }
@@ -931,6 +1081,16 @@
         }
       }
     },
+    "Removed %@.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@을(를) 삭제했습니다."
+          }
+        }
+      }
+    },
     "Respawned": {
       "localizations": {
         "ko": {
@@ -947,6 +1107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "여유"
+          }
+        }
+      }
+    },
+    "Scanning developer caches…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개발자 캐시를 확인하는 중…"
           }
         }
       }

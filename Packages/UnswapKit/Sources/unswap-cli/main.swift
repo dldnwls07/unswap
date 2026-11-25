@@ -38,6 +38,15 @@ enum CommandError: Error, CustomStringConvertible {
     }
 }
 
+private func runExplain(_ arguments: ArraySlice<String>) async throws {
+    guard arguments.count == 1, let pid = arguments.first.flatMap(PID.init), pid > 0 else {
+        throw CommandError.usage("explain <pid>")
+    }
+    let sample = try await ScanSample.take(interval: 3)
+    guard let process = sample.tree.processes[pid] else { throw CommandError.unavailable(pid) }
+    explain(process, diagnosis: sample.diagnoses[process.id])
+}
+
 private func run(_ arguments: ArraySlice<String>) async throws {
     switch arguments.first {
     case "scan":
@@ -46,17 +55,18 @@ private func run(_ arguments: ArraySlice<String>) async throws {
         }
         try await scan(options)
     case "explain":
-        guard arguments.count == 2, let pid = arguments.last.flatMap(PID.init), pid > 0 else {
-            throw CommandError.usage("explain <pid>")
-        }
-        let sample = try await ScanSample.take(interval: 3)
-        guard let process = sample.tree.processes[pid] else { throw CommandError.unavailable(pid) }
-        explain(process, diagnosis: sample.diagnoses[process.id])
+        try await runExplain(arguments.dropFirst())
     case "clean":
         guard let options = CleanOptions(arguments.dropFirst()) else {
             throw CommandError.usage("clean <pid> [--dry-run] [--interval <sec>]")
         }
         let exitCode = try await runClean(options)
+        if exitCode != 0 { exit(exitCode) }
+    case "caches":
+        guard let command = CachesCommand.parse(arguments.dropFirst()) else {
+            throw CommandError.usage("caches [--json] | caches clean <id> [--dry-run]")
+        }
+        let exitCode = try await runCaches(command)
         if exitCode != 0 { exit(exitCode) }
     default:
         print("not implemented yet")
