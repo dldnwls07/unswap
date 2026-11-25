@@ -6,6 +6,7 @@ import UnswapSystem
 struct DashboardView: View {
     let monitor: UnswapMonitor
     let onOpenProcesses: () -> Void
+    let onOpenCaches: () -> Void
     let onOpenMemory: () -> Void
     let onOpenHistory: () -> Void
 
@@ -29,6 +30,7 @@ struct DashboardView: View {
                 processorRow
                 memoryRow
                 processesRow
+                cachesRow
                 historyRow
                 diskRow
             } header: {
@@ -129,6 +131,28 @@ struct DashboardView: View {
         } else {
             Text("Scanning development processes…")
                 .foregroundStyle(.secondary)
+        }
+    }
+
+    private var cachesRow: some View {
+        LabeledContent("Developer caches") {
+            HStack(spacing: 10) {
+                if let entries = monitor.caches {
+                    if entries.isEmpty {
+                        Text("No developer caches found")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        let totalBytes = entries.reduce(UInt64(0)) { $0 &+ $1.sizeBytes }
+                        let sizeText = Self.diskFormatter.string(fromByteCount: Int64(clamping: totalBytes))
+                        Text("\(entries.count) caches · \(sizeText)")
+                    }
+                } else {
+                    Text("Scanning developer caches…")
+                        .foregroundStyle(.secondary)
+                }
+                Button("View", action: onOpenCaches)
+                    .buttonStyle(.link)
+            }
         }
     }
 
