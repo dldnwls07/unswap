@@ -331,6 +331,16 @@
         }
       }
     },
+    "Clean ready (%lld)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 가능 항목 정리 (%lld)"
+          }
+        }
+      }
+    },
     "Cleanup criteria": {
       "localizations": {
         "ko": {
@@ -1111,6 +1121,16 @@
         }
       }
     },
+    "Scan delayed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스캔 지연"
+          }
+        }
+      }
+    },
     "Scanning developer caches…": {
       "localizations": {
         "ko": {
@@ -1237,6 +1257,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "종료됨"
+          }
+        }
+      }
+    },
+    "Stopped %lld processes.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개 프로세스를 종료했습니다."
+          }
+        }
+      }
+    },
+    "Stopped %lld, %lld failed or timed out.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개 종료, %lld개 실패 또는 시간 초과."
+          }
+        }
+      }
+    },
+    "Stopped %lld, skipped %lld.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개 종료, %lld개 건너뜀."
           }
         }
       }

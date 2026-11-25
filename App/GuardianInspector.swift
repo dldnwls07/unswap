@@ -120,7 +120,7 @@ struct GuardianInspectorPane: View {
                             Task { await monitor.clean(identity: process.id) }
                         }
                         .buttonStyle(.borderedProminent)
-                        .disabled(monitor.cleaningIdentity != nil)
+                        .disabled(monitor.isCleaning)
 
                         Button("Cancel") { armedIdentity = nil }
                     }
@@ -128,10 +128,137 @@ struct GuardianInspectorPane: View {
                     Button("Clean process") {
                         armedIdentity = process.id
                     }
-                    .disabled(monitor.cleaningIdentity != nil)
+                    .disabled(monitor.isCleaning)
                 }
             }
         }
+    }
+}
+
+struct BatchCleanupSummary: Equatable {
+    let stopped: Int
+    let skipped: Int
+    let timedOut: Int
+    let failed: Int
+
+    init(results: [CleanupResult]) {
+        var stoppedCount = 0
+        var skippedCount = 0
+        var timedOutCount = 0
+        var failedCount = 0
+        for result in results {
+            switch result {
+            case .exited, .alreadyExited: stoppedCount += 1
+            case .skipped: skippedCount += 1
+            case .timedOut: timedOutCount += 1
+            case .failed: failedCount += 1
+            }
+        }
+        self.stopped = stoppedCount
+        self.skipped = skippedCount
+        self.timedOut = timedOutCount
+        self.failed = failedCount
+    }
+
+    var summaryText: LocalizedStringKey {
+        let issues = timedOut + failed
+        if issues > 0 {
+            return "Stopped \(stopped), \(issues) failed or timed out."
+        }
+        if skipped > 0 {
+            return "Stopped \(stopped), skipped \(skipped)."
+        }
+        return "Stopped \(stopped) processes."
+    }
+}
+
+struct GuardianCleanupBanner: View {
+    let singleResult: CleanupResult?
+    let batchSummary: BatchCleanupSummary?
+    var compact = false
+    let onDismiss: () -> Void
+
+    var body: some View {
+        if let message = displayMessage {
+            HStack(spacing: 8) {
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Dismiss", action: onDismiss)
+                    .buttonStyle(.borderless)
+                    .font(.caption)
+            }
+            .padding(.horizontal, compact ? 0 : 14)
+            .padding(.vertical, compact ? 2 : 8)
+        }
+    }
+
+    private var displayMessage: LocalizedStringKey? {
+        if let batchSummary { return batchSummary.summaryText }
+        return singleResult?.summaryText
+    }
+}
+
+struct GuardianProcessRow: View {
+    let process: GuardianProcess
+    var compact = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: process.toolSystemImage)
+                .foregroundStyle(iconStyle)
+                .frame(width: 18)
+            VStack(alignment: .leading, spacing: 2) {
+                titleLine
+                subtitleLine
+            }
+            Spacer(minLength: 8)
+            Text(guardianBytes(process.memoryBytes))
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        }
+    }
+
+    private var iconStyle: Color {
+        if process.ready { return .green }
+        if process.isActive { return .orange }
+        return .secondary
+    }
+
+    private var titleLine: some View {
+        HStack(spacing: 6) {
+            Text(verbatim: compact ? process.shortMenuTitle : process.primaryTitle)
+                .fontWeight(.semibold)
+                .lineLimit(1)
+            if !compact, let port = process.listeningPorts.first {
+                Text(verbatim: ":\(port)")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .background(.quaternary, in: Capsule())
+            }
+        }
+    }
+
+    private var subtitleLine: some View {
+        HStack(spacing: 4) {
+            Text(process.match.tool.displayName)
+            if let parent = process.descriptor.parentName {
+                Text("·")
+                Text(verbatim: parent)
+            }
+            if !compact, let project = process.distinctProjectName {
+                Text("·")
+                Text(verbatim: project)
+            }
+            Text("·")
+            Text(process.status)
+        }
+        .foregroundStyle(.secondary)
+        .font(.caption)
+        .lineLimit(1)
     }
 }
 

@@ -20,7 +20,10 @@ final class UnswapMonitor {
     private(set) var processScanFailed = false
     private(set) var settings = SettingsStore().current()
     private(set) var cleaningIdentity: ProcessIdentity?
+    private(set) var cleaningBatch = false
     private(set) var lastCleanupResult: CleanupResult?
+    private(set) var lastBatchSummary: BatchCleanupSummary?
+    private(set) var scanDelayed = false
     private(set) var history: [CleanupHistoryEntry] = []
     private(set) var caches: [CacheEntryStatus]?
     private(set) var cleaningCacheID: String?
@@ -39,6 +42,9 @@ final class UnswapMonitor {
     @ObservationIgnored private var cacheTask: Task<Void, Never>?
     @ObservationIgnored private var panelVisible = false
     @ObservationIgnored private var checkingDueUpdates = false
+    @ObservationIgnored private var consecutiveProcessScanFailures = 0
+
+    var isCleaning: Bool { cleaningIdentity != nil || cleaningBatch }
 
     init() {
         startPolling()
@@ -77,11 +83,12 @@ final class UnswapMonitor {
     }
 
     func clean(identity: ProcessIdentity) async {
-        guard cleaningIdentity == nil else { return }
+        guard !isCleaning else { return }
         cleaningIdentity = identity
         polling?.cancel()
         let cleanSettings = settings
         let outcome = await guardian.clean(identity: identity, settings: cleanSettings)
+        lastBatchSummary = nil
         lastCleanupResult = outcome.result
         cleaningIdentity = nil
         startPolling()
@@ -89,6 +96,28 @@ final class UnswapMonitor {
         Task { [weak self] in
             let updated = await guardian.recordCleanup(
                 result: outcome.result,
+                beforeSnapshots: outcome.beforeSnapshots,
+                settings: cleanSettings
+            )
+            self?.history = updated
+        }
+    }
+
+    func cleanAllReady() async {
+        guard !isCleaning else { return }
+        cleaningBatch = true
+        polling?.cancel()
+        let cleanSettings = settings
+        let outcome = await guardian.cleanAllReady(settings: cleanSettings)
+        lastCleanupResult = nil
+        lastBatchSummary = outcome.results.isEmpty ? nil : BatchCleanupSummary(results: outcome.results)
+        cleaningBatch = false
+        startPolling()
+        guard !outcome.results.isEmpty else { return }
+        let guardian = guardian
+        Task { [weak self] in
+            let updated = await guardian.recordBatchCleanup(
+                results: outcome.results,
                 beforeSnapshots: outcome.beforeSnapshots,
                 settings: cleanSettings
             )
@@ -108,6 +137,7 @@ final class UnswapMonitor {
 
     func dismissCleanupResult() {
         lastCleanupResult = nil
+        lastBatchSummary = nil
     }
 
     func refreshCaches() {
@@ -196,10 +226,15 @@ final class UnswapMonitor {
             guard !Task.isCancelled else { return }
             processes = rows
             processScanFailed = false
+            consecutiveProcessScanFailures = 0
+            scanDelayed = false
         } catch {
             guard !Task.isCancelled else { return }
-            processes = nil
-            processScanFailed = true
+            consecutiveProcessScanFailures += 1
+            if processes == nil {
+                processScanFailed = true
+            }
+            scanDelayed = consecutiveProcessScanFailures >= 3
         }
     }
 
