@@ -1,0 +1,194 @@
+import Foundation
+import Synchronization
+import Testing
+@testable import UnswapCore
+
+private final class StubHistoryStore: HistoryStore, Sendable {
+    private let entries = Mutex<[CleanupHistoryEntry]>([])
+
+    func append(_ entry: CleanupHistoryEntry) async throws {
+        entries.withLock { $0.append(entry) }
+    }
+
+    func recent(limit: Int) async throws -> [CleanupHistoryEntry] {
+        entries.withLock { Array($0.reversed().prefix(max(0, limit))) }
+    }
+}
+
+private final class SequenceProcessSource: ProcessSource, Sendable {
+    private let snapshots: Mutex<[ProcessSnapshot]>
+
+    init(_ snapshots: [ProcessSnapshot]) {
+        self.snapshots = Mutex(snapshots)
+    }
+
+    func set(_ next: [ProcessSnapshot]) {
+        snapshots.withLock { $0 = next }
+    }
+
+    func snapshot(argvFor executableNames: Set<String>) async throws -> [ProcessSnapshot] {
+        snapshots.withLock { $0 }
+    }
+}
+
+private func sizedGradle(
+    pid: PID,
+    start: UInt64,
+    footprint: UInt64
+) -> ProcessSnapshot {
+    ProcessSnapshot(
+        id: ProcessIdentity(pid: pid, startMicros: start),
+        parentPID: 1,
+        executablePath: "/Users/dev/secret/jdk/bin/java",
+        arguments: ["java", "-Xmx2g", "org.gradle.launcher.daemon.bootstrap.GradleDaemon", "8.10.2"],
+        cpuTime: .zero,
+        diskIOBytes: 0,
+        physFootprint: footprint,
+        listeningPorts: [54123],
+        establishedConnections: 2,
+        inboundConnections: 0,
+        workingDirectory: "/Users/dev/private-repo"
+    )
+}
+
+@Test func cleanupRecorderMeasuresReclaimedBytesWithoutRespawn() async throws {
+    let target = sizedGradle(pid: 4101, start: 100, footprint: 600_000_000)
+    let source = SequenceProcessSource([])
+    let store = StubHistoryStore()
+    let clock = FakeTimeSource(reading(120))
+    let recordedDelay = Mutex<Duration?>(nil)
+
+    let recorder = CleanupRecorder(
+        source: source,
+        time: clock,
+        history: store,
+        sleeper: { delay in
+            recordedDelay.withLock { $0 = delay }
+        }
+    )
+
+    let entry = await recorder.measureAndRecord(
+        result: .exited(target.id, .gradle),
+        beforeSnapshots: [target],
+        settings: CoreSettings(),
+        measureDelay: .seconds(10)
+    )
+
+    #expect(recordedDelay.withLock { $0 } == .seconds(10))
+    #expect(entry.outcome == .exited)
+    #expect(entry.beforeMemoryBytes == 600_000_000)
+    #expect(entry.reclaimedMemoryBytes == 600_000_000)
+    #expect(!entry.respawned)
+    #expect(entry.measuredAfterSeconds == 10)
+    let recent = try await store.recent(limit: 10)
+    #expect(recent == [entry])
+}
+
+@Test func cleanupRecorderDetectsRespawnAndIgnoresPreExistingSibling() async throws {
+    let target = sizedGradle(pid: 4101, start: 100, footprint: 500_000_000)
+    let sibling = sizedGradle(pid: 4102, start: 200, footprint: 300_000_000)
+    let source = SequenceProcessSource([sibling])
+    let store = StubHistoryStore()
+    let recorder = CleanupRecorder(
+        source: source,
+        time: FakeTimeSource(reading(200)),
+        history: store,
+        sleeper: { _ in }
+    )
+
+    let firstEntry = await recorder.measureAndRecord(
+        result: .exited(target.id, .gradle),
+        beforeSnapshots: [target, sibling],
+        settings: CoreSettings(),
+        measureDelay: .seconds(10)
+    )
+    #expect(!firstEntry.respawned)
+    #expect(firstEntry.reclaimedMemoryBytes == 500_000_000)
+
+    let respawned = sizedGradle(pid: 4999, start: 999, footprint: 150_000_000)
+    source.set([sibling, respawned])
+    let secondEntry = await recorder.measureAndRecord(
+        result: .exited(target.id, .gradle),
+        beforeSnapshots: [target, sibling],
+        settings: CoreSettings(),
+        measureDelay: .seconds(10)
+    )
+    #expect(secondEntry.respawned)
+    #expect(secondEntry.reclaimedMemoryBytes == 350_000_000)
+}
+
+@Test func cleanupRecorderSkipsDelayForNonExitAndOmitsPathsAndArgs() async throws {
+    let target = sizedGradle(pid: 4101, start: 100, footprint: 420_000_000)
+    let slept = Mutex(false)
+    let store = StubHistoryStore()
+    let recorder = CleanupRecorder(
+        source: SequenceProcessSource([target]),
+        time: FakeTimeSource(reading(300)),
+        history: store,
+        sleeper: { _ in slept.withLock { $0 = true } }
+    )
+
+    let skippedEntry = await recorder.measureAndRecord(
+        result: .skipped(target.id, .gradle, .protected),
+        beforeSnapshots: [target],
+        settings: CoreSettings()
+    )
+    #expect(slept.withLock { !$0 })
+    #expect(skippedEntry.outcome == .skipped)
+    #expect(skippedEntry.skipReasonCode == "protected")
+    #expect(skippedEntry.measurement == nil)
+
+    let data = try JSONEncoder().encode(skippedEntry)
+    let encoded = try #require(String(bytes: data, encoding: .utf8))
+    #expect(!encoded.contains("/Users/dev/"))
+    #expect(!encoded.contains("GradleDaemon"))
+    #expect(!encoded.contains("private-repo"))
+    #expect(!encoded.contains("executablePath"))
+    #expect(!encoded.contains("workingDirectory"))
+    #expect(!encoded.contains("arguments"))
+}
+
+@Test func manualCandidateAllowsQuietSupportedGradleAndBlocksAllUnsafeCases() async throws {
+    let idleSource = try fixture("gradle-idle")
+    var engine = Engine()
+    let clock = FakeTimeSource()
+    var step3State: ProcessState?
+    for (index, step) in idleSource.steps.enumerated() {
+        clock.set(reading(step.seconds))
+        let states = try await engine.scan(idleSource, time: clock, settings: CoreSettings())
+        if index == 3 {
+            step3State = states.first?.value
+            #expect(engine.manualCandidates.count == 1)
+            #expect(engine.manualCandidates.values.first?.identity.pid == 4101)
+        }
+    }
+    #expect(step3State == .idle(idleFor: .seconds(90), candidate: true))
+
+    for name in ["gradle-building", "gradle-10", "mcp-orphan", "node-server", "unknown-java"] {
+        let source = try fixture(name)
+        var fixtureEngine = Engine()
+        for step in source.steps {
+            clock.set(reading(step.seconds))
+            _ = try await fixtureEngine.scan(source, time: clock, settings: CoreSettings())
+            #expect(fixtureEngine.manualCandidates.isEmpty, "\(name) unexpectedly allowed manual cleanup")
+        }
+    }
+
+    var protectedEngine = Engine()
+    let protectedSettings = CoreSettings(protectedTools: [.gradle])
+    for step in idleSource.steps {
+        clock.set(reading(step.seconds))
+        _ = try await protectedEngine.scan(idleSource, time: clock, settings: protectedSettings)
+        #expect(protectedEngine.manualCandidates.isEmpty)
+    }
+
+    var wakeEngine = Engine()
+    let wakeClock = FakeTimeSource()
+    let daemon = gradleDaemon(pid: 5101, start: 55)
+    _ = wakeEngine.evaluate([daemon], at: reading(0, awake: 0), settings: CoreSettings())
+    wakeClock.set(reading(40, awake: 30))
+    _ = wakeEngine.evaluate([daemon], at: wakeClock.now(), settings: CoreSettings())
+    _ = wakeEngine.evaluate([daemon], at: reading(80, awake: 60), settings: CoreSettings())
+    _ = wakeEngine.evaluate([daemon], at: reading(120, awake: 90), settings: CoreSettings())
+    #expect(wakeEngine.manualCandidates.isEmpty)
+}

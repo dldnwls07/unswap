@@ -21,6 +21,7 @@ final class UnswapMonitor {
     private(set) var settings = SettingsStore().current()
     private(set) var cleaningIdentity: ProcessIdentity?
     private(set) var lastCleanupResult: CleanupResult?
+    private(set) var history: [CleanupHistoryEntry] = []
     private(set) var updateState: UpdateCheckState = .idle
     private(set) var checkingUpdates = false
     private let guardian = GuardianScanner()
@@ -30,15 +31,20 @@ final class UnswapMonitor {
         currentVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
     )
     @ObservationIgnored private var polling: Task<Void, Never>?
+    @ObservationIgnored private var historyTask: Task<Void, Never>?
     @ObservationIgnored private var panelVisible = false
     @ObservationIgnored private var checkingDueUpdates = false
 
-    init() { startPolling() }
+    init() {
+        startPolling()
+        reloadHistory()
+    }
 
     /// Re-reads hardware summary and triggers an immediate memory and process refresh.
     func refreshNow() {
         hardware = HardwareInfoReader.read()
         startPolling()
+        reloadHistory()
     }
 
     func setPanelVisible(_ visible: Bool) {
@@ -67,10 +73,30 @@ final class UnswapMonitor {
         guard cleaningIdentity == nil else { return }
         cleaningIdentity = identity
         polling?.cancel()
-        let result = await guardian.clean(identity: identity, settings: settings)
-        lastCleanupResult = result
+        let cleanSettings = settings
+        let outcome = await guardian.clean(identity: identity, settings: cleanSettings)
+        lastCleanupResult = outcome.result
         cleaningIdentity = nil
         startPolling()
+        let guardian = guardian
+        Task { [weak self] in
+            let updated = await guardian.recordCleanup(
+                result: outcome.result,
+                beforeSnapshots: outcome.beforeSnapshots,
+                settings: cleanSettings
+            )
+            self?.history = updated
+        }
+    }
+
+    private func reloadHistory() {
+        historyTask?.cancel()
+        let guardian = guardian
+        historyTask = Task { [weak self] in
+            let entries = await guardian.loadHistory(limit: 50)
+            guard !Task.isCancelled else { return }
+            self?.history = entries
+        }
     }
 
     func dismissCleanupResult() {

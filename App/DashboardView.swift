@@ -7,6 +7,7 @@ struct DashboardView: View {
     let monitor: UnswapMonitor
     let onOpenProcesses: () -> Void
     let onOpenMemory: () -> Void
+    let onOpenHistory: () -> Void
 
     private static let diskFormatter: ByteCountFormatter = {
         let formatter = ByteCountFormatter()
@@ -28,6 +29,7 @@ struct DashboardView: View {
                 processorRow
                 memoryRow
                 processesRow
+                historyRow
                 diskRow
             } header: {
                 heroHeader
@@ -127,6 +129,25 @@ struct DashboardView: View {
         } else {
             Text("Scanning development processes…")
                 .foregroundStyle(.secondary)
+        }
+    }
+
+    private var historyRow: some View {
+        LabeledContent("Cleanup history") {
+            HStack(spacing: 10) {
+                let count = monitor.history.count
+                let totalReclaimed = monitor.history.reduce(UInt64(0)) { $0 &+ ($1.reclaimedMemoryBytes ?? 0) }
+                Group {
+                    if totalReclaimed > 0 {
+                        Text("\(count) records · \(guardianBytes(totalReclaimed)) reclaimed")
+                    } else {
+                        Text("\(count) records")
+                    }
+                }
+                .foregroundStyle(count == 0 ? .secondary : .primary)
+                Button("View", action: onOpenHistory)
+                    .buttonStyle(.link)
+            }
         }
     }
 

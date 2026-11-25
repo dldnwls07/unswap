@@ -112,7 +112,7 @@ struct GuardianInspectorPane: View {
             Button(isProtected ? "Remove tool protection" : "Protect this tool") {
                 monitor.setProtection(!isProtected, for: process.match.tool)
             }
-            if process.ready {
+            if process.canCleanManually {
                 if armedIdentity == process.id {
                     HStack(spacing: 8) {
                         Button("Confirm stop (SIGTERM)", role: .destructive) {

@@ -2,6 +2,7 @@ import Darwin
 import Foundation
 import Synchronization
 import Testing
+@testable import UnswapCore
 @testable import UnswapSystem
 
 @Test func fileSystemGuardDetectsSymlinksAndImmutableFlags() throws {
@@ -123,4 +124,66 @@ private func makeStubUpdateChecker(suite: String, state: StubFetchState) -> Upda
     if case .failed = await invalidChecker.checkNow(now: eightDaysLater) {} else {
         Issue.record("expected invalid version to fail")
     }
+}
+
+private func historyTestEntry(epoch: Int64, pid: PID, outcome: CleanupHistoryOutcome) -> CleanupHistoryEntry {
+    CleanupHistoryEntry(
+        recordedAtEpochSeconds: epoch,
+        process: CleanupHistoryProcess(pid: pid, startMicros: UInt64(pid), tool: .gradle, beforeMemoryBytes: 100),
+        outcome: outcome
+    )
+}
+
+@Test func jsonlHistoryStoreAppendsReadsNewestFirstHandlesCorruptLinesAndCompacts() async throws {
+    let baseDir = FileManager.default.temporaryDirectory
+    let dir = baseDir.appendingPathComponent("unswap-history-\(UUID())", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+
+    let fileURL = dir.appendingPathComponent("history.jsonl")
+    let store = JSONLHistoryStore(fileURL: fileURL, maxEntries: 3)
+
+    let first = CleanupHistoryEntry(
+        recordedAtEpochSeconds: 100,
+        process: CleanupHistoryProcess(pid: 101, startMicros: 11, tool: .gradle, beforeMemoryBytes: 400_000_000),
+        outcome: .exited,
+        measurement: CleanupHistoryMeasurement(
+            reclaimedMemoryBytes: 400_000_000, respawned: false, measuredAfterSeconds: 10
+        )
+    )
+    let second = CleanupHistoryEntry(
+        recordedAtEpochSeconds: 200,
+        process: CleanupHistoryProcess(pid: 102, startMicros: 22, tool: .kotlinDaemon, beforeMemoryBytes: 250_000_000),
+        outcome: .skipped,
+        skipReasonCode: "protected"
+    )
+    try await store.append(first)
+    try await store.append(second)
+
+    let attrs = try FileManager.default.attributesOfItem(atPath: fileURL.path)
+    #expect(attrs[.posixPermissions] as? Int == 0o600)
+    #expect(try await store.recent(limit: 10) == [second, first])
+
+    let handle = try FileHandle(forWritingTo: fileURL)
+    try handle.seekToEnd()
+    try handle.write(contentsOf: Data("{not-valid-json}\n".utf8))
+    try handle.close()
+    #expect(try await store.recent(limit: 10) == [second, first])
+
+    for index in 3...6 {
+        try await store.append(historyTestEntry(epoch: Int64(index * 100), pid: PID(100 + index), outcome: .exited))
+    }
+
+    let compacted = try await store.recent(limit: 10)
+    #expect(compacted.map(\.pid) == [106, 105, 104])
+
+    for index in 7...8 {
+        try await store.append(historyTestEntry(epoch: Int64(index * 100), pid: PID(100 + index), outcome: .exited))
+    }
+    let afterExtra = try await store.recent(limit: 10)
+    #expect(afterExtra.map(\.pid) == [108, 107, 106, 105, 104])
+
+    let rawText = try #require(String(bytes: Data(contentsOf: fileURL), encoding: .utf8))
+    #expect(!rawText.contains("not-valid-json"))
+    #expect(!rawText.contains("executablePath") && !rawText.contains("workingDirectory"))
+    #expect(!rawText.contains("arguments"))
 }
