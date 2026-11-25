@@ -48,4 +48,37 @@ public struct SafetyValidator: Sendable {
                 version: version, plan: plan, idleFor: idleFor, evidence: evidence))
         }
     }
+
+    /// Evaluates whether a quiet supported process is eligible for explicit manual cleanup (90s+ quiet window).
+    public func manualCandidate(
+        for process: ProcessSnapshot,
+        matched: (rule: any ToolRule, match: ToolMatch)?,
+        evidence: [Evidence],
+        activity: Activity?,
+        settings: CoreSettings
+    ) -> SafeCandidate? {
+        guard let (rule, match) = matched, let activity, rule.id == match.tool else { return nil }
+        let isBlocked = settings.protectedIdentities.contains(process.id)
+            || settings.protectedTools.contains(match.tool)
+            || settings.disabledRules.contains(match.tool)
+        guard !isBlocked, evidence.allSatisfy(\.pointsToIdle) else { return nil }
+
+        guard case .quiet(let idleFor, let wakeHold) = activity,
+              !wakeHold,
+              rule.support.allowsCleanup(version: match.version),
+              let version = match.version,
+              let plan = rule.cleanupPlan(for: match) else {
+            return nil
+        }
+
+        return SafeCandidate(
+            identity: process.id,
+            tool: match.tool,
+            executablePath: process.executablePath,
+            version: version,
+            plan: plan,
+            idleFor: idleFor,
+            evidence: evidence
+        )
+    }
 }

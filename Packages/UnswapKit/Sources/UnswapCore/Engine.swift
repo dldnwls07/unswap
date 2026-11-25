@@ -3,6 +3,7 @@
 public struct Engine: Sendable {
     public let registry: RuleRegistry
     public private(set) var tracker: ActivityTracker
+    public private(set) var manualCandidates: [ProcessIdentity: SafeCandidate] = [:]
     private let validator = SafetyValidator()
 
     public init(registry: RuleRegistry = .standard, policy: IdlePolicy = IdlePolicy()) {
@@ -39,11 +40,22 @@ public struct Engine: Sendable {
 
         var states = Dictionary(
             snapshots.map { ($0.id, ProcessState.unknown) }, uniquingKeysWith: { first, _ in first })
+        var nextManual: [ProcessIdentity: SafeCandidate] = [:]
         for ((process, rule, match), evidence) in zip(matched, finalEvidence) {
             let activity = self.tracker.record(process, evidence: evidence)
             states[process.id] = validator.judge(process, matched: (rule, match), evidence: evidence,
                                                  activity: activity, settings: settings)
+            if let manual = validator.manualCandidate(
+                for: process,
+                matched: (rule, match),
+                evidence: evidence,
+                activity: activity,
+                settings: settings
+            ) {
+                nextManual[process.id] = manual
+            }
         }
+        manualCandidates = nextManual
         self.tracker.prune(keeping: Set(matched.map(\.0.id)))
         return states
     }
