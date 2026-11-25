@@ -10,6 +10,7 @@ struct GuardianProcess: Identifiable, Sendable {
     let descriptor: ProcessDescriptor
     let state: ProcessState
     let canCleanVersion: Bool
+    let canCleanManually: Bool
     let memoryBytes: UInt64
     let listeningPorts: [UInt16]
     let inboundConnections: Int
@@ -113,9 +114,12 @@ actor GuardianScanner {
     private var engine = Engine()
     private let source = LibprocSource()
     private let time = SystemTimeSource()
+    private let historyStore = JSONLHistoryStore()
     private var latestCandidates: [ProcessIdentity: SafeCandidate] = [:]
+    private var latestManualCandidates: [ProcessIdentity: SafeCandidate] = [:]
     private var latestMatches: [ProcessIdentity: ToolMatch] = [:]
     private var latestSnapshots: [ProcessIdentity: ProcessSnapshot] = [:]
+    private var latestSnapshotList: [ProcessSnapshot] = []
     private var latestScanTime: TimeReading?
 
     func scan(settings: CoreSettings) async throws -> [GuardianProcess] {
@@ -125,7 +129,9 @@ actor GuardianScanner {
         let now = time.now()
         let states = engine.evaluate(snapshots, at: now, settings: settings)
         latestScanTime = now
+        latestSnapshotList = snapshots
         latestSnapshots = Dictionary(snapshots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        latestManualCandidates = engine.manualCandidates
         latestCandidates = states.reduce(into: [:]) { partialResult, entry in
             if case .safeToClean(let candidate) = entry.value {
                 partialResult[entry.key] = candidate
@@ -147,6 +153,7 @@ actor GuardianScanner {
                 descriptor: descriptor,
                 state: state,
                 canCleanVersion: rule.support.allowsCleanup(version: match.version),
+                canCleanManually: latestManualCandidates[process.id] != nil,
                 memoryBytes: process.physFootprint,
                 listeningPorts: process.listeningPorts,
                 inboundConnections: process.inboundConnections,
@@ -158,23 +165,34 @@ actor GuardianScanner {
         return rows.sorted(by: sortOrder)
     }
 
-    func clean(identity: ProcessIdentity, settings: CoreSettings) async -> CleanupResult {
-        guard let candidate = latestCandidates[identity] else {
-            return .skipped(identity, latestMatches[identity]?.tool ?? .gradle, .identityChanged)
+    func clean(
+        identity: ProcessIdentity, settings: CoreSettings
+    ) async -> (result: CleanupResult, beforeSnapshots: [ProcessSnapshot]) {
+        guard let candidate = latestCandidates[identity] ?? latestManualCandidates[identity] else {
+            return (.skipped(identity, latestMatches[identity]?.tool ?? .gradle, .identityChanged), latestSnapshotList)
         }
         let executor = CleanupExecutor(
-            source: source,
-            terminator: SignalTerminator(),
-            time: time,
-            registry: engine.registry,
-            ownPID: getpid()
+            source: source, terminator: SignalTerminator(), time: time, registry: engine.registry, ownPID: getpid()
         )
-        return await executor.execute(
-            candidate,
-            baselines: latestSnapshots,
-            baselineTime: latestScanTime,
-            settings: settings
+        let snapshotsBefore = latestSnapshotList
+        let result = await executor.execute(
+            candidate, baselines: latestSnapshots, baselineTime: latestScanTime, settings: settings
         )
+        return (result, snapshotsBefore)
+    }
+
+    func recordCleanup(
+        result: CleanupResult, beforeSnapshots: [ProcessSnapshot], settings: CoreSettings
+    ) async -> [CleanupHistoryEntry] {
+        let recorder = CleanupRecorder(source: source, time: time, history: historyStore, registry: engine.registry)
+        _ = await recorder.measureAndRecord(
+            result: result, beforeSnapshots: beforeSnapshots, settings: settings, measureDelay: .seconds(10)
+        )
+        return await loadHistory(limit: 50)
+    }
+
+    func loadHistory(limit: Int = 50) async -> [CleanupHistoryEntry] {
+        (try? await historyStore.recent(limit: limit)) ?? []
     }
 
     private func sortOrder(_ lhs: GuardianProcess, _ rhs: GuardianProcess) -> Bool {
@@ -290,7 +308,7 @@ struct GuardianProcessList: View {
         monitor.processes?.first { $0.id == selected }
     }
 
-    private var selectedReady: Bool { selectedProcess?.ready ?? false }
+    private var selectedCanClean: Bool { selectedProcess?.canCleanManually ?? false }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -327,8 +345,8 @@ struct GuardianProcessList: View {
             armedIdentity = nil
             if newValue != nil { showInspector = true }
         }
-        .onChange(of: selectedReady) { _, isReady in
-            if !isReady { armedIdentity = nil }
+        .onChange(of: selectedCanClean) { _, canClean in
+            if !canClean { armedIdentity = nil }
         }
     }
 

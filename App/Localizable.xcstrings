@@ -81,6 +81,26 @@
         }
       }
     },
+    "%lld records": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld건"
+          }
+        }
+      }
+    },
+    "%lld records · %@ reclaimed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld건 · %@ 확보"
+          }
+        }
+      }
+    },
     "%lld super cores": {
       "localizations": {
         "ko": {
@@ -127,6 +147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cmd+Q 또는 마지막 창을 닫을 때 앱을 함께 종료합니다"
+          }
+        }
+      }
+    },
+    "Already exited": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미 종료됨"
           }
         }
       }
@@ -231,6 +261,16 @@
         }
       }
     },
+    "Cleanup history": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 기록"
+          }
+        }
+      }
+    },
     "Cleanup tools": {
       "localizations": {
         "ko": {
@@ -267,6 +307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "실행 명령"
+          }
+        }
+      }
+    },
+    "Completed and skipped cleanups will appear here.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완료되거나 건너뛴 정리 내역이 여기에 표시됩니다."
           }
         }
       }
@@ -371,6 +421,16 @@
         }
       }
     },
+    "Failed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실패"
+          }
+        }
+      }
+    },
     "Failed to stop PID %lld.": {
       "localizations": {
         "ko": {
@@ -417,6 +477,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "GitHub 요청 한도에 도달했습니다. 잠시 후 다시 시도하세요."
+          }
+        }
+      }
+    },
+    "History": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기록"
           }
         }
       }
@@ -577,6 +647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "활성 빌드 작업 없음"
+          }
+        }
+      }
+    },
+    "No cleanup history yet": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 정리 기록이 없습니다"
           }
         }
       }
@@ -811,6 +891,16 @@
         }
       }
     },
+    "Reclaimed %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 확보"
+          }
+        }
+      }
+    },
     "Related build tool is active": {
       "localizations": {
         "ko": {
@@ -837,6 +927,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "도구 보호 해제"
+          }
+        }
+      }
+    },
+    "Respawned": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "재생성됨"
           }
         }
       }
@@ -887,6 +987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "이 버전 건너뛰기"
+          }
+        }
+      }
+    },
+    "Skipped": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "건너뜀"
           }
         }
       }
@@ -951,6 +1061,16 @@
         }
       }
     },
+    "Stopped": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "종료됨"
+          }
+        }
+      }
+    },
     "Stopped PID %lld.": {
       "localizations": {
         "ko": {
@@ -987,6 +1107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "시각"
+          }
+        }
+      }
+    },
+    "Timed out": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시간 초과"
           }
         }
       }

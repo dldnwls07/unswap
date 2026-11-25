@@ -99,6 +99,8 @@ struct UnswapApp: App {
             Label("Development processes", systemImage: "list.bullet.rectangle")
                 .badge(readyCount)
                 .tag(AppPage.processes)
+            Label("History", systemImage: "clock.arrow.circlepath")
+                .tag(AppPage.history)
             Label("Memory", systemImage: "memorychip")
                 .tag(AppPage.memory)
             Label("Settings", systemImage: "gearshape")
@@ -157,11 +159,15 @@ struct UnswapApp: App {
             DashboardView(
                 monitor: monitor,
                 onOpenProcesses: { page = .processes },
-                onOpenMemory: { page = .memory }
+                onOpenMemory: { page = .memory },
+                onOpenHistory: { page = .history }
             )
         case .processes:
             GuardianProcessList(monitor: monitor, selected: $selectedProcess)
                 .navigationTitle("Development processes")
+        case .history:
+            CleanupHistoryView(monitor: monitor)
+                .navigationTitle("History")
         case .memory:
             Form {
                 Section { MemoryStatusView(monitor: monitor) }
@@ -224,6 +230,7 @@ struct UnswapApp: App {
 private enum AppPage: Hashable {
     case dashboard
     case processes
+    case history
     case memory
     case settings
 }
