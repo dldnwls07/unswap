@@ -49,8 +49,26 @@ jobs:
           (cd dist && shasum -a 256 "${ARCHIVE}" > "${ARCHIVE}.sha256")
           ls -la dist
 
-      # TODO (Week 11): Build Unswap.app (ad-hoc signed, arm64 only), package Unswap.dmg,
-      # generate SHA-256 checksums, and include them in the release assets below.
+      - name: Build Unswap.app release archive and SHA-256
+        run: |
+          mkdir -p dist .build/release-derived
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            VERSION="${GITHUB_REF_NAME}"
+            APP_VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="dry-run-${GITHUB_SHA::7}"
+            APP_VERSION="0.1.0"
+          fi
+          xcodebuild -project Unswap.xcodeproj -scheme Unswap -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath .build/release-derived \
+            ARCHS=arm64 CODE_SIGN_IDENTITY="-" ENABLE_HARDENED_RUNTIME=YES \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES MARKETING_VERSION="${APP_VERSION}" \
+            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER:-1}" build
+          APP_PATH=".build/release-derived/Build/Products/Release/Unswap.app"
+          APP_ARCHIVE="Unswap-${VERSION}-macos-arm64.zip"
+          ditto -c -k --sequesterRsrc --keepParent "${APP_PATH}" "dist/${APP_ARCHIVE}"
+          (cd dist && shasum -a 256 "${APP_ARCHIVE}" > "${APP_ARCHIVE}.sha256")
+          ls -la dist
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -72,7 +90,6 @@ jobs:
           name: release-assets
           path: dist
 
-      # TODO (Week 11): Attach Unswap.app / Unswap.dmg and checksums alongside unswap-cli.
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:

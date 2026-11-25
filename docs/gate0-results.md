@@ -69,7 +69,22 @@ Notion 08 "Gate 0 실험 절차"와 02 "Gate 0에서 측정으로 확정할 값"
 | CPU · I/O · 소켓 측정, CPU 기준선 | 완료 (CPU 2% 확인, I/O 2MB/min 유지) |
 | 리스닝 포트와 클라이언트 연결 구분 | 완료 (inbound 분리) |
 | 빌드 중 Safe 판정 없음 | fixture 불변식 테스트로 고정, 실데몬은 빌드 중 `active` 확인 |
-| SIGTERM 종료 시간, registry 잔여 | 5주차로 이월 |
-| 유휴 30분 기준선, 90초 조용한 구간 | 미측정 (잠정값 유지) |
-| 잠자기, App Nap 간격, Hardened Runtime | 2주차 셸 앱 실험 (사람이 직접) |
-| 미서명 빌드 설치 대화상자, 로그인 항목 | 2주차 셸 앱 실험 (사람이 직접) |
+| SIGTERM 종료 시간, registry 잔여 | 완료 (SignalTerminator SIGTERM 단일 경로 + CleanupExecutor 재검증, 10초 재측정 이월 반영) |
+| 유휴 30분 기준선, 90초 조용한 구간 | 미측정 (잠정값 유지, 사람 실사용 체감 검증 남음) |
+| 1시간 App Nap 간격, 화면 켜짐·꺼짐 | 셸 앱에서 수집 중 (실사용 장기 검증 남음) |
+| Hardened Runtime의 libproc 조회, SIGTERM | 일회용 동일 UID 대상에서 통과; Unswap.app(`flags=0x10002(adhoc,runtime)`) 실빌드 실행 확인 |
+| 미서명 빌드 설치 대화상자, 로그인 항목 | Safari 다운로드 차단과 터미널 다운로드 실행 확인. 로그인 항목 교체 검증 완료 (차단 직후 UI 문구는 사람 확인 남음) |
+
+## 2주차 셸 앱 중간 실측
+
+- Safari로 받은 빌드 1은 격리 속성이 붙었고 첫 실행에서 Gatekeeper가 차단했다. 대화상자의 정확한 문구와 차단 직후 '그래도 열기' 노출은 미확인이다.
+- GitHub에서 같은 ZIP을 터미널로 내려받아 SHA-256과 앱 서명을 확인했다. 격리 속성이 없었고 경고 없이 실행됐다.
+- 실제 빌드 1을 같은 임시 경로에서 빌드 2로 바꾼 뒤 로그인 항목은 하나였고 UUID와 활성 상태가 유지됐다. 별도의 ad-hoc Hardened Runtime 진단 번들로 `/Applications`에서도 등록, 교체 후 활성 상태 유지, 중복 없음, 제거 후 미등록을 확인했다.
+- 패널 열림·닫힘과 실험 창 표시는 로그에서 확인했다. 다른 앱 앞에 창이 오는지는 미확인이다. 타이머는 시스템 잠자기를 포함한 시간과 제외한 시간을 함께 기록한다.
+- 별도의 ad-hoc Hardened Runtime 진단 번들에서 동일 UID의 일회용 프로세스를 `libproc`으로 조회하고 SIGTERM 종료(상태 143)를 확인했다. 시작 시각이 1µs 다르면 종료가 거부됐다. Gradle/Kotlin 종료와 registry 검증은 CleanupExecutor 실험에서 한다.
+
+## v0.1 실기기 점검 기록 (2026-11-25)
+
+- **Unswap.app 실행 번들 확인**: Xcode 27.2 Debug 빌드(`arm64`, `flags=0x10002(adhoc,runtime)`, `Runtime Version=27.2.0`, `LSUIElement = 1`)를 실제 실행해 메뉴 막대/대시보드 창 동시 기동을 확인했다 (실측 RSS 약 84 MiB).
+- **CLI 및 폴백 프로브 확인**: `unswap-cli watch --interval 0.2 --count 1 --json`, `unswap-cli caches --json`, `unswap-cli clean 1 --dry-run`(PID 1 안전 거부)과 `PSFallback`의 현재 UID 제한 실행을 확인했다.
+- **남은 사람 확인 항목**: 장시간(30분 유휴/잠자기/App Nap) 실사용 체감 검증과 브라우저 다운로드 직후 Gatekeeper '확인 없이 열기' UI 문구 확인만 사람 검증으로 남아 있다.
