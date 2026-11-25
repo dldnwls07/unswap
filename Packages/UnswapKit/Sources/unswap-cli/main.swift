@@ -26,7 +26,7 @@ struct ScanOptions {
     }
 }
 
-private enum CommandError: Error, CustomStringConvertible {
+enum CommandError: Error, CustomStringConvertible {
     case usage(String)
     case unavailable(PID)
 
@@ -52,6 +52,12 @@ private func run(_ arguments: ArraySlice<String>) async throws {
         let sample = try await ScanSample.take(interval: 3)
         guard let process = sample.tree.processes[pid] else { throw CommandError.unavailable(pid) }
         explain(process, diagnosis: sample.diagnoses[process.id])
+    case "clean":
+        guard let options = CleanOptions(arguments.dropFirst()) else {
+            throw CommandError.usage("clean <pid> [--dry-run] [--interval <sec>]")
+        }
+        let exitCode = try await runClean(options)
+        if exitCode != 0 { exit(exitCode) }
     default:
         print("not implemented yet")
         exit(2)
