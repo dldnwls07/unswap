@@ -17,10 +17,31 @@ public enum CacheRefusalReason: Error, Hashable, Sendable {
     case missing
 }
 
+public enum CacheSafetyLevel: String, Hashable, Sendable, Codable {
+    case safe
+    case caution
+}
+
+public enum CacheCategory: String, Hashable, Sendable, Codable {
+    case packageCache
+    case buildCache
+    case toolBinary
+    case localRepository
+}
+
+public enum CacheRecoveryMode: String, Hashable, Sendable, Codable {
+    case automatic
+    case manualReinstall
+    case localArtifactsPossible
+}
+
 public struct DevToolCacheRoot: Hashable, Sendable {
     public let id: String
     public let tool: ToolID?
     public let relativePath: String
+    public let category: CacheCategory
+    public let safetyLevel: CacheSafetyLevel
+    public let recoveryMode: CacheRecoveryMode
     public let selectedByDefault: Bool
     public let requiresGradleAbsent: Bool
     public let trashPreferred: Bool
@@ -29,6 +50,9 @@ public struct DevToolCacheRoot: Hashable, Sendable {
         id: String,
         tool: ToolID? = nil,
         relativePath: String,
+        category: CacheCategory = .packageCache,
+        safetyLevel: CacheSafetyLevel = .safe,
+        recoveryMode: CacheRecoveryMode = .automatic,
         selectedByDefault: Bool = true,
         requiresGradleAbsent: Bool = false,
         trashPreferred: Bool = true
@@ -36,6 +60,9 @@ public struct DevToolCacheRoot: Hashable, Sendable {
         self.id = id
         self.tool = tool
         self.relativePath = relativePath
+        self.category = category
+        self.safetyLevel = safetyLevel
+        self.recoveryMode = recoveryMode
         self.selectedByDefault = selectedByDefault
         self.requiresGradleAbsent = requiresGradleAbsent
         self.trashPreferred = trashPreferred
@@ -44,46 +71,168 @@ public struct DevToolCacheRoot: Hashable, Sendable {
 
 public enum DevToolCacheCatalog {
     public static let roots: [DevToolCacheRoot] = [
-        DevToolCacheRoot(id: "bun", relativePath: ".bun/install/cache"),
-        DevToolCacheRoot(id: "uv-xdg", relativePath: ".cache/uv"),
-        DevToolCacheRoot(id: "uv-library", relativePath: "Library/Caches/uv"),
-        DevToolCacheRoot(id: "pip-library", tool: .python, relativePath: "Library/Caches/pip"),
-        DevToolCacheRoot(id: "pip-xdg", tool: .python, relativePath: ".cache/pip"),
-        DevToolCacheRoot(id: "poetry-library", tool: .python, relativePath: "Library/Caches/pypoetry"),
-        DevToolCacheRoot(id: "poetry-xdg", tool: .python, relativePath: ".cache/pypoetry"),
-        DevToolCacheRoot(id: "cocoapods", relativePath: "Library/Caches/CocoaPods"),
-        DevToolCacheRoot(id: "swiftpm", relativePath: "Library/Caches/org.swift.swiftpm"),
+        DevToolCacheRoot(
+            id: "bun", relativePath: ".bun/install/cache",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "uv-xdg", relativePath: ".cache/uv",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "uv-library", relativePath: "Library/Caches/uv",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "pip-library", tool: .python, relativePath: "Library/Caches/pip",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "pip-xdg", tool: .python, relativePath: ".cache/pip",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "poetry-library", tool: .python, relativePath: "Library/Caches/pypoetry",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "poetry-xdg", tool: .python, relativePath: ".cache/pypoetry",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "cocoapods", relativePath: "Library/Caches/CocoaPods",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "swiftpm", relativePath: "Library/Caches/org.swift.swiftpm",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
         DevToolCacheRoot(
             id: "gradle-caches",
             tool: .gradle,
             relativePath: ".gradle/caches",
+            category: .buildCache,
+            safetyLevel: .safe,
+            recoveryMode: .automatic,
             requiresGradleAbsent: true
         ),
         DevToolCacheRoot(
             id: "gradle-wrapper",
             tool: .gradle,
             relativePath: ".gradle/wrapper/dists",
+            category: .toolBinary,
+            safetyLevel: .safe,
+            recoveryMode: .automatic,
             requiresGradleAbsent: true
         ),
-        DevToolCacheRoot(id: "cargo-registry-cache", relativePath: ".cargo/registry/cache"),
-        DevToolCacheRoot(id: "cargo-registry-index", relativePath: ".cargo/registry/index"),
-        DevToolCacheRoot(id: "cargo-git-db", relativePath: ".cargo/git/db"),
-        DevToolCacheRoot(id: "cargo-git-checkouts", relativePath: ".cargo/git/checkouts"),
-        DevToolCacheRoot(id: "go-build", relativePath: "Library/Caches/go-build"),
-        DevToolCacheRoot(id: "deno-library", relativePath: "Library/Caches/deno"),
-        DevToolCacheRoot(id: "deno-xdg", relativePath: ".cache/deno"),
-        DevToolCacheRoot(id: "pub-hosted", relativePath: ".pub-cache/hosted"),
-        DevToolCacheRoot(id: "pub-git", relativePath: ".pub-cache/git"),
-        DevToolCacheRoot(id: "playwright-library", relativePath: "Library/Caches/ms-playwright"),
-        DevToolCacheRoot(id: "playwright-xdg", relativePath: ".cache/ms-playwright"),
-        DevToolCacheRoot(id: "puppeteer", relativePath: ".cache/puppeteer"),
-        DevToolCacheRoot(id: "node-gyp-library", tool: .node, relativePath: "Library/Caches/node-gyp"),
-        DevToolCacheRoot(id: "node-gyp-xdg", tool: .node, relativePath: ".cache/node-gyp"),
-        DevToolCacheRoot(id: "electron", relativePath: "Library/Caches/electron"),
-        DevToolCacheRoot(id: "electron-builder", relativePath: "Library/Caches/electron-builder"),
-        DevToolCacheRoot(id: "maven", relativePath: ".m2/repository", selectedByDefault: false),
-        DevToolCacheRoot(id: "nuget-packages", relativePath: ".nuget/packages", selectedByDefault: false),
-        DevToolCacheRoot(id: "nuget-http", relativePath: ".local/share/NuGet/http-cache", selectedByDefault: false)
+        DevToolCacheRoot(
+            id: "cargo-registry-cache", relativePath: ".cargo/registry/cache",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "cargo-registry-index", relativePath: ".cargo/registry/index",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "cargo-git-db", relativePath: ".cargo/git/db",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "cargo-git-checkouts", relativePath: ".cargo/git/checkouts",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "go-build", relativePath: "Library/Caches/go-build",
+            category: .buildCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "deno-library", relativePath: "Library/Caches/deno",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "deno-xdg", relativePath: ".cache/deno",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "pub-hosted",
+            relativePath: ".pub-cache/hosted",
+            category: .packageCache,
+            safetyLevel: .caution,
+            recoveryMode: .manualReinstall,
+            selectedByDefault: false
+        ),
+        DevToolCacheRoot(
+            id: "pub-git",
+            relativePath: ".pub-cache/git",
+            category: .packageCache,
+            safetyLevel: .caution,
+            recoveryMode: .manualReinstall,
+            selectedByDefault: false
+        ),
+        DevToolCacheRoot(
+            id: "playwright-library",
+            relativePath: "Library/Caches/ms-playwright",
+            category: .toolBinary,
+            safetyLevel: .caution,
+            recoveryMode: .manualReinstall,
+            selectedByDefault: false
+        ),
+        DevToolCacheRoot(
+            id: "playwright-xdg",
+            relativePath: ".cache/ms-playwright",
+            category: .toolBinary,
+            safetyLevel: .caution,
+            recoveryMode: .manualReinstall,
+            selectedByDefault: false
+        ),
+        DevToolCacheRoot(
+            id: "puppeteer",
+            relativePath: ".cache/puppeteer",
+            category: .toolBinary,
+            safetyLevel: .caution,
+            recoveryMode: .manualReinstall,
+            selectedByDefault: false
+        ),
+        DevToolCacheRoot(
+            id: "node-gyp-library", tool: .node, relativePath: "Library/Caches/node-gyp",
+            category: .buildCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "node-gyp-xdg", tool: .node, relativePath: ".cache/node-gyp",
+            category: .buildCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "electron", relativePath: "Library/Caches/electron",
+            category: .toolBinary, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "electron-builder", relativePath: "Library/Caches/electron-builder",
+            category: .buildCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "maven",
+            relativePath: ".m2/repository",
+            category: .localRepository,
+            safetyLevel: .caution,
+            recoveryMode: .localArtifactsPossible,
+            selectedByDefault: false
+        ),
+        DevToolCacheRoot(
+            id: "nuget-packages",
+            relativePath: ".nuget/packages",
+            category: .localRepository,
+            safetyLevel: .caution,
+            recoveryMode: .localArtifactsPossible,
+            selectedByDefault: false
+        ),
+        DevToolCacheRoot(
+            id: "nuget-http",
+            relativePath: ".local/share/NuGet/http-cache",
+            category: .packageCache,
+            safetyLevel: .safe,
+            recoveryMode: .automatic,
+            selectedByDefault: false
+        )
     ]
 
     public static let protectedRelativePaths: [String] = [
@@ -116,7 +265,9 @@ public enum DevToolCacheCatalog {
         "Music",
         "Movies"
     ]
+}
 
+extension DevToolCacheCatalog {
     /// Normalizes lexical slashes and rejects empty paths, relative paths, NUL bytes, or `.`/`..` segments.
     public static func normalizeLexicalPath(_ path: String) -> String? {
         guard path.hasPrefix("/"), !path.utf8.contains(0) else { return nil }

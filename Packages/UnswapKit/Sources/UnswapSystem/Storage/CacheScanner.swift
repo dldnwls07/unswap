@@ -8,6 +8,8 @@ public struct CacheEntryStatus: Identifiable, Hashable, Sendable {
     public let fullPath: String
     public let displayPath: String
     public let sizeBytes: UInt64
+    public let fileCount: Int
+    public let lastModifiedAt: Date?
     public let eligibility: CacheCleanupOutcome
 
     public var id: String { root.id }
@@ -27,14 +29,24 @@ public struct CacheEntryStatus: Identifiable, Hashable, Sendable {
         fullPath: String,
         displayPath: String,
         sizeBytes: UInt64,
+        fileCount: Int = 0,
+        lastModifiedAt: Date? = nil,
         eligibility: CacheCleanupOutcome
     ) {
         self.root = root
         self.fullPath = fullPath
         self.displayPath = displayPath
         self.sizeBytes = sizeBytes
+        self.fileCount = fileCount
+        self.lastModifiedAt = lastModifiedAt
         self.eligibility = eligibility
     }
+}
+
+private struct DirectoryMetrics {
+    let sizeBytes: UInt64
+    let fileCount: Int
+    let lastModifiedAt: Date?
 }
 
 /// Scans allow-listed developer cache roots and routes cleanups through `CacheCleanupSink`.
@@ -79,14 +91,16 @@ public struct CacheScanner: Sendable {
             let fullPath = "\(normalizedHome)/\(root.relativePath)"
             guard fileSystem.exists(atPath: fullPath) else { continue }
 
-            let sizeBytes = Self.directoryAllocatedBytes(atPath: fullPath)
+            let metrics = Self.measureDirectory(atPath: fullPath)
             let eligibility = await sink.dryRun(path: fullPath)
             entries.append(
                 CacheEntryStatus(
                     root: root,
                     fullPath: fullPath,
                     displayPath: "~/\(root.relativePath)",
-                    sizeBytes: sizeBytes,
+                    sizeBytes: metrics.sizeBytes,
+                    fileCount: metrics.fileCount,
+                    lastModifiedAt: metrics.lastModifiedAt,
                     eligibility: eligibility
                 )
             )
@@ -120,22 +134,39 @@ public struct CacheScanner: Sendable {
         return await sink.clean(path: "\(normalizedHome)/\(root.relativePath)")
     }
 
-    private static func directoryAllocatedBytes(atPath path: String) -> UInt64 {
+    private static func measureDirectory(atPath path: String) -> DirectoryMetrics {
         var rootStatus = stat()
-        guard lstat(path, &rootStatus) == 0 else { return 0 }
-        let fileType = rootStatus.st_mode & S_IFMT
-        if fileType == S_IFLNK { return 0 }
-        if fileType != S_IFDIR {
-            return UInt64(max(rootStatus.st_size, 0))
+        guard lstat(path, &rootStatus) == 0 else {
+            return DirectoryMetrics(sizeBytes: 0, fileCount: 0, lastModifiedAt: nil)
         }
+        let fileType = rootStatus.st_mode & S_IFMT
+        if fileType == S_IFLNK {
+            return DirectoryMetrics(sizeBytes: 0, fileCount: 0, lastModifiedAt: nil)
+        }
+        let rootModified = Date(
+            timeIntervalSince1970: Double(rootStatus.st_mtimespec.tv_sec)
+                + Double(rootStatus.st_mtimespec.tv_nsec) / 1_000_000_000
+        )
+        if fileType != S_IFDIR {
+            return DirectoryMetrics(
+                sizeBytes: UInt64(max(rootStatus.st_size, 0)),
+                fileCount: 1,
+                lastModifiedAt: rootModified
+            )
+        }
+        return scanRegularDirectory(atPath: path, rootModified: rootModified)
+    }
 
+    private static func scanRegularDirectory(atPath path: String, rootModified: Date) -> DirectoryMetrics {
         let keys: [URLResourceKey] = [
             .isRegularFileKey,
             .isSymbolicLinkKey,
+            .contentModificationDateKey,
             .totalFileAllocatedSizeKey,
             .fileAllocatedSizeKey,
             .fileSizeKey
         ]
+        let keySet = Set(keys)
         let enumerator = FileManager.default.enumerator(
             at: URL(fileURLWithPath: path),
             includingPropertiesForKeys: keys,
@@ -143,17 +174,23 @@ public struct CacheScanner: Sendable {
             errorHandler: nil
         )
         var total: UInt64 = 0
+        var fileCount = 0
+        var latestModified = rootModified
         while let itemURL = enumerator?.nextObject() as? URL {
-            guard let values = try? itemURL.resourceValues(forKeys: Set(keys)) else { continue }
+            guard let values = try? itemURL.resourceValues(forKeys: keySet) else { continue }
             if values.isSymbolicLink == true {
                 enumerator?.skipDescendants()
                 continue
             }
+            if let modified = values.contentModificationDate, modified > latestModified {
+                latestModified = modified
+            }
             if values.isRegularFile == true {
+                fileCount += 1
                 let bytes = values.totalFileAllocatedSize ?? values.fileAllocatedSize ?? values.fileSize ?? 0
                 total &+= UInt64(max(bytes, 0))
             }
         }
-        return total
+        return DirectoryMetrics(sizeBytes: total, fileCount: fileCount, lastModifiedAt: latestModified)
     }
 }

@@ -41,13 +41,15 @@ private final class RecordingTrashGuard: FileSystemGuard, Sendable {
 
     let gradleDir = fakeHome.appendingPathComponent(".gradle/caches", isDirectory: true)
     let uvDir = fakeHome.appendingPathComponent(".cache/uv", isDirectory: true)
+    let uvNestedDir = uvDir.appendingPathComponent("nested", isDirectory: true)
     let bunParent = fakeHome.appendingPathComponent(".bun/install", isDirectory: true)
     try FileManager.default.createDirectory(at: gradleDir, withIntermediateDirectories: true)
-    try FileManager.default.createDirectory(at: uvDir, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: uvNestedDir, withIntermediateDirectories: true)
     try FileManager.default.createDirectory(at: bunParent, withIntermediateDirectories: true)
 
     try Data(repeating: 0xAA, count: 4096).write(to: gradleDir.appendingPathComponent("a.bin"))
     try Data(repeating: 0xBB, count: 8192).write(to: uvDir.appendingPathComponent("b.bin"))
+    try Data(repeating: 0xCD, count: 2048).write(to: uvNestedDir.appendingPathComponent("c.bin"))
     try Data(repeating: 0xCC, count: 16384).write(to: externalDir.appendingPathComponent("ext.bin"))
     try FileManager.default.createSymbolicLink(
         at: bunParent.appendingPathComponent("cache"),
@@ -65,13 +67,19 @@ private final class RecordingTrashGuard: FileSystemGuard, Sendable {
     let uvEntry = try #require(entries.first { $0.id == "uv-xdg" })
     #expect(uvEntry.canClean)
     #expect(uvEntry.sizeBytes > 0)
+    #expect(uvEntry.fileCount == 2)
+    #expect(uvEntry.lastModifiedAt != nil)
 
     let gradleEntry = try #require(entries.first { $0.id == "gradle-caches" })
     #expect(gradleEntry.refusalReason == .ownerActive("pid 123 (GradleDaemon)"))
+    #expect(gradleEntry.fileCount == 1)
+    #expect(gradleEntry.lastModifiedAt != nil)
 
     let bunEntry = try #require(entries.first { $0.id == "bun" })
     #expect(bunEntry.refusalReason == .symlinkInPath)
     #expect(bunEntry.sizeBytes == 0)
+    #expect(bunEntry.fileCount == 0)
+    #expect(bunEntry.lastModifiedAt == nil)
 }
 
 @Test func cacheScannerCleansAllowedRootIntoTrashAndRefusesUnknownID() async throws {

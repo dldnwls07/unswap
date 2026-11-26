@@ -168,7 +168,7 @@ struct UnswapApp: App {
             GuardianProcessList(monitor: monitor, selected: $selectedProcess)
                 .navigationTitle("Development processes")
         case .caches:
-            CachesView(monitor: monitor)
+            CachesView(monitor: monitor, onOpenProcesses: { page = .processes })
                 .navigationTitle("Caches")
         case .history:
             CleanupHistoryView(monitor: monitor)

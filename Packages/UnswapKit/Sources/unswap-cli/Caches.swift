@@ -39,7 +39,12 @@ enum CachesCommand {
 private struct CachesJSONEntry: Encodable {
     let id: String
     let path: String
+    let category: String
+    let safety: String
+    let recovery: String
     let sizeBytes: UInt64
+    let fileCount: Int
+    let lastModifiedAt: String?
     let eligible: Bool
     let refusalReason: String?
 }
@@ -64,7 +69,12 @@ private func printJSON(_ entries: [CacheEntryStatus]) throws {
         CachesJSONEntry(
             id: entry.id,
             path: entry.displayPath,
+            category: entry.root.category.rawValue,
+            safety: entry.root.safetyLevel.rawValue,
+            recovery: entry.root.recoveryMode.rawValue,
             sizeBytes: entry.sizeBytes,
+            fileCount: entry.fileCount,
+            lastModifiedAt: entry.lastModifiedAt?.ISO8601Format(),
             eligible: entry.canClean,
             refusalReason: entry.refusalReason.map(describeRefusal)
         )
@@ -87,7 +97,8 @@ private func printList(_ entries: [CacheEntryStatus]) {
         let sizeText = ByteCountFormatter.string(fromByteCount: Int64(clamping: entry.sizeBytes), countStyle: .file)
         let statusText = entry.refusalReason.map { "refused: \(describeRefusal($0))" } ?? "eligible"
         if entry.canClean { totalReclaimable &+= entry.sizeBytes }
-        print("\(entry.id)\t\(sizeText)\t\(entry.displayPath)\t\(statusText)")
+        let safetyText = entry.root.safetyLevel.rawValue
+        print("\(entry.id)\t\(safetyText)\t\(sizeText)\t\(entry.displayPath)\t\(statusText)")
     }
     let totalText = ByteCountFormatter.string(fromByteCount: Int64(clamping: totalReclaimable), countStyle: .file)
     print("Total reclaimable: \(totalText)")
