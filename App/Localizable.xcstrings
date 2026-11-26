@@ -131,6 +131,36 @@
         }
       }
     },
+    "%lldd %lldh": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld일 %lld시간"
+          }
+        }
+      }
+    },
+    "%lldh %lldm": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld시간 %lld분"
+          }
+        }
+      }
+    },
+    "%lldm": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld분"
+          }
+        }
+      }
+    },
     "A quiet supported process can meet cleanup criteria after this time.": {
       "localizations": {
         "ko": {
@@ -1591,6 +1621,16 @@
         }
       }
     },
+    "Model identifier": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델 식별자"
+          }
+        }
+      }
+    },
     "Move this cache to Trash? You can put it back from Trash anytime.": {
       "localizations": {
         "ko": {
@@ -2791,6 +2831,16 @@
         }
       }
     },
+    "This Mac": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 Mac"
+          }
+        }
+      }
+    },
     "Time": {
       "localizations": {
         "ko": {
@@ -2931,12 +2981,32 @@
         }
       }
     },
+    "Unswap status": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap 상태"
+          }
+        }
+      }
+    },
     "Updates": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "업데이트"
+          }
+        }
+      }
+    },
+    "Uptime": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가동 시간"
           }
         }
       }

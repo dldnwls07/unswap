@@ -162,6 +162,32 @@ private func procArgsBuffer(argc: Int32, path: String = "/bin/tool", payload: St
     #expect(summary.diskAvailableBytes <= summary.diskTotalBytes)
 }
 
+@Test func hardwareInfoReaderParsesModelIdentifierAndBootTime() throws {
+    let rawModel = Array(" Mac17,9 \0trailing".utf8)
+    #expect(HardwareInfoReader.parseModelIdentifier(rawModel) == "Mac17,9")
+    #expect(HardwareInfoReader.parseModelIdentifier(Array("\0\0".utf8)) == nil)
+    #expect(HardwareInfoReader.parseModelIdentifier(Array("   \n\0".utf8)) == nil)
+
+    let validTV = timeval(tv_sec: 1_700_000_000, tv_usec: 250_000)
+    let bootDate = try #require(HardwareInfoReader.parseBootTime(validTV))
+    #expect(bootDate == Date(timeIntervalSince1970: 1_700_000_000.25))
+    #expect(HardwareInfoReader.parseBootTime(timeval(tv_sec: 0, tv_usec: 0)) == nil)
+    #expect(HardwareInfoReader.parseBootTime(timeval(tv_sec: -5, tv_usec: 0)) == nil)
+    #expect(HardwareInfoReader.parseBootTime(timeval(tv_sec: 100, tv_usec: 1_000_000)) == nil)
+
+    let elapsed: TimeInterval = Double(((13 * 24) + 23) * 3_600 + 42 * 60)
+    let duration = HardwareInfoReader.uptime(since: bootDate, now: bootDate.addingTimeInterval(elapsed))
+    #expect(duration == HardwareSummary.UptimeDuration(days: 13, hours: 23, minutes: 42))
+    #expect(HardwareInfoReader.uptime(since: bootDate, now: bootDate.addingTimeInterval(-60))
+        == HardwareSummary.UptimeDuration(days: 0, hours: 0, minutes: 0))
+
+    let live = HardwareInfoReader.read()
+    let modelID = try #require(live.modelIdentifier)
+    #expect(!modelID.isEmpty)
+    let liveBoot = try #require(live.bootTime)
+    #expect(liveBoot <= Date())
+}
+
 @Test func psFallbackParsesOutputWithSpacesAndLeavesArgsEmpty() throws {
     let sample = """
        42    1  10240 /Applications/My App.app/Contents/MacOS/My App
