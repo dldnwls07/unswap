@@ -66,13 +66,28 @@ struct UnswapApp: App {
                 HStack(spacing: 12) {
                     BackgroundModePopoverButton(selection: backgroundModeBinding, arrowEdge: .bottom)
                     Button {
-                        show(.settings)
+                        show(.dashboard)
                     } label: {
-                        Label("Settings", systemImage: "gearshape")
+                        Label("Open Unswap", systemImage: "macwindow")
                             .labelStyle(.iconOnly)
+                            .frame(width: 18, height: 18)
+                            .contentShape(Rectangle())
                     }
-                    .help("Settings")
-                    .keyboardShortcut(",", modifiers: .command)
+                    .help("Open Unswap")
+                    .keyboardShortcut("o", modifiers: .command)
+
+                    Divider()
+                        .frame(height: 12)
+
+                    Button {
+                        appDelegate.quitExplicitly()
+                    } label: {
+                        Label("Quit Unswap", systemImage: "power")
+                            .labelStyle(.iconOnly)
+                            .frame(width: 18, height: 18)
+                            .contentShape(Rectangle())
+                    }
+                    .help("Quit Unswap")
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(.secondary)
@@ -80,13 +95,6 @@ struct UnswapApp: App {
             MemoryStatusView(monitor: monitor)
             Divider()
             guardianSummary
-            Divider()
-            HStack {
-                Button("Open Unswap") { show(.dashboard) }
-                    .keyboardShortcut("o", modifiers: .command)
-                Spacer()
-                Button("Quit Unswap") { appDelegate.quitExplicitly() }
-            }
         }
         .padding(14)
         .frame(width: 340)
