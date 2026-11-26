@@ -39,11 +39,7 @@ public final class MemoryReader: MemorySource, Sendable {
                 mib: state.pressureMIB, fallbackName: "kern.memorystatus_vm_pressure_level", into: &pressureLevel
             )
 
-            let residentPages = UInt64(statistics.active_count) + UInt64(statistics.inactive_count)
-                + UInt64(statistics.speculative_count) + UInt64(statistics.wire_count)
-                + UInt64(statistics.compressor_page_count)
-            let reclaimablePages = UInt64(statistics.external_page_count) + UInt64(statistics.purgeable_count)
-            let usedPages = residentPages - min(residentPages, reclaimablePages)
+            let breakdown = Self.memoryBreakdown(statistics, pageSize: state.pageSize, totalBytes: state.totalBytes)
 
             let pressure: MemoryStats.Pressure
             switch pressureLevel {
@@ -55,12 +51,31 @@ public final class MemoryReader: MemorySource, Sendable {
             let pressurePercent = Self.computePressurePercent(state: state, statistics: statistics)
             return MemoryStats(
                 totalBytes: state.totalBytes,
-                usedBytes: usedPages &* state.pageSize,
+                usedBytes: state.totalBytes - breakdown.availableBytes,
                 swapUsedBytes: swap.xsu_used,
                 pressure: pressure,
-                pressurePercent: pressurePercent
+                pressurePercent: pressurePercent,
+                breakdown: breakdown
             )
         }
+    }
+
+    static func memoryBreakdown(
+        _ statistics: vm_statistics64_data_t, pageSize: UInt64, totalBytes: UInt64
+    ) -> MemoryStats.Breakdown {
+        let wired = min(totalBytes, UInt64(statistics.wire_count) * pageSize)
+        let compressed = min(totalBytes - wired, UInt64(statistics.compressor_page_count) * pageSize)
+        // Estimate app memory from resident anonymous pages, excluding purgeable pages.
+        let internalPages = UInt64(statistics.internal_page_count)
+        let purgeable = min(internalPages, UInt64(statistics.purgeable_count))
+        let app = min(totalBytes - wired - compressed, (internalPages - purgeable) * pageSize)
+
+        return MemoryStats.Breakdown(
+            appBytes: app,
+            wiredBytes: wired,
+            compressedBytes: compressed,
+            availableBytes: totalBytes - wired - compressed - app
+        )
     }
 
     private static func initializeIfNeeded(_ state: inout Cache) throws {

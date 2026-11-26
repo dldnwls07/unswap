@@ -181,12 +181,32 @@
         }
       }
     },
+    "App memory": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 메모리"
+          }
+        }
+      }
+    },
     "Approve in System Settings": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "시스템 설정에서 승인"
+          }
+        }
+      }
+    },
+    "Available memory": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여유 메모리"
           }
         }
       }
@@ -407,6 +427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "완료되거나 건너뛴 정리 내역이 여기에 표시됩니다."
+          }
+        }
+      }
+    },
+    "Compressed memory": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "압축 메모리"
           }
         }
       }
@@ -1457,6 +1487,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "창 닫기만 유지"
+          }
+        }
+      }
+    },
+    "Wired memory": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "와이어드 메모리"
           }
         }
       }

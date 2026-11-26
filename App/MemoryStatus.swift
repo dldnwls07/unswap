@@ -264,6 +264,9 @@ struct MemoryStatusView: View {
                 if monitor.samples.count > 1 {
                     chart(for: stats)
                 }
+                if let breakdown = stats.breakdown, stats.totalBytes > 0 {
+                    MemoryBreakdownView(breakdown: breakdown, totalBytes: stats.totalBytes)
+                }
                 LabeledContent("Swap used", value: bytes(stats.swapUsedBytes))
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
