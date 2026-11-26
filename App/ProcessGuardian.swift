@@ -165,6 +165,12 @@ actor GuardianScanner {
         return rows.sorted(by: sortOrder)
     }
 
+    func resetActivity() {
+        engine.resetActivity()
+        latestCandidates = [:]
+        latestManualCandidates = [:]
+    }
+
     func clean(
         identity: ProcessIdentity, settings: CoreSettings
     ) async -> (result: CleanupResult, beforeSnapshots: [ProcessSnapshot]) {
@@ -298,7 +304,7 @@ struct GuardianProcessList: View {
                     Button("Clean ready (\(readyCount))") {
                         Task { await monitor.cleanAllReady() }
                     }
-                    .disabled(monitor.isCleaning)
+                    .disabled(!monitor.canClean)
                 }
             }
             ToolbarItem(placement: .automatic) {

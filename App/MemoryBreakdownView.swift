@@ -94,3 +94,69 @@ struct MemoryBreakdownView: View {
         return scaled.isFinite ? max(0, scaled) : 0
     }
 }
+
+struct MemoryMenuLabel: View {
+    let pressure: MemoryStats.Pressure?
+    let pressurePercent: Int?
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        if let pressure, let image = statusDotImage(for: pressure) {
+            Label {
+                if let pressurePercent {
+                    Text(verbatim: "\(pressurePercent)%").monospacedDigit()
+                } else {
+                    Text("Unswap")
+                }
+            } icon: {
+                Image(nsImage: image).renderingMode(.original)
+            }
+            .accessibilityLabel(menuAccessibilityLabel(for: pressure))
+        } else {
+            Label("Unswap", systemImage: "memorychip")
+        }
+    }
+
+    private func statusDotImage(for pressure: MemoryStats.Pressure) -> NSImage? {
+        let config = NSImage.SymbolConfiguration(pointSize: 9, weight: .regular)
+            .applying(.init(paletteColors: [pressure.color(forDark: colorScheme == .dark)]))
+        return NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)?
+            .withSymbolConfiguration(config)
+    }
+
+    private func menuAccessibilityLabel(for pressure: MemoryStats.Pressure) -> Text {
+        if let pressurePercent {
+            Text("Unswap") + Text(verbatim: ", ") + Text("Memory pressure") + Text(" ") + Text(pressure.title)
+                + Text(verbatim: ", \(pressurePercent)%")
+        } else {
+            Text("Unswap") + Text(" ") + Text(pressure.title)
+        }
+    }
+}
+
+extension MemoryStats.Pressure {
+    var title: LocalizedStringKey {
+        switch self {
+        case .normal: "Room available"
+        case .warning: "Under some pressure"
+        case .critical: "Under heavy pressure"
+        }
+    }
+
+    var color: NSColor {
+        NSColor(name: nil) { appearance in
+            self.color(forDark: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
+        }
+    }
+
+    func color(forDark dark: Bool) -> NSColor {
+        switch (self, dark) {
+        case (.normal, true): NSColor(srgbRed: 0.47, green: 0.89, blue: 0.65, alpha: 1)
+        case (.warning, true): NSColor(srgbRed: 0.96, green: 0.84, blue: 0.42, alpha: 1)
+        case (.critical, true): NSColor(srgbRed: 1, green: 0.59, blue: 0.58, alpha: 1)
+        case (.normal, false): NSColor(srgbRed: 0.09, green: 0.40, blue: 0.24, alpha: 1)
+        case (.warning, false): NSColor(srgbRed: 0.47, green: 0.33, blue: 0, alpha: 1)
+        case (.critical, false): NSColor(srgbRed: 0.62, green: 0.17, blue: 0.20, alpha: 1)
+        }
+    }
+}

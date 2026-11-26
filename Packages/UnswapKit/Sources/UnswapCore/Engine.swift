@@ -11,6 +11,13 @@ public struct Engine: Sendable {
         self.tracker = ActivityTracker(policy: policy)
     }
 
+    /// Forgets all activity history so idle time restarts from the next observation.
+    /// Used after scanning was paused: an unobserved gap must never count as idle.
+    public mutating func resetActivity() {
+        tracker = ActivityTracker(policy: tracker.policy)
+        manualCandidates = [:]
+    }
+
     public mutating func scan(
         _ source: some ProcessSource, time: some TimeSource, settings: some SettingsSource
     ) async throws -> [ProcessIdentity: ProcessState] {

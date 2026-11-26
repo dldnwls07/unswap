@@ -2261,6 +2261,16 @@
         }
       }
     },
+    "Pause Scanning": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스캔 일시정지"
+          }
+        }
+      }
+    },
     "Playwright browsers (Library)": {
       "localizations": {
         "ko": {
@@ -2681,6 +2691,16 @@
         }
       }
     },
+    "Report a Bug": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "버그 신고"
+          }
+        }
+      }
+    },
     "Reset": {
       "localizations": {
         "ko": {
@@ -2717,6 +2737,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "재생성됨"
+          }
+        }
+      }
+    },
+    "Resume": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "재개"
+          }
+        }
+      }
+    },
+    "Resume Scanning": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스캔 재개"
           }
         }
       }
@@ -2827,6 +2867,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "개발 프로세스를 확인하는 중…"
+          }
+        }
+      }
+    },
+    "Scanning paused": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스캔 일시정지됨"
           }
         }
       }
