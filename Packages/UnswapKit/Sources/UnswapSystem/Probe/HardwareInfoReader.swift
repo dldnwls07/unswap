@@ -48,11 +48,26 @@ public struct HardwareSummary: Sendable, Equatable {
         }
     }
 
+    /// Elapsed system uptime broken down into days, hours, and minutes.
+    public struct UptimeDuration: Sendable, Equatable {
+        public let days: Int
+        public let hours: Int
+        public let minutes: Int
+
+        public init(days: Int, hours: Int, minutes: Int) {
+            self.days = days
+            self.hours = hours
+            self.minutes = minutes
+        }
+    }
+
     public let modelName: String
+    public let modelIdentifier: String?
     public let osVersion: String
     public let totalMemoryBytes: UInt64
     public let processor: Processor
     public let disk: Disk
+    public let bootTime: Date?
 
     public var chipName: String { processor.chipName }
     public var physicalCores: Int { processor.physicalCores }
@@ -64,16 +79,20 @@ public struct HardwareSummary: Sendable, Equatable {
 
     public init(
         modelName: String,
+        modelIdentifier: String? = nil,
         osVersion: String,
         totalMemoryBytes: UInt64,
         processor: Processor,
-        disk: Disk
+        disk: Disk,
+        bootTime: Date? = nil
     ) {
         self.modelName = modelName
+        self.modelIdentifier = modelIdentifier
         self.osVersion = osVersion
         self.totalMemoryBytes = totalMemoryBytes
         self.processor = processor
         self.disk = disk
+        self.bootTime = bootTime
     }
 }
 
@@ -81,7 +100,8 @@ public struct HardwareSummary: Sendable, Equatable {
 public enum HardwareInfoReader: Sendable {
     /// Collects current hardware, OS, and boot disk information without spawning subprocesses.
     public static func read() -> HardwareSummary {
-        let modelName = readProductName() ?? sysctlString("hw.model") ?? "Mac"
+        let modelIdentifier = sysctlString("hw.model")
+        let modelName = readProductName() ?? modelIdentifier ?? "Mac"
         let chipName = sysctlString("machdep.cpu.brand_string") ?? sysctlString("hw.machine") ?? "Apple Silicon"
         let physicalCores = max(sysctlInt("hw.physicalcpu") ?? ProcessInfo.processInfo.processorCount, 1)
         let logicalCores = max(sysctlInt("hw.ncpu") ?? ProcessInfo.processInfo.processorCount, 1)
@@ -89,6 +109,7 @@ public enum HardwareInfoReader: Sendable {
 
         return HardwareSummary(
             modelName: modelName,
+            modelIdentifier: modelIdentifier,
             osVersion: readOSVersion(),
             totalMemoryBytes: totalMemoryBytes,
             processor: HardwareSummary.Processor(
@@ -97,8 +118,44 @@ public enum HardwareInfoReader: Sendable {
                 logicalCores: logicalCores,
                 coreTiers: readCoreTiers()
             ),
-            disk: readDiskInfo()
+            disk: readDiskInfo(),
+            bootTime: readBootTime()
         )
+    }
+
+    /// Parses a NUL-terminated UTF-8 byte buffer from `hw.model` into a trimmed identifier.
+    public static func parseModelIdentifier<S: Sequence>(_ bytes: S) -> String? where S.Element == UInt8 {
+        decodeCString(bytes)
+    }
+
+    /// Converts a `kern.boottime` `timeval` struct to a `Date` if valid.
+    public static func parseBootTime(_ bootTimeval: timeval) -> Date? {
+        guard bootTimeval.tv_sec > 0,
+              bootTimeval.tv_usec >= 0,
+              bootTimeval.tv_usec < 1_000_000 else {
+            return nil
+        }
+        let interval = TimeInterval(bootTimeval.tv_sec) + TimeInterval(bootTimeval.tv_usec) / 1_000_000
+        return Date(timeIntervalSince1970: interval)
+    }
+
+    /// Computes non-negative elapsed uptime components between `bootTime` and `now`.
+    public static func uptime(since bootTime: Date, now: Date = Date()) -> HardwareSummary.UptimeDuration {
+        let totalMinutes = max(0, Int(now.timeIntervalSince(bootTime) / 60))
+        let days = totalMinutes / (24 * 60)
+        let hours = (totalMinutes % (24 * 60)) / 60
+        let minutes = totalMinutes % 60
+        return HardwareSummary.UptimeDuration(days: days, hours: hours, minutes: minutes)
+    }
+
+    private static func readBootTime() -> Date? {
+        var bootTimeval = timeval()
+        var size = MemoryLayout<timeval>.size
+        guard sysctlbyname("kern.boottime", &bootTimeval, &size, nil, 0) == 0,
+              size == MemoryLayout<timeval>.size else {
+            return nil
+        }
+        return parseBootTime(bootTimeval)
     }
 
     private static func readProductName() -> String? {

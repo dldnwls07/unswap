@@ -27,14 +27,27 @@ struct DashboardView: View {
     var body: some View {
         Form {
             Section {
-                processorRow
-                memoryRow
                 processesRow
                 cachesRow
                 historyRow
-                diskRow
             } header: {
-                heroHeader
+                VStack(alignment: .leading, spacing: 0) {
+                    heroHeader
+                    Text("Unswap status")
+                }
+            }
+
+            Section("This Mac") {
+                processorRow
+                memoryRow
+                diskRow
+                if let modelIdentifier = monitor.hardware.modelIdentifier {
+                    modelIdentifierRow(modelIdentifier)
+                }
+            }
+
+            Section {
+                uptimeRow
             }
         }
         .formStyle(.grouped)
@@ -191,6 +204,39 @@ struct DashboardView: View {
             }
             .multilineTextAlignment(.trailing)
         }
+    }
+
+    private func modelIdentifierRow(_ identifier: String) -> some View {
+        LabeledContent("Model identifier") {
+            Text(verbatim: identifier)
+                .monospacedDigit()
+        }
+    }
+
+    private var uptimeRow: some View {
+        LabeledContent("Uptime") {
+            if let bootTime = monitor.hardware.bootTime {
+                TimelineView(.periodic(from: .now, by: 60)) { context in
+                    uptimeText(HardwareInfoReader.uptime(since: bootTime, now: context.date))
+                }
+            } else {
+                Text("Unknown")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func uptimeText(_ duration: HardwareSummary.UptimeDuration) -> some View {
+        Group {
+            if duration.days > 0 {
+                Text("\(duration.days)d \(duration.hours)h")
+            } else if duration.hours > 0 {
+                Text("\(duration.hours)h \(duration.minutes)m")
+            } else {
+                Text("\(duration.minutes)m")
+            }
+        }
+        .monospacedDigit()
     }
 
     private func coreTierLabel(_ tier: HardwareSummary.CoreTier) -> LocalizedStringKey {
