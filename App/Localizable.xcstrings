@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ safe to delete": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 삭제 안전"
+          }
+        }
+      }
+    },
     "%@ used · Swap %@": {
       "localizations": {
         "ko": {
@@ -131,12 +141,32 @@
         }
       }
     },
+    "Active Gradle process detected": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행 중인 Gradle 프로세스 감지됨"
+          }
+        }
+      }
+    },
     "Ad-hoc builds update manually. Verify the SHA-256 checksum after downloading.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "비공증 빌드는 수동으로 업데이트합니다. 다운로드 후 SHA-256 체크섬을 확인하세요."
+          }
+        }
+      }
+    },
+    "After deleting": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "삭제하면 생기는 일"
           }
         }
       }
@@ -151,16 +181,6 @@
         }
       }
     },
-    "Allow-listed developer caches present on this Mac will appear here.": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 Mac에서 확인된 허용 목록 내 개발자 캐시가 여기에 표시됩니다."
-          }
-        }
-      }
-    },
     "Allow quitting normally with Cmd+Q or when closing the last window": {
       "localizations": {
         "ko": {
@@ -171,12 +191,62 @@
         }
       }
     },
+    "Allow-listed developer cache path": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "허용 목록에 등록된 개발자 캐시 경로"
+          }
+        }
+      }
+    },
+    "Allow-listed developer caches present on this Mac will appear here.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 Mac에서 확인된 허용 목록 내 개발자 캐시가 여기에 표시됩니다."
+          }
+        }
+      }
+    },
+    "Allow-listed developer tool cache directory.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "허용 목록에 등록된 개발 도구 캐시 디렉터리입니다."
+          }
+        }
+      }
+    },
+    "Already built native modules in node_modules, Node.js, and code stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미 빌드된 node_modules 내 네이티브 모듈, Node.js, 소스 코드는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
     "Already exited": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "이미 종료됨"
+          }
+        }
+      }
+    },
+    "Already installed packages keep working; future pip installs re-fetch packages.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미 설치된 패키지는 그대로 동작하며, 향후 pip install 시 패키지를 다시 받습니다."
           }
         }
       }
@@ -197,6 +267,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "시스템 설정에서 승인"
+          }
+        }
+      }
+    },
+    "Auto-restored on next run": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 실행 시 자동 복구"
+          }
+        }
+      }
+    },
+    "Automation fails until Puppeteer browsers are reinstalled manually.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puppeteer 브라우저를 수동으로 다시 설치하기 전까지 자동화가 실행되지 않습니다."
           }
         }
       }
@@ -231,6 +321,66 @@
         }
       }
     },
+    "Background mode: Off": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백그라운드 모드: 꺼짐"
+          }
+        }
+      }
+    },
+    "Background mode: On": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백그라운드 모드: 켜짐"
+          }
+        }
+      }
+    },
+    "Background mode: Window close only": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백그라운드 모드: 창 닫기만 유지"
+          }
+        }
+      }
+    },
+    "Bare Git clones for Rust dependencies fetched directly from Git repositories.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git 저장소에서 직접 참조한 Rust 의존성의 베어 Git 복제 캐시입니다."
+          }
+        }
+      }
+    },
+    "Blocked": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "삭제 차단됨"
+          }
+        }
+      }
+    },
+    "Blocked by path safety check": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "경로 안전 검사에 의해 차단됨"
+          }
+        }
+      }
+    },
     "Blocked: Gradle process is active": {
       "localizations": {
         "ko": {
@@ -247,6 +397,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "차단됨: Gradle 상태를 확인할 수 없습니다"
+          }
+        }
+      }
+    },
+    "Blocked: excluded in settings": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단됨: 설정에서 제외됨"
+          }
+        }
+      }
+    },
+    "Blocked: outside allow-listed caches": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단됨: 허용된 캐시 목록 외부"
           }
         }
       }
@@ -271,6 +441,16 @@
         }
       }
     },
+    "Blocked: protected user or credential path": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단됨: 보호된 사용자 또는 인증 경로"
+          }
+        }
+      }
+    },
     "Blocked: symlink in path": {
       "localizations": {
         "ko": {
@@ -281,12 +461,42 @@
         }
       }
     },
+    "Browser tests will fail until you manually run npx playwright install.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테스트를 다시 돌리려면 npx playwright install을 수동으로 실행해야 합니다."
+          }
+        }
+      }
+    },
+    "Build artifact cache": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "빌드 캐시"
+          }
+        }
+      }
+    },
     "Build workers": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "빌드 작업 프로세스"
+          }
+        }
+      }
+    },
+    "Bun package cache": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bun 패키지 캐시"
           }
         }
       }
@@ -311,6 +521,46 @@
         }
       }
     },
+    "Cache folder not found on disk": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "디스크에서 캐시 폴더를 찾을 수 없음"
+          }
+        }
+      }
+    },
+    "Cached Electron framework binaries downloaded when packaging Electron apps.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Electron 앱 개발·패키징 시 내려받은 Electron 프레임워크 바이너리 캐시입니다."
+          }
+        }
+      }
+    },
+    "Cached code-signing tools, Wine/NSIS helpers, and packaging intermediates.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "electron-builder 패키징용 서명 도구와 플랫폼별 보조 바이너리 캐시입니다."
+          }
+        }
+      }
+    },
+    "Cached remote TypeScript/JavaScript modules and compiled V8 bytecode.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원격 TypeScript/JavaScript 모듈 캐시와 컴파일된 V8 바이트코드입니다."
+          }
+        }
+      }
+    },
     "Caches": {
       "localizations": {
         "ko": {
@@ -327,6 +577,116 @@
           "stringUnit": {
             "state": "translated",
             "value": "취소"
+          }
+        }
+      }
+    },
+    "Cannot verify Gradle status": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gradle 상태 확인 불가"
+          }
+        }
+      }
+    },
+    "Cargo Git dependency cache": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargo Git 의존성 캐시"
+          }
+        }
+      }
+    },
+    "Cargo Git source checkouts": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargo Git 소스 체크아웃"
+          }
+        }
+      }
+    },
+    "Cargo crate archive cache": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargo 크레이트 아카이브 캐시"
+          }
+        }
+      }
+    },
+    "Cargo re-clones Git dependencies specified in Cargo.lock on the next build.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 빌드 시 Cargo.lock에 기록된 Git 의존성을 자동으로 다시 복제합니다."
+          }
+        }
+      }
+    },
+    "Cargo re-extracts checked-out sources automatically on the next build.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 빌드 시 Cargo가 필요한 소스를 자동으로 다시 체크아웃합니다."
+          }
+        }
+      }
+    },
+    "Cargo refreshes the registry index automatically on the next build or update.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 빌드나 업데이트 시 Cargo가 레지스트리 인덱스를 자동으로 다시 동기화합니다."
+          }
+        }
+      }
+    },
+    "Cargo registry index": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargo 레지스트리 인덱스"
+          }
+        }
+      }
+    },
+    "Category": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "분류"
+          }
+        }
+      }
+    },
+    "Check before deleting": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "삭제 전 확인"
+          }
+        }
+      }
+    },
+    "Check first": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "삭제 전 확인"
           }
         }
       }
@@ -411,6 +771,16 @@
         }
       }
     },
+    "CocoaPods cache": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CocoaPods 캐시"
+          }
+        }
+      }
+    },
     "Command": {
       "localizations": {
         "ko": {
@@ -421,12 +791,32 @@
         }
       }
     },
+    "Compiled intermediate object files that speed up incremental Go builds.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "증분 Go 빌드 속도를 높이기 위해 컴파일해 둔 중간 오브젝트 캐시입니다."
+          }
+        }
+      }
+    },
     "Completed and skipped cleanups will appear here.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "완료되거나 건너뛴 정리 내역이 여기에 표시됩니다."
+          }
+        }
+      }
+    },
+    "Compressed Rust crate (.crate) tarballs downloaded from crates.io.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "crates.io에서 내려받은 압축된 Rust 크레이트(.crate) 파일 캐시입니다."
           }
         }
       }
@@ -471,12 +861,62 @@
         }
       }
     },
+    "Dart & Flutter Pub cache (git)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dart 및 Flutter Pub 캐시 (git)"
+          }
+        }
+      }
+    },
+    "Dart & Flutter Pub cache (hosted)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dart 및 Flutter Pub 캐시 (hosted)"
+          }
+        }
+      }
+    },
     "Dashboard": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "대시보드"
+          }
+        }
+      }
+    },
+    "Deno cache (Library)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deno 캐시 (Library)"
+          }
+        }
+      }
+    },
+    "Deno cache (~/.cache)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deno 캐시 (~/.cache)"
+          }
+        }
+      }
+    },
+    "Deno re-fetches remote modules automatically the next time a script runs.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 스크립트 실행 시 Deno가 원격 모듈을 자동으로 다시 내려받습니다."
           }
         }
       }
@@ -561,12 +1001,182 @@
         }
       }
     },
+    "Downloaded Gradle runtime archives matched to project gradle-wrapper.properties.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트별 gradle-wrapper.properties 버전에 맞춰 받아 둔 Gradle 실행 바이너리입니다."
+          }
+        }
+      }
+    },
+    "Downloaded Maven artifacts plus any JARs installed locally via mvn install.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다운로드한 Maven 라이브러리와 로컬에서 mvn install로 등록한 JAR 저장소입니다."
+          }
+        }
+      }
+    },
+    "Downloaded Maven/Gradle dependencies, transformed JARs, and reusable task outputs.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다운로드한 의존성(JAR/AAR), 변환된 아티팩트, 재사용 가능한 빌드 결과물입니다."
+          }
+        }
+      }
+    },
+    "Downloaded Node.js C/C++ header tarballs for compiling native npm addons.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "네이티브 npm 애드온(C/C++)을 컴파일할 때 내려받은 Node.js 헤더 아카이브입니다."
+          }
+        }
+      }
+    },
+    "Downloaded Python package archives and Poetry dependency metadata.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다운로드한 Python 패키지 아카이브와 Poetry 의존성 메타데이터입니다."
+          }
+        }
+      }
+    },
+    "Downloaded Python package artifacts cached locally by Poetry.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poetry가 로컬에 캐시해 둔 다운로드된 Python 패키지 아티팩트입니다."
+          }
+        }
+      }
+    },
+    "Downloaded Python wheels, source archives, and built package cache.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다운로드한 Python wheel, 소스 아카이브 및 빌드된 패키지 캐시입니다."
+          }
+        }
+      }
+    },
+    "Downloaded iOS/macOS Pod archives and podspec index cache.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다운로드한 iOS/macOS Pod 아카이브와 podspec 인덱스 캐시입니다."
+          }
+        }
+      }
+    },
+    "Downloaded npm package tarballs shared across Bun projects.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여러 Bun 프로젝트에서 공유하는 다운로드된 npm 패키지 압축 캐시입니다."
+          }
+        }
+      }
+    },
+    "Electron binary cache": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Electron 바이너리 캐시"
+          }
+        }
+      }
+    },
     "Eligible for cleanup": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "정리 가능"
+          }
+        }
+      }
+    },
+    "Excluded in settings": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정에서 제외됨"
+          }
+        }
+      }
+    },
+    "Excludes source code and credential files": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "소스 코드 및 인증/키 파일 제외됨"
+          }
+        }
+      }
+    },
+    "Existing .venv environments, uv.lock files, Python installs, and code stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기존 .venv 가상환경, uv.lock, Python 설치 본체, 소스 코드는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Existing Poetry virtualenvs, poetry.lock files, and project code stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기존 Poetry 가상환경, poetry.lock, 프로젝트 코드는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Existing virtualenvs, site-packages, and Python projects stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기존 가상환경, site-packages, Python 프로젝트는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Existing workspaces keep building; pod install re-downloads Pods when needed.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기존 워크스페이스는 그대로 빌드되며, 필요할 때 pod install이 Pod을 다시 받습니다."
+          }
+        }
+      }
+    },
+    "Extracted .NET NuGet package folders shared by local builds.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로컬 .NET 빌드가 공유하는 압축 해제된 NuGet 패키지 폴더입니다."
           }
         }
       }
@@ -601,6 +1211,16 @@
         }
       }
     },
+    "Files": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일 수"
+          }
+        }
+      }
+    },
     "Filter": {
       "localizations": {
         "ko": {
@@ -611,12 +1231,52 @@
         }
       }
     },
+    "Filter caches": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시 검색"
+          }
+        }
+      }
+    },
     "Filter processes": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "프로세스 검색"
+          }
+        }
+      }
+    },
+    "First ./gradlew build takes longer while dependencies re-download and cache warms.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "첫 ./gradlew 빌드 시 의존성을 다시 내려받고 캐시를 채우느라 시간이 조금 더 걸립니다."
+          }
+        }
+      }
+    },
+    "First go build or go test recompiles packages and rebuilds the cache automatically.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "첫 go build/test 시 패키지를 다시 컴파일하며 캐시를 자동으로 재생성합니다."
+          }
+        }
+      }
+    },
+    "Flutter SDK, pubspec.lock, and your Dart/Flutter source code stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flutter SDK, pubspec.lock, Dart/Flutter 소스 코드는 그대로 유지됩니다."
           }
         }
       }
@@ -637,6 +1297,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "GitHub 요청 한도에 도달했습니다. 잠시 후 다시 시도하세요."
+          }
+        }
+      }
+    },
+    "Go build cache": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go 빌드 캐시"
+          }
+        }
+      }
+    },
+    "Go source code, go.mod, installed binaries, and module downloads stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go 소스 코드, go.mod, 설치된 바이너리, 모듈 다운로드 캐시는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Gradle build & dependency cache": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gradle 빌드 · 의존성 캐시"
+          }
+        }
+      }
+    },
+    "Gradle process is active": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gradle 프로세스 실행 중"
+          }
+        }
+      }
+    },
+    "Gradle wrapper distributions": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gradle Wrapper 배포판"
+          }
+        }
+      }
+    },
+    "Headless Chrome/Chromium binaries downloaded for Puppeteer automation.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puppeteer 자동화 테스트를 위해 내려받은 헤드리스 Chrome/Chromium 바이너리입니다."
           }
         }
       }
@@ -691,6 +1411,26 @@
         }
       }
     },
+    "Installed NuGet packages, project files, and .NET SDKs stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설치된 NuGet 패키지, 프로젝트 파일, .NET SDK는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Installed macOS apps, project node_modules, and source code stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설치된 macOS 앱, 프로젝트 node_modules, 소스 코드는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
     "Keep running in the menu bar even on Cmd+Q and Cmd+W": {
       "localizations": {
         "ko": {
@@ -711,6 +1451,26 @@
         }
       }
     },
+    "Large Chromium, Firefox, and WebKit test browsers managed by Playwright.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playwright가 테스트용으로 내려받은 대용량 Chromium·Firefox·WebKit 브라우저입니다."
+          }
+        }
+      }
+    },
+    "Last modified": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마지막 수정"
+          }
+        }
+      }
+    },
     "Launched by": {
       "localizations": {
         "ko": {
@@ -727,6 +1487,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "포트에서 연결 대기"
+          }
+        }
+      }
+    },
+    "Local mirror of the crates.io package version index used by Cargo.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargo가 패키지 버전을 조회할 때 쓰는 crates.io 인덱스 로컬 사본입니다."
+          }
+        }
+      }
+    },
+    "Local package repository": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로컬 패키지 저장소"
+          }
+        }
+      }
+    },
+    "Maven local repository": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maven 로컬 저장소"
+          }
+        }
+      }
+    },
+    "May hold local artifacts": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로컬 아티팩트 포함 가능"
           }
         }
       }
@@ -791,6 +1591,16 @@
         }
       }
     },
+    "Move this cache to Trash? You can put it back from Trash anytime.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 캐시를 휴지통으로 옮길까요? 휴지통에서 언제든 복구할 수 있습니다."
+          }
+        }
+      }
+    },
     "Move to Trash": {
       "localizations": {
         "ko": {
@@ -811,12 +1621,82 @@
         }
       }
     },
+    "Moved to macOS Trash instead of permanent deletion, so you can restore it anytime.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영구 삭제하지 않고 macOS 휴지통으로 옮기므로 언제든 되돌릴 수 있습니다."
+          }
+        }
+      }
+    },
+    "Needs command to restore": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복구 명령 필요"
+          }
+        }
+      }
+    },
+    "Next Xcode or swift build re-clones packages pinned in Package.resolved.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 Xcode 또는 swift build 시 Package.resolved에 지정된 패키지를 다시 받습니다."
+          }
+        }
+      }
+    },
+    "Next cargo build re-downloads only the crates missing from existing target folders.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 cargo build 시 기존 target 폴더에 없는 크레이트만 다시 내려받습니다."
+          }
+        }
+      }
+    },
+    "Next electron-builder release packaging re-downloads required helper tools.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 릴리스 패키징 시 필요한 보조 도구들을 자동으로 다시 내려받습니다."
+          }
+        }
+      }
+    },
+    "No Cache Selected": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택된 캐시 없음"
+          }
+        }
+      }
+    },
     "No Process Selected": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "선택된 프로세스 없음"
+          }
+        }
+      }
+    },
+    "No active Gradle daemon running": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행 중인 Gradle 프로세스 없음"
           }
         }
       }
@@ -861,12 +1741,32 @@
         }
       }
     },
+    "No developer caches match the current filter.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 필터와 일치하는 개발자 캐시가 없습니다."
+          }
+        }
+      }
+    },
     "No listening ports": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "수신 대기 포트 없음"
+          }
+        }
+      }
+    },
+    "No matching caches": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일치하는 캐시 없음"
           }
         }
       }
@@ -887,6 +1787,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "지원하는 개발 프로세스를 찾지 못했습니다"
+          }
+        }
+      }
+    },
+    "Not found on disk": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "디스크에서 찾을 수 없음"
+          }
+        }
+      }
+    },
+    "Not modified for over 2 weeks — a strong candidate for freeing disk space.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2주 넘게 변경되지 않았습니다 — 디스크 공간 확보에 좋은 정리 대상입니다."
+          }
+        }
+      }
+    },
+    "Not right now — cleanup is blocked.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금은 정리가 차단되어 있습니다."
+          }
+        }
+      }
+    },
+    "NuGet HTTP cache": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NuGet HTTP 캐시"
+          }
+        }
+      }
+    },
+    "NuGet local packages": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NuGet 로컬 패키지"
           }
         }
       }
@@ -921,6 +1871,36 @@
         }
       }
     },
+    "Only packages missing from node_modules are re-downloaded on the next bun install.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 bun install 시 node_modules에 없는 패키지만 다시 내려받습니다."
+          }
+        }
+      }
+    },
+    "Only regenerable developer caches are listed. Items move to Trash so they can be restored.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 생성 가능한 개발 도구 캐시만 표시합니다. 영구 삭제 대신 휴지통으로 이동합니다."
+          }
+        }
+      }
+    },
+    "Open Development Processes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개발 프로세스 보기"
+          }
+        }
+      }
+    },
     "Open Release Page": {
       "localizations": {
         "ko": {
@@ -937,6 +1917,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unswap 열기"
+          }
+        }
+      }
+    },
+    "Outside allowed caches": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "허용된 캐시 경로 외부"
+          }
+        }
+      }
+    },
+    "Over 1 GB — rebuilding or re-downloading it later will require network bandwidth.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1GB 이상입니다 — 나중에 다시 받거나 빌드할 때 네트워크와 시간이 걸립니다."
           }
         }
       }
@@ -961,12 +1961,102 @@
         }
       }
     },
+    "Package download cache": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "패키지 다운로드 캐시"
+          }
+        }
+      }
+    },
     "Parent process exited": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "부모 프로세스 종료"
+          }
+        }
+      }
+    },
+    "Path": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "경로"
+          }
+        }
+      }
+    },
+    "Playwright browsers (Library)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playwright 브라우저 (Library)"
+          }
+        }
+      }
+    },
+    "Playwright browsers (~/.cache)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playwright 브라우저 (~/.cache)"
+          }
+        }
+      }
+    },
+    "Poetry artifact cache (Library)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poetry 아티팩트 캐시 (Library)"
+          }
+        }
+      }
+    },
+    "Poetry artifact cache (~/.cache)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poetry 아티팩트 캐시 (~/.cache)"
+          }
+        }
+      }
+    },
+    "Poetry automatically re-downloads packages during future installs.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "향후 Poetry 설치 시 필요한 패키지를 자동으로 다시 내려받습니다."
+          }
+        }
+      }
+    },
+    "Poetry package cache (Library)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poetry 패키지 캐시 (Library)"
+          }
+        }
+      }
+    },
+    "Poetry package cache (~/.cache)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poetry 패키지 캐시 (~/.cache)"
           }
         }
       }
@@ -981,12 +2071,12 @@
         }
       }
     },
-    "Processor": {
+    "Previously downloaded Python wheels and HTTP response cache.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "프로세서"
+            "value": "이전에 다운로드한 Python wheel 파일과 HTTP 응답 캐시입니다."
           }
         }
       }
@@ -997,6 +2087,136 @@
           "stringUnit": {
             "state": "translated",
             "value": "프로세스 정보를 읽을 수 없습니다"
+          }
+        }
+      }
+    },
+    "Processor": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세서"
+          }
+        }
+      }
+    },
+    "Project .csproj files, NuGet.Config, .NET SDKs, and source code stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트 .csproj, NuGet.Config, .NET SDK, 소스 코드는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Project Pods directories, Podfile.lock, Xcode workspaces, and code stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트 Pods 폴더, Podfile.lock, Xcode 워크스페이스, 소스 코드는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Project node_modules, bun.lock, source code, and global CLI tools stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트의 node_modules, bun.lock, 소스 코드, 전역 CLI 도구는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Project pom.xml files, ~/.m2/settings.xml, and source code stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트 pom.xml, ~/.m2/settings.xml, 소스 코드는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Project source code, Gradle scripts, gradle.properties, and JDKs stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트 소스 코드, 빌드 스크립트, gradle.properties, JDK는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Project source code, deno.json, lockfiles, and the Deno binary stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트 소스 코드, deno.json, 잠금 파일, Deno 실행 파일은 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Project source code, gradlew scripts, and local configuration stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트 소스 코드, gradlew 스크립트, 로컬 설정 파일은 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Project source code, signing certificates in Keychain, and built apps stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트 소스 코드, 키체인의 서명 인증서, 이미 빌드된 앱은 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Project target directories, Cargo.lock, and installed Rust toolchains stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트 target 폴더, Cargo.lock, 설치된 Rust 툴체인은 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Project target directories, Cargo.lock, and local Git repositories stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트 target 폴더, Cargo.lock, 사용자 로컬 Git 저장소는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Project target directories, Cargo.lock, and your own repositories stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트 target 폴더, Cargo.lock, 사용자 저장소는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Project target directories, Cargo.lock, ~/.cargo/bin tools, and code stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트 target 폴더, Cargo.lock, ~/.cargo/bin 도구, 소스 코드는 그대로 유지됩니다."
           }
         }
       }
@@ -1041,6 +2261,16 @@
         }
       }
     },
+    "Protected by macOS": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS에서 보호됨"
+          }
+        }
+      }
+    },
     "Protected tools": {
       "localizations": {
         "ko": {
@@ -1051,12 +2281,42 @@
         }
       }
     },
+    "Puppeteer browser binaries": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puppeteer 테스트 브라우저"
+          }
+        }
+      }
+    },
     "Quit Unswap": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "Unswap 종료"
+          }
+        }
+      }
+    },
+    "Re-downloads automatically only when building or running an Electron dev project.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Electron 개발 프로젝트를 실행하거나 패키징할 때만 자동으로 다시 받습니다."
+          }
+        }
+      }
+    },
+    "Re-downloads headers only if you compile a native npm addon later.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나중에 네이티브 npm 애드온을 새로 컴파일할 때만 헤더를 다시 내려받습니다."
           }
         }
       }
@@ -1091,6 +2351,16 @@
         }
       }
     },
+    "Refresh": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새로고침"
+          }
+        }
+      }
+    },
     "Related build tool is active": {
       "localizations": {
         "ko": {
@@ -1101,12 +2371,22 @@
         }
       }
     },
-    "Refresh": {
+    "Remote artifacts re-download, but local-only mvn install artifacts will be missing.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "새로고침"
+            "value": "원격 라이브러리는 다시 받지만, 로컬에만 설치(mvn install)한 JAR은 유실될 수 있습니다."
+          }
+        }
+      }
+    },
+    "Remote packages restore automatically, but local-only artifacts may exist here.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원격 패키지는 자동 복구되지만, 로컬에만 설치한 아티팩트가 있을 수 있습니다."
           }
         }
       }
@@ -1151,6 +2431,66 @@
         }
       }
     },
+    "Run dotnet restore for remote packages; local-only package feeds must be restored manually.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원격 패키지는 dotnet restore로 복구할 수 있지만, 로컬 전용 패키지 피드는 직접 복원해야 합니다."
+          }
+        }
+      }
+    },
+    "Running ./gradlew automatically re-downloads the project's Gradle version once.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "./gradlew 실행 시 해당 프로젝트에 맞는 Gradle 버전을 한 번 자동으로 다시 받습니다."
+          }
+        }
+      }
+    },
+    "Running environments keep working; future uv installs re-download needed packages.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이미 구성된 환경은 그대로 동작하며, 향후 uv 설치 시 필요한 패키지만 다시 받습니다."
+          }
+        }
+      }
+    },
+    "Safe from code loss, but affected tools need a reinstall command before running.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "소스 코드는 안전하지만, 다음 실행 전 해당 도구의 재설치 명령이 필요합니다."
+          }
+        }
+      }
+    },
+    "Safe to delete": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "삭제 안전"
+          }
+        }
+      }
+    },
+    "Safety checks": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "안전 확인"
+          }
+        }
+      }
+    },
     "Scan delayed": {
       "localizations": {
         "ko": {
@@ -1181,6 +2521,16 @@
         }
       }
     },
+    "Select a cache to see what it contains and whether it is safe to delete.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시를 선택하면 무엇이 들어 있고 삭제해도 안전한지 확인할 수 있습니다."
+          }
+        }
+      }
+    },
     "Select a process to inspect what it is doing.": {
       "localizations": {
         "ko": {
@@ -1197,6 +2547,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "설정"
+          }
+        }
+      }
+    },
+    "Shared Dart/Flutter packages referenced directly by project package_config files.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트의 package_config 파일이 직접 참조하는 공용 Dart/Flutter 패키지 캐시입니다."
+          }
+        }
+      }
+    },
+    "Shared Git repository clones and source archives cached by Swift Package Manager.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swift Package Manager가 공유 캐시해 둔 Git 저장소 복제본과 소스 아카이브입니다."
+          }
+        }
+      }
+    },
+    "Short-lived HTTP index responses and package download cache.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "단기 HTTP 패키지 인덱스 응답과 다운로드 캐시입니다."
+          }
+        }
+      }
+    },
+    "Show All": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전체 보기"
+          }
+        }
+      }
+    },
+    "Show in Finder": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finder에서 보기"
           }
         }
       }
@@ -1281,6 +2681,16 @@
         }
       }
     },
+    "Stays untouched": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그대로 유지되는 항목"
+          }
+        }
+      }
+    },
     "Stopped": {
       "localizations": {
         "ko": {
@@ -1351,6 +2761,36 @@
         }
       }
     },
+    "SwiftPM dependency cache": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SwiftPM 의존성 캐시"
+          }
+        }
+      }
+    },
+    "Symlink in path": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "경로에 심볼릭 링크 포함"
+          }
+        }
+      }
+    },
+    "The tool recreates these files automatically when needed.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "필요할 때 도구가 이 파일들을 자동으로 다시 생성합니다."
+          }
+        }
+      }
+    },
     "Time": {
       "localizations": {
         "ko": {
@@ -1401,6 +2841,36 @@
         }
       }
     },
+    "Tool & runtime binaries": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도구 · 런타임 바이너리"
+          }
+        }
+      }
+    },
+    "Tools recreate this cache automatically when needed, and it moves to Trash.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "필요할 때 도구가 자동으로 다시 만들며, 휴지통으로 이동되어 복구할 수 있습니다."
+          }
+        }
+      }
+    },
+    "Trash recovery": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴지통 복구"
+          }
+        }
+      }
+    },
     "Under heavy pressure": {
       "localizations": {
         "ko": {
@@ -1427,6 +2897,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "알 수 없음"
+          }
+        }
+      }
+    },
+    "Unpacked source working trees extracted from Cargo Git dependencies.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargo Git 의존성에서 압축 해제된 소스 작업 트리 캐시입니다."
           }
         }
       }
@@ -1461,6 +2941,36 @@
         }
       }
     },
+    "Use caution — check before deleting.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주의 — 삭제 전에 영향을 확인하세요."
+          }
+        }
+      }
+    },
+    "Used within the last 24 hours — deleting now will re-download on your next build.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최근 24시간 내에 사용되었습니다 — 지금 지우면 다음 빌드 시 다시 내려받습니다."
+          }
+        }
+      }
+    },
+    "Verified real folder (not a symlink)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실제 폴더 확인됨 (심볼릭 링크 아님)"
+          }
+        }
+      }
+    },
     "Version %@ is available.": {
       "localizations": {
         "ko": {
@@ -1477,6 +2987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "보기"
+          }
+        }
+      }
+    },
+    "What is inside": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "들어 있는 내용"
           }
         }
       }
@@ -1511,6 +3031,96 @@
         }
       }
     },
+    "Xcode, project .build folders, Package.resolved, and source code stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcode, 프로젝트 .build 폴더, Package.resolved, 소스 코드는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Yes — you can delete this safely.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "네 — 지금 삭제해도 안전합니다."
+          }
+        }
+      }
+    },
+    "You must run dart pub get or flutter pub get before existing projects build again.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기존 프로젝트를 다시 빌드하려면 dart/flutter pub get을 실행해야 합니다."
+          }
+        }
+      }
+    },
+    "Your normal Safari/Chrome browsers, bookmarks, profiles, and test code stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일상용 Safari/Chrome, 북마크, 프로필, 테스트 소스 코드는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Your regular Chrome app, profiles, and project source code stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일반 Chrome 앱, 브라우저 프로필, 프로젝트 소스 코드는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Your source code, project files, and credentials stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "소스 코드, 프로젝트 파일, 인증 정보는 건드리지 않습니다."
+          }
+        }
+      }
+    },
+    "^[%lld file](inflect: true)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개 파일"
+          }
+        }
+      }
+    },
+    "dotnet restore automatically fetches fresh package metadata when online.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "온라인 상태에서 dotnet restore를 실행하면 최신 메타데이터를 자동으로 다시 받습니다."
+          }
+        }
+      }
+    },
+    "electron-builder cache": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "electron-builder 캐시"
+          }
+        }
+      }
+    },
     "macOS %@": {
       "localizations": {
         "ko": {
@@ -1521,12 +3131,72 @@
         }
       }
     },
+    "node-gyp header cache (Library)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "node-gyp 헤더 캐시 (Library)"
+          }
+        }
+      }
+    },
+    "node-gyp header cache (~/.cache)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "node-gyp 헤더 캐시 (~/.cache)"
+          }
+        }
+      }
+    },
     "of %@": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "/ %@"
+          }
+        }
+      }
+    },
+    "pip package cache (Library)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pip 패키지 캐시 (Library)"
+          }
+        }
+      }
+    },
+    "pip package cache (~/.cache)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pip 패키지 캐시 (~/.cache)"
+          }
+        }
+      }
+    },
+    "uv package cache (Library)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uv 패키지 캐시 (Library)"
+          }
+        }
+      }
+    },
+    "uv package cache (~/.cache)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uv 패키지 캐시 (~/.cache)"
           }
         }
       }

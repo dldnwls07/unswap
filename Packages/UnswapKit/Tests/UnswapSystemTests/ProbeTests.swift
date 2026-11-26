@@ -126,6 +126,29 @@ private func procArgsBuffer(argc: Int32, path: String = "/bin/tool", payload: St
     ))
 }
 
+@Test func memoryBreakdownHandlesZeroTotalAndPageSizeOverflow() {
+    var statistics = vm_statistics64_data_t()
+    statistics.wire_count = 4
+    statistics.compressor_page_count = 4
+    statistics.internal_page_count = 10
+    statistics.purgeable_count = 2
+
+    let zeroTotal = MemoryReader.memoryBreakdown(statistics, pageSize: 16_384, totalBytes: 0)
+    #expect(zeroTotal == .init(appBytes: 0, wiredBytes: 0, compressedBytes: 0, availableBytes: 0))
+
+    let overflowLimit: UInt64 = 1_024
+    let overflowed = MemoryReader.memoryBreakdown(statistics, pageSize: UInt64.max / 2, totalBytes: overflowLimit)
+    #expect(overflowed == .init(appBytes: 0, wiredBytes: overflowLimit, compressedBytes: 0, availableBytes: 0))
+
+    statistics.wire_count = 0
+    let appOverflow = MemoryReader.memoryBreakdown(statistics, pageSize: UInt64.max / 4, totalBytes: overflowLimit)
+    #expect(appOverflow == .init(appBytes: 0, wiredBytes: 0, compressedBytes: overflowLimit, availableBytes: 0))
+
+    statistics.compressor_page_count = 0
+    let internalOverflow = MemoryReader.memoryBreakdown(statistics, pageSize: UInt64.max / 4, totalBytes: overflowLimit)
+    #expect(internalOverflow == .init(appBytes: overflowLimit, wiredBytes: 0, compressedBytes: 0, availableBytes: 0))
+}
+
 @Test func hardwareInfoReaderReturnsMacSummary() {
     let summary = HardwareInfoReader.read()
     #expect(!summary.modelName.isEmpty)

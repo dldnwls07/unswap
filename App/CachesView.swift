@@ -2,10 +2,15 @@ import SwiftUI
 import UnswapCore
 import UnswapSystem
 
-/// Shows allow-listed developer caches present on this Mac with 2-step Trash-first cleanup.
+/// Shows allow-listed developer caches with clear safety verdicts, inspection details, and Trash-first cleanup.
 struct CachesView: View {
     let monitor: UnswapMonitor
+    let onOpenProcesses: () -> Void
+    @State private var selectedCacheID: String?
     @State private var armedCacheID: String?
+    @State private var searchText = ""
+    @State private var filter: CacheFilter = .all
+    @State private var showInspector = true
 
     private static let sizeFormatter: ByteCountFormatter = {
         let formatter = ByteCountFormatter()
@@ -13,38 +18,13 @@ struct CachesView: View {
         return formatter
     }()
 
-    private static let displayTitles: [String: String] = [
-        "bun": "Bun cache",
-        "uv-xdg": "uv cache (~/.cache)",
-        "uv-library": "uv cache (Library)",
-        "pip-library": "pip cache (Library)",
-        "pip-xdg": "pip cache (~/.cache)",
-        "poetry-library": "Poetry cache (Library)",
-        "poetry-xdg": "Poetry cache (~/.cache)",
-        "cocoapods": "CocoaPods cache",
-        "swiftpm": "SwiftPM cache",
-        "gradle-caches": "Gradle caches",
-        "gradle-wrapper": "Gradle wrapper dists",
-        "cargo-registry-cache": "Cargo registry cache",
-        "cargo-registry-index": "Cargo registry index",
-        "cargo-git-db": "Cargo git database",
-        "cargo-git-checkouts": "Cargo git checkouts",
-        "go-build": "Go build cache",
-        "deno-library": "Deno cache (Library)",
-        "deno-xdg": "Deno cache (~/.cache)",
-        "pub-hosted": "Pub hosted cache",
-        "pub-git": "Pub git cache",
-        "playwright-library": "Playwright browsers (Library)",
-        "playwright-xdg": "Playwright browsers (~/.cache)",
-        "puppeteer": "Puppeteer browsers",
-        "node-gyp-library": "node-gyp cache (Library)",
-        "node-gyp-xdg": "node-gyp cache (~/.cache)",
-        "electron": "Electron cache",
-        "electron-builder": "electron-builder cache",
-        "maven": "Maven repository",
-        "nuget-packages": "NuGet packages",
-        "nuget-http": "NuGet HTTP cache"
-    ]
+    private var filteredEntries: [CacheEntryStatus] {
+        (monitor.caches ?? []).filter { filter.includes($0) && $0.matches(query: searchText) }
+    }
+
+    private var selectedEntry: CacheEntryStatus? {
+        filteredEntries.first { $0.id == selectedCacheID }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -52,9 +32,22 @@ struct CachesView: View {
                 outcomeBanner(outcome)
                 Divider()
             }
+            if let entries = monitor.caches, !entries.isEmpty {
+                summaryHeader(for: entries)
+                Divider()
+            }
             contentView
         }
+        .searchable(text: $searchText, prompt: "Filter caches")
         .toolbar {
+            ToolbarItem(placement: .automatic) {
+                Picker("Filter", selection: $filter) {
+                    ForEach(CacheFilter.allCases) { option in
+                        Text(option.title).tag(option)
+                    }
+                }
+                .pickerStyle(.menu)
+            }
             ToolbarItem(placement: .automatic) {
                 Button {
                     armedCacheID = nil
@@ -64,6 +57,34 @@ struct CachesView: View {
                 }
                 .help("Refresh")
             }
+            ToolbarItem(placement: .automatic) {
+                Button {
+                    showInspector.toggle()
+                } label: {
+                    Label("Toggle Inspector", systemImage: "sidebar.right")
+                }
+                .help("Toggle Inspector")
+            }
+        }
+        .inspector(isPresented: $showInspector) {
+            CacheInspectorPane(
+                monitor: monitor,
+                entry: selectedEntry,
+                armedCacheID: $armedCacheID,
+                onOpenProcesses: onOpenProcesses
+            )
+            .inspectorColumnWidth(min: 260, ideal: 300, max: 360)
+        }
+        .onAppear { syncSelection() }
+        .onChange(of: monitor.caches) { _, _ in syncSelection() }
+        .onChange(of: filter) { _, _ in syncSelection() }
+        .onChange(of: searchText) { _, _ in syncSelection() }
+        .onChange(of: selectedCacheID) { _, newValue in
+            armedCacheID = nil
+            if newValue != nil { showInspector = true }
+        }
+        .onChange(of: selectedEntry?.canClean) { _, canClean in
+            if canClean != true { armedCacheID = nil }
         }
     }
 
@@ -76,9 +97,11 @@ struct CachesView: View {
                     systemImage: "internaldrive",
                     description: Text("Allow-listed developer caches present on this Mac will appear here.")
                 )
+            } else if filteredEntries.isEmpty {
+                emptyFilteredView
             } else {
-                List(entries) { entry in
-                    cacheRow(for: entry)
+                List(filteredEntries, selection: $selectedCacheID) { entry in
+                    CacheEntryRow(entry: entry).tag(entry.id)
                 }
             }
         } else {
@@ -87,51 +110,48 @@ struct CachesView: View {
         }
     }
 
-    private func cacheRow(for entry: CacheEntryStatus) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: displayTitle(for: entry.root))
-                    .fontWeight(.semibold)
-                Text(verbatim: entry.displayPath)
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                if let reason = entry.refusalReason {
-                    Text(refusalMessage(for: reason))
-                        .font(.caption)
-                        .foregroundStyle(.orange)
-                }
-            }
-            Spacer(minLength: 8)
-            Text(verbatim: Self.sizeFormatter.string(fromByteCount: Int64(clamping: entry.sizeBytes)))
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-            if entry.canClean {
-                actionControls(for: entry)
-            }
-        }
-        .padding(.vertical, 2)
-    }
-
     @ViewBuilder
-    private func actionControls(for entry: CacheEntryStatus) -> some View {
-        if armedCacheID == entry.id {
-            HStack(spacing: 6) {
-                Button("Confirm Trash", role: .destructive) {
-                    armedCacheID = nil
-                    Task { await monitor.cleanCache(rootID: entry.id) }
+    private var emptyFilteredView: some View {
+        if searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            ContentUnavailableView {
+                Label("No matching caches", systemImage: "line.3.horizontal.decrease.circle")
+            } description: {
+                Text("No developer caches match the current filter.")
+            } actions: {
+                if filter != .all {
+                    Button("Show All") { filter = .all }
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(monitor.cleaningCacheID != nil)
-
-                Button("Cancel") { armedCacheID = nil }
             }
         } else {
-            Button("Move to Trash") {
-                armedCacheID = entry.id
-            }
-            .disabled(monitor.cleaningCacheID != nil)
+            ContentUnavailableView.search(text: searchText)
         }
+    }
+
+    private func summaryHeader(for entries: [CacheEntryStatus]) -> some View {
+        let totalBytes = entries.reduce(UInt64(0)) { $0 &+ $1.sizeBytes }
+        let safeBytes = entries.filter { $0.verdict == .safe }.reduce(UInt64(0)) { $0 &+ $1.sizeBytes }
+        let totalText = Self.sizeFormatter.string(fromByteCount: Int64(clamping: totalBytes))
+        let safeText = Self.sizeFormatter.string(fromByteCount: Int64(clamping: safeBytes))
+        return VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
+                Text("\(entries.count) caches · \(totalText)")
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                Text(verbatim: "·")
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Text("\(safeText) safe to delete")
+                    .font(.subheadline)
+                    .foregroundStyle(CacheVerdict.safe.tint)
+                    .monospacedDigit()
+                Spacer()
+            }
+            Text("Only regenerable developer caches are listed. Items move to Trash so they can be restored.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
     }
 
     private func outcomeBanner(_ outcome: CacheCleanupOutcome) -> some View {
@@ -150,33 +170,100 @@ struct CachesView: View {
         .padding(.vertical, 8)
     }
 
-    private func displayTitle(for root: DevToolCacheRoot) -> String {
-        Self.displayTitles[root.id] ?? root.id
+    private func syncSelection() {
+        let visible = filteredEntries
+        if let selectedCacheID, visible.contains(where: { $0.id == selectedCacheID }) {
+            return
+        }
+        armedCacheID = nil
+        selectedCacheID = visible.first?.id
     }
 
     private func outcomeMessage(for outcome: CacheCleanupOutcome) -> LocalizedStringKey {
         switch outcome {
         case .cleaned(let root, let trashed):
-            let title = displayTitle(for: root)
+            let title = String(localized: root.guide.title)
             return trashed ? "Moved \(title) to Trash." : "Removed \(title)."
         case .refused(let reason):
-            return refusalMessage(for: reason)
+            return reason.displayMessage
         case .failed:
             return "Failed to clean cache."
         case .wouldClean:
             return "Eligible for cleanup"
         }
     }
+}
 
-    private func refusalMessage(for reason: CacheRefusalReason) -> LocalizedStringKey {
-        switch reason {
-        case .ownerActive: "Blocked: Gradle process is active"
-        case .ownerUnknown: "Blocked: cannot verify Gradle status"
-        case .symlinkInPath: "Blocked: symlink in path"
-        case .systemProtected: "Blocked: protected by macOS"
-        case .outsideHome, .notInAllowList, .sensitivePathProtected,
-             .containerUserFolderAlias, .excludedByUser, .missing:
-            "Blocked: path is outside allowed caches"
+private struct CacheEntryRow: View {
+    let entry: CacheEntryStatus
+
+    private static let sizeFormatter: ByteCountFormatter = {
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        return formatter
+    }()
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: entry.guide.symbolName)
+                .foregroundStyle(entry.verdict.tint)
+                .frame(width: 18)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    Text(entry.guide.title)
+                        .fontWeight(.semibold)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    Text(verbatim: Self.sizeFormatter.string(fromByteCount: Int64(clamping: entry.sizeBytes)))
+                        .fontWeight(.medium)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+                subtitleLine
+                Text(verbatim: entry.displayPath)
+                    .font(.caption2.monospaced())
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
         }
+        .padding(.vertical, 3)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var subtitleLine: some View {
+        HStack(spacing: 6) {
+            Text(entry.verdict.badgeTitle)
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(entry.verdict.tint)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 1)
+                .background(entry.verdict.tint.opacity(0.14), in: Capsule())
+            Text(secondaryNote)
+                .font(.caption)
+                .foregroundStyle(entry.verdict == .blocked ? CacheVerdict.caution.tint : .secondary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            if let modified = entry.lastModifiedAt {
+                Text(verbatim: "·")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+                Text(modified, format: .relative(presentation: .named, unitsStyle: .abbreviated))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+        }
+    }
+
+    private var secondaryNote: LocalizedStringKey {
+        if let reason = entry.refusalReason {
+            return reason.shortReason
+        }
+        return entry.root.recoveryMode.shortLabel
     }
 }

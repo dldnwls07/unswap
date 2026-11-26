@@ -63,27 +63,38 @@ struct UnswapApp: App {
             HStack {
                 Text("Unswap").font(.headline)
                 Spacer()
-                BackgroundModePopoverButton(selection: backgroundModeBinding, arrowEdge: .bottom)
-                Button {
-                    show(.settings)
-                } label: {
-                    Label("Settings", systemImage: "gearshape")
-                        .labelStyle(.iconOnly)
+                HStack(spacing: 12) {
+                    BackgroundModePopoverButton(selection: backgroundModeBinding, arrowEdge: .bottom)
+                    Button {
+                        show(.dashboard)
+                    } label: {
+                        Label("Open Unswap", systemImage: "macwindow")
+                            .labelStyle(.iconOnly)
+                            .frame(width: 18, height: 18)
+                            .contentShape(Rectangle())
+                    }
+                    .help("Open Unswap")
+                    .keyboardShortcut("o", modifiers: .command)
+
+                    Divider()
+                        .frame(height: 12)
+
+                    Button {
+                        appDelegate.quitExplicitly()
+                    } label: {
+                        Label("Quit Unswap", systemImage: "power")
+                            .labelStyle(.iconOnly)
+                            .frame(width: 18, height: 18)
+                            .contentShape(Rectangle())
+                    }
+                    .help("Quit Unswap")
                 }
                 .buttonStyle(.borderless)
-                .help("Settings")
-                .keyboardShortcut(",", modifiers: .command)
+                .foregroundStyle(.secondary)
             }
             MemoryStatusView(monitor: monitor)
             Divider()
             guardianSummary
-            Divider()
-            HStack {
-                Button("Open Unswap") { show(.dashboard) }
-                    .keyboardShortcut("o", modifiers: .command)
-                Spacer()
-                Button("Quit Unswap") { appDelegate.quitExplicitly() }
-            }
         }
         .padding(14)
         .frame(width: 340)
@@ -168,7 +179,7 @@ struct UnswapApp: App {
             GuardianProcessList(monitor: monitor, selected: $selectedProcess)
                 .navigationTitle("Development processes")
         case .caches:
-            CachesView(monitor: monitor)
+            CachesView(monitor: monitor, onOpenProcesses: { page = .processes })
                 .navigationTitle("Caches")
         case .history:
             CleanupHistoryView(monitor: monitor)
