@@ -30,13 +30,14 @@ struct UnswapApp: App {
     var body: some Scene {
         MenuBarExtra {
             menuBarContent
-                .onAppear { bindDelegate() }
         } label: {
             MemoryMenuLabel(
                 pressure: monitor.current?.pressure,
                 pressurePercent: monitor.current?.pressurePercent
             )
             .opacity(monitor.isPaused ? 0.4 : 1)
+            // Finder can reopen the app before either window appears.
+            .onAppear { bindDelegate() }
         }
         .menuBarExtraStyle(.window)
 
@@ -46,7 +47,6 @@ struct UnswapApp: App {
             } detail: {
                 detailContent
             }
-            .onAppear { bindDelegate() }
             .firstRunOnboardingSheet(monitor: monitor)
         }
         .defaultSize(width: 820, height: 500)
