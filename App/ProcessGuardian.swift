@@ -181,12 +181,31 @@ actor GuardianScanner {
         return (result, snapshotsBefore)
     }
 
+    func cleanAllReady(settings: CoreSettings) async -> (results: [CleanupResult], beforeSnapshots: [ProcessSnapshot]) {
+        let candidates = Array(latestCandidates.values)
+        guard !candidates.isEmpty else { return ([], latestSnapshotList) }
+        let executor = CleanupExecutor(
+            source: source, terminator: SignalTerminator(), time: time, registry: engine.registry, ownPID: getpid()
+        )
+        let snapshotsBefore = latestSnapshotList
+        let results = await executor.executeBatch(
+            candidates, baselines: latestSnapshots, baselineTime: latestScanTime, settings: settings
+        )
+        return (results, snapshotsBefore)
+    }
+
     func recordCleanup(
         result: CleanupResult, beforeSnapshots: [ProcessSnapshot], settings: CoreSettings
     ) async -> [CleanupHistoryEntry] {
+        await recordBatchCleanup(results: [result], beforeSnapshots: beforeSnapshots, settings: settings)
+    }
+
+    func recordBatchCleanup(
+        results: [CleanupResult], beforeSnapshots: [ProcessSnapshot], settings: CoreSettings
+    ) async -> [CleanupHistoryEntry] {
         let recorder = CleanupRecorder(source: source, time: time, history: historyStore, registry: engine.registry)
-        _ = await recorder.measureAndRecord(
-            result: result, beforeSnapshots: beforeSnapshots, settings: settings, measureDelay: .seconds(10)
+        _ = await recorder.measureAndRecordBatch(
+            results: results, beforeSnapshots: beforeSnapshots, settings: settings, measureDelay: .seconds(10)
         )
         return await loadHistory(limit: 50)
     }
@@ -230,68 +249,6 @@ enum ProcessFilter: String, CaseIterable, Identifiable {
     }
 }
 
-struct GuardianProcessRow: View {
-    let process: GuardianProcess
-    var compact = false
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: process.toolSystemImage)
-                .foregroundStyle(iconStyle)
-                .frame(width: 18)
-            VStack(alignment: .leading, spacing: 2) {
-                titleLine
-                subtitleLine
-            }
-            Spacer(minLength: 8)
-            Text(guardianBytes(process.memoryBytes))
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-        }
-    }
-
-    private var iconStyle: Color {
-        if process.ready { return .green }
-        if process.isActive { return .orange }
-        return .secondary
-    }
-
-    private var titleLine: some View {
-        HStack(spacing: 6) {
-            Text(verbatim: compact ? process.shortMenuTitle : process.primaryTitle)
-                .fontWeight(.semibold)
-                .lineLimit(1)
-            if !compact, let port = process.listeningPorts.first {
-                Text(verbatim: ":\(port)")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 1)
-                    .background(.quaternary, in: Capsule())
-            }
-        }
-    }
-
-    private var subtitleLine: some View {
-        HStack(spacing: 4) {
-            Text(process.match.tool.displayName)
-            if let parent = process.descriptor.parentName {
-                Text("·")
-                Text(verbatim: parent)
-            }
-            if !compact, let project = process.distinctProjectName {
-                Text("·")
-                Text(verbatim: project)
-            }
-            Text("·")
-            Text(process.status)
-        }
-        .foregroundStyle(.secondary)
-        .font(.caption)
-        .lineLimit(1)
-    }
-}
-
 struct GuardianProcessList: View {
     let monitor: UnswapMonitor
     @Binding var selected: ProcessIdentity?
@@ -310,16 +267,42 @@ struct GuardianProcessList: View {
 
     private var selectedCanClean: Bool { selectedProcess?.canCleanManually ?? false }
 
+    private var readyCount: Int {
+        (monitor.processes ?? []).filter(\.ready).count
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let result = monitor.lastCleanupResult {
-                cleanupBanner(result)
+            if monitor.scanDelayed {
+                HStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle")
+                    Text("Scan delayed")
+                }
+                .font(.caption)
+                .foregroundStyle(.orange)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 6)
+                Divider()
+            }
+            if monitor.lastCleanupResult != nil || monitor.lastBatchSummary != nil {
+                GuardianCleanupBanner(
+                    singleResult: monitor.lastCleanupResult,
+                    batchSummary: monitor.lastBatchSummary
+                ) { monitor.dismissCleanupResult() }
                 Divider()
             }
             contentView
         }
         .searchable(text: $searchText, prompt: "Filter processes")
         .toolbar {
+            if readyCount > 0 {
+                ToolbarItem(placement: .automatic) {
+                    Button("Clean ready (\(readyCount))") {
+                        Task { await monitor.cleanAllReady() }
+                    }
+                    .disabled(monitor.isCleaning)
+                }
+            }
             ToolbarItem(placement: .automatic) {
                 Picker("Filter", selection: $filter) {
                     ForEach(ProcessFilter.allCases) { option in
@@ -364,21 +347,5 @@ struct GuardianProcessList: View {
             GuardianEmptyState(failed: monitor.processScanFailed, loaded: monitor.processes != nil)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-    }
-
-    private func cleanupBanner(_ result: CleanupResult) -> some View {
-        HStack(spacing: 8) {
-            Text(result.summaryText)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Spacer()
-            Button("Dismiss") {
-                monitor.dismissCleanupResult()
-            }
-            .buttonStyle(.borderless)
-            .font(.caption)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
     }
 }

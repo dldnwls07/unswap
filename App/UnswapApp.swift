@@ -197,11 +197,32 @@ struct UnswapApp: App {
                         .monospacedDigit()
                 }
             }
+            if monitor.scanDelayed {
+                Label("Scan delayed", systemImage: "exclamationmark.triangle")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+            if monitor.lastCleanupResult != nil || monitor.lastBatchSummary != nil {
+                GuardianCleanupBanner(
+                    singleResult: monitor.lastCleanupResult,
+                    batchSummary: monitor.lastBatchSummary,
+                    compact: true
+                ) { monitor.dismissCleanupResult() }
+            }
             if let rows = monitor.processes, !rows.isEmpty {
                 if readyCount > 0 {
-                    Text("\(readyCount) meet cleanup criteria")
+                    HStack {
+                        Text("\(readyCount) meet cleanup criteria")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Clean ready (\(readyCount))") {
+                            Task { await monitor.cleanAllReady() }
+                        }
+                        .buttonStyle(.link)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .disabled(monitor.isCleaning)
+                    }
                 }
                 ForEach(rows.prefix(4)) { row in
                     Button {

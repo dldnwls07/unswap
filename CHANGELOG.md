@@ -8,13 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- `unswap-cli scan --json [--raw]` (diagnostic schema 1) and `unswap-cli explain <pid>`.
-- `UnswapSystem` probes: libproc process scan (current uid only), `KERN_PROCARGS2` argv parser that discards the environment, TCP socket inspector with inbound/outbound split, Mach time conversion, memory/swap/pressure reader.
-- `UnswapCore` rules (Gradle 8/9 and Kotlin 2.x cleanup-capable; MCP, Node, Python detect-only), `ActivityTracker` with sleep hold and gap handling, `SafetyValidator` issuing `SafeCandidate` only through a fileprivate initializer, and fixture-based invariant tests.
-- Gate 0 measurement record and spec mirrors in `docs/`.
-- `UnswapKit` Swift package scaffold (`UnswapCore`, `UnswapSystem`, `unswap-cli`) targeting macOS 15+ (`arm64`).
-- Repository AI-agent and contributor architecture guides (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `CONTRIBUTING.md`).
-- Structural invariant SwiftLint configuration (`.swiftlint.yml`), pinned SwiftLint version (`.swiftlint-version` `0.65.1`), and SHA-256-verified installer (`scripts/install-swiftlint.sh`).
-- Local `pre-push` git hook (`.githooks/pre-push`) running `swift test` and SwiftLint.
-- GitHub Actions workflows for builds (`build.yaml`), linting (`linter.yaml`), releases (`release.yaml`), issue template enforcement (`issue-template.yaml`), and closing external PRs (`close-external-prs.yaml`).
-- Issue templates (`bug`, `false-positive`, `new-tool`, `cleanup-rule`, `feature-request`), PR template, Dependabot config for `github-actions`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `THIRD_PARTY_NOTICES.md`, and bilingual documentation (`README.md`, `README.ko.md`).
+- Native macOS menu bar & accessory window app (`Unswap.app`) with a Stats-style `DashboardView` (`HardwareInfoReader`), `BackgroundMode` (`Cmd+Q`/`Cmd+W` menu bar retention), `.inspector` process detail pane, search/filter toolbar, and Korean localization (`Localizable.xcstrings`).
+- Process identification context (`ProcessDescriptor` and `PROC_PIDVNODEPATHINFO` working directories) for MCP servers, Node.js, and Python processes.
+- Safe termination pipeline (`CleanupExecutor`, `SignalTerminator.swift` `SIGTERM`-only with `RevalidatedTarget`, `proc_pidpath` exec-swap check, and one-click batch group cleanup for Gradle-first → re-scan → Kotlin).
+- Post-cleanup 10s measurement & respawn tracking (`CleanupRecorder`), privacy-safe `JSONLHistoryStore` (`history.jsonl`), `CleanupHistoryView`, and 90s-quiet manual cleanup (`SafetyValidator.manualCandidate`).
+- Safe allow-listed developer cache cleanup: `DevToolCacheCatalog`, `CacheCleanupSink`, `DarwinFileSystemGuard`, `CacheScanner`, `CachesView`, and `unswap-cli caches [--json | clean <id> [--dry-run]]`.
+- Weekly GitHub Releases update checker (`UpdateChecker`), `PSFallback` / `FallbackProcessSource` current-UID `/bin/ps` visibility adapter, `SettingsStore` shared defaults, `unswap-cli clean <pid> [--dry-run]`, `unswap-cli watch`, and `Unswap.app` ad-hoc `.zip` + `.sha256` release packaging.
+- Week 2 Gate 0 shell and v0.1 real-device measurement records in `docs/gate0-results.md`, spec mirrors in `docs/`, `UnswapKit` scaffold, `.swiftlint.yml` structural invariant checks, git hooks, GitHub Actions workflows, and repository policies.
+
+### Fixed
+- `SettingsStore` now falls back to `UserDefaults.standard` when the current process bundle identifier matches the Unswap suite.
+- Transient scan failures preserve the last valid process list and surface a delayed-scan warning after 3 consecutive failures instead of clearing the UI.
