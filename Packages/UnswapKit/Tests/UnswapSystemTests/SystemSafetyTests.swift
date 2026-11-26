@@ -126,6 +126,36 @@ private func makeStubUpdateChecker(suite: String, state: StubFetchState) -> Upda
     }
 }
 
+@Test func updateCadencePersistsAndNeverMakesAnAutomaticRequestWhenDisabled() async throws {
+    let suite = "unswap-update-tests.\(UUID())"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let fetchState = StubFetchState()
+    let checker = makeStubUpdateChecker(suite: suite, state: fetchState)
+
+    #expect(checker.cadence == .weekly)
+    checker.setCadence(.never)
+    let reopened = makeStubUpdateChecker(suite: suite, state: fetchState)
+    #expect(reopened.cadence == .never)
+    #expect(await reopened.checkIfDue(atLaunch: true) == nil)
+    #expect(await reopened.checkIfDue() == nil)
+    #expect(fetchState.requestCount.withLock { $0 } == 0)
+
+    _ = await reopened.checkNow()
+    checker.setCadence(.atLaunch)
+    #expect(await checker.checkIfDue() == nil)
+    #expect(await checker.checkIfDue(atLaunch: true) != nil)
+    #expect(await checker.checkIfDue() == nil)
+    #expect(fetchState.requestCount.withLock { $0 } == 2)
+
+    checker.setCadence(.weekly)
+    fetchState.statusCode.withLock { $0 = 429 }
+    let nextWeek = Date().addingTimeInterval(8 * 24 * 60 * 60)
+    #expect(await checker.checkIfDue(now: nextWeek) == nil)
+    #expect(await checker.checkIfDue(now: nextWeek) == nil)
+    #expect(fetchState.requestCount.withLock { $0 } == 3)
+}
+
 private func historyTestEntry(epoch: Int64, pid: PID, outcome: CleanupHistoryOutcome) -> CleanupHistoryEntry {
     CleanupHistoryEntry(
         recordedAtEpochSeconds: epoch,

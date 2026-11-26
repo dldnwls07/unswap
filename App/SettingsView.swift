@@ -19,7 +19,17 @@ struct AppSettingsView: View {
 
     var body: some View {
         Form {
+            updateHeader
             Section("General") {
+                Picker("Automatically check for updates", selection: Binding(
+                    get: { monitor.updates.cadence },
+                    set: { monitor.updates.setCadence($0) }
+                )) {
+                    Text("At launch").tag(UpdateCadence.atLaunch)
+                    Text("Weekly").tag(UpdateCadence.weekly)
+                    Text("Never").tag(UpdateCadence.never)
+                }
+                .pickerStyle(.menu)
                 Toggle("Start at Mac login", isOn: Binding(
                     get: { status == .enabled || status == .requiresApproval },
                     set: update
@@ -56,28 +66,36 @@ struct AppSettingsView: View {
                     Toggle(tool.displayName, isOn: detection(for: tool))
                 }
             }
-            Section("Updates") {
-                LabeledContent(
-                    "Current version",
-                    value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
-                )
-                HStack {
-                    Button("Check for Updates") {
-                        Task { await monitor.checkForUpdates() }
-                    }
-                    .disabled(monitor.checkingUpdates)
-                    if monitor.checkingUpdates {
-                        ProgressView().controlSize(.small)
-                    }
-                }
-                updateStatusView
-            }
         }
         .formStyle(.grouped)
         .onAppear { status = SMAppService.mainApp.status }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             status = SMAppService.mainApp.status
         }
+    }
+
+    private var updateHeader: some View {
+        VStack(spacing: 8) {
+            if let icon = NSApplication.shared.applicationIconImage {
+                Image(nsImage: icon)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 64, height: 64)
+                    .accessibilityHidden(true)
+            }
+            Text("Unswap").font(.title2.weight(.semibold))
+            Text("Version \(AppUpdateMonitor.version)").foregroundStyle(.secondary)
+            Button("Check for Updates") {
+                Task { await monitor.checkForUpdates() }
+            }
+            .disabled(monitor.updates.checkingManually)
+            if monitor.updates.checkingManually {
+                ProgressView().controlSize(.small)
+            }
+            updateStatusView
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
     }
 
     private func protection(for tool: ToolID) -> Binding<Bool> {
@@ -112,7 +130,7 @@ struct AppSettingsView: View {
 
     @ViewBuilder
     private var updateStatusView: some View {
-        switch monitor.updateState {
+        switch monitor.updates.state {
         case .idle:
             EmptyView()
         case .upToDate:
@@ -146,7 +164,7 @@ struct AppSettingsView: View {
                         }
                     }
                     Button("Skip This Version") {
-                        monitor.skipUpdate(version: offer.version)
+                        monitor.updates.skip(version: offer.version)
                     }
                 }
             }

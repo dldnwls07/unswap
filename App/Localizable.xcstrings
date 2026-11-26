@@ -361,12 +361,32 @@
         }
       }
     },
+    "At launch": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시작할 때"
+          }
+        }
+      }
+    },
     "Auto-restored on next run": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "다음 실행 시 자동 복구"
+          }
+        }
+      }
+    },
+    "Automatically check for updates": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업데이트 자동 확인"
           }
         }
       }
@@ -1791,6 +1811,16 @@
         }
       }
     },
+    "Never": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "안 함"
+          }
+        }
+      }
+    },
     "Next Xcode or swift build re-clones packages pinned in Package.resolved.": {
       "localizations": {
         "ko": {
@@ -3181,6 +3211,16 @@
         }
       }
     },
+    "Version %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "버전 %@"
+          }
+        }
+      }
+    },
     "Version %@ is available.": {
       "localizations": {
         "ko": {
@@ -3197,6 +3237,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "보기"
+          }
+        }
+      }
+    },
+    "Weekly": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "매주"
           }
         }
       }
