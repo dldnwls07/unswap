@@ -46,6 +46,7 @@ struct UnswapApp: App {
                 detailContent
             }
             .onAppear { bindDelegate() }
+            .firstRunOnboardingSheet(monitor: monitor)
         }
         .defaultSize(width: 820, height: 500)
         .commands {

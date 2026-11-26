@@ -91,6 +91,16 @@
         }
       }
     },
+    "%lld min": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld분"
+          }
+        }
+      }
+    },
     "%lld performance cores": {
       "localizations": {
         "ko": {
@@ -157,6 +167,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld분"
+          }
+        }
+      }
+    },
+    "15m": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15분"
+          }
+        }
+      }
+    },
+    "1h": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1시간"
+          }
+        }
+      }
+    },
+    "2h": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2시간"
+          }
+        }
+      }
+    },
+    "30m": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30분"
+          }
+        }
+      }
+    },
+    "3h": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3시간"
           }
         }
       }
@@ -731,6 +791,16 @@
         }
       }
     },
+    "Checks active builds and client connections before allowing safe SIGTERM cleanup.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "활성 빌드와 클라이언트 연결을 확인한 뒤 안전한 SIGTERM 정리만 허용합니다."
+          }
+        }
+      }
+    },
     "Clean process": {
       "localizations": {
         "ko": {
@@ -957,6 +1027,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "탐지 전용"
+          }
+        }
+      }
+    },
+    "Detects forgotten Gradle, Kotlin, Node, Python, and MCP processes quietly in the background.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백그라운드에서 방치된 Gradle·Kotlin·Node·Python·MCP 프로세스를 조용히 감지합니다."
           }
         }
       }
@@ -1321,6 +1401,16 @@
         }
       }
     },
+    "Get Started": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시작"
+          }
+        }
+      }
+    },
     "GitHub rate limit reached. Try again later.": {
       "localizations": {
         "ko": {
@@ -1407,6 +1497,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "유휴"
+          }
+        }
+      }
+    },
+    "Idle cleanup threshold": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유휴 정리 기준 시간"
           }
         }
       }
@@ -1517,6 +1617,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "포트에서 연결 대기"
+          }
+        }
+      }
+    },
+    "Lists regenerable developer caches and moves them to Trash so you can restore anytime.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 생성 가능한 개발자 캐시를 보여주고 언제든 복구할 수 있게 휴지통으로 옮깁니다."
           }
         }
       }
@@ -1907,6 +2017,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "켜짐"
+          }
+        }
+      }
+    },
+    "On macOS 26 and later, enable Unswap in System Settings → Menu Bar to keep the icon visible.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 설정 → 메뉴 막대에서 Unswap을 켜야 아이콘이 보입니다."
           }
         }
       }
@@ -2641,6 +2761,16 @@
         }
       }
     },
+    "Skip": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "건너뛰기"
+          }
+        }
+      }
+    },
     "Skip This Version": {
       "localizations": {
         "ko": {
@@ -2971,6 +3101,16 @@
         }
       }
     },
+    "Unswap does not collect source code, API keys, or usage data. All data stays on this Mac.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "소스코드·API Key·사용정보를 수집하지 않습니다. 모든 데이터는 이 Mac에만 저장됩니다."
+          }
+        }
+      }
+    },
     "Unswap is up to date.": {
       "localizations": {
         "ko": {
@@ -3127,6 +3267,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "기존 프로젝트를 다시 빌드하려면 dart/flutter pub get을 실행해야 합니다."
+          }
+        }
+      }
+    },
+    "Your development environment should clean up after itself.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개발 환경도 사용한 뒤엔 스스로 정리되어야 합니다."
           }
         }
       }
