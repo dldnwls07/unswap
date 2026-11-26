@@ -40,7 +40,7 @@ public struct ProcessDescriptor: Hashable, Sendable {
             detail: match.detail ?? extractScriptDetail(for: match.tool, process: process),
             projectName: projectName(from: process.workingDirectory),
             parentName: parentName(for: process, in: tree),
-            commandSummary: commandSummary(from: process.arguments)
+            commandSummary: commandSummary(for: process)
         )
     }
 
@@ -130,16 +130,11 @@ public struct ProcessDescriptor: Hashable, Sendable {
         return fallback
     }
 
-    public static func commandSummary(from arguments: [String]) -> String? {
-        let tokens = arguments
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-            .map(redactPathToken)
-        guard !tokens.isEmpty else { return nil }
-
-        let joined = tokens.joined(separator: " ")
-        if joined.count <= 180 { return joined }
-        return String(joined.prefix(179)) + "…"
+    private static func commandSummary(for process: ProcessSnapshot) -> String? {
+        guard let command = process.arguments.first, !process.executableName.isEmpty else { return nil }
+        // Both the command title and arguments may carry credentials or inline source code.
+        let hasHiddenArguments = process.arguments.count > 1 || basename(command) != process.executableName
+        return hasHiddenArguments ? "\(process.executableName) …" : process.executableName
     }
 
     private static func extractNodeDetail(arguments: [String], workingDirectory: String?) -> String? {
@@ -239,25 +234,5 @@ public struct ProcessDescriptor: Hashable, Sendable {
         let stripped = segment.hasPrefix("v") ? String(segment.dropFirst()) : segment
         guard let first = stripped.first, first.isNumber, stripped.contains(".") else { return false }
         return stripped.unicodeScalars.allSatisfy { CharacterSet.decimalDigits.contains($0) || $0 == "." || $0 == "-" }
-    }
-
-    private static func redactPathToken(_ token: String) -> String {
-        var result = token
-        if result.hasPrefix("/Users/") {
-            let rest = result.dropFirst("/Users/".count)
-            if let slash = rest.firstIndex(of: "/") {
-                result = "~" + rest[slash...]
-            }
-        }
-        if let range = result.range(of: "/.npm/_npx/") {
-            let tail = result[range.upperBound...]
-            if let modulesRange = tail.range(of: "/node_modules/.bin/") {
-                return "[npx]/" + tail[modulesRange.upperBound...]
-            }
-            if let modulesRange = tail.range(of: "/node_modules/") {
-                return "[npx]/" + tail[modulesRange.upperBound...]
-            }
-        }
-        return result
     }
 }

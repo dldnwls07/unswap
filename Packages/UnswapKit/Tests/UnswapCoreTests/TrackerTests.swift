@@ -31,6 +31,21 @@ private struct ConstantSource: ProcessSource {
     #expect(CoreSettings(idleThreshold: .seconds(99_999)).idleThreshold == .seconds(3 * 3600))
 }
 
+@Test func engineExposesTheExistingEvidenceForIdleProcesses() {
+    var engine = Engine()
+    let daemon = gradleDaemon()
+    for seconds in stride(from: 0.0, to: 120, by: 30) {
+        _ = run(&engine, daemon, at: reading(seconds))
+    }
+    #expect(run(&engine, daemon, at: reading(120)) == .idle(idleFor: .seconds(120), candidate: true))
+    let evidence = engine.latestEvidence[daemon.id]
+    #expect(evidence == engine.manualCandidates[daemon.id]?.evidence)
+    #expect(evidence?.contains { $0.code == .clientConnections && $0.pointsToIdle } == true)
+    #expect(evidence?.contains { $0.code == .workerChildren && $0.pointsToIdle } == true)
+    engine.resetActivity()
+    #expect(engine.latestEvidence.isEmpty)
+}
+
 @Test func wakeHoldsSafeForFiveMinutes() {
     var engine = Engine()
     let daemon = gradleDaemon()
