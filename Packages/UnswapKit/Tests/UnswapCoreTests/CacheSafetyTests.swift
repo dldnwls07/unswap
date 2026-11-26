@@ -217,3 +217,76 @@ private let testHome = "/Users/dev"
     #expect(DevToolCacheCatalog.gradleOwnerState(from: [gradleDaemon()]) == .present("pid 4101 (GradleDaemon)"))
     #expect(DevToolCacheCatalog.gradleOwnerState(from: []) == .absent)
 }
+
+@Test func catalogClassifiesSafetyAndRecoveryMetadata() {
+    let byID = Dictionary(uniqueKeysWithValues: DevToolCacheCatalog.roots.map { ($0.id, $0) })
+    #expect(byID.count == DevToolCacheCatalog.roots.count)
+
+    for id in ["maven", "nuget-packages"] {
+        let root = byID[id]
+        #expect(root?.category == .localRepository)
+        #expect(root?.safetyLevel == .caution)
+        #expect(root?.recoveryMode == .localArtifactsPossible)
+        #expect(root?.selectedByDefault == false)
+    }
+
+    for id in ["playwright-library", "playwright-xdg", "puppeteer"] {
+        let root = byID[id]
+        #expect(root?.category == .toolBinary)
+        #expect(root?.safetyLevel == .caution)
+        #expect(root?.recoveryMode == .manualReinstall)
+        #expect(root?.selectedByDefault == false)
+    }
+
+    for id in ["pub-hosted", "pub-git"] {
+        let root = byID[id]
+        #expect(root?.category == .packageCache)
+        #expect(root?.safetyLevel == .caution)
+        #expect(root?.recoveryMode == .manualReinstall)
+        #expect(root?.selectedByDefault == false)
+    }
+
+    let gradleCaches = byID["gradle-caches"]
+    #expect(gradleCaches?.category == .buildCache)
+    #expect(gradleCaches?.safetyLevel == .safe)
+    #expect(gradleCaches?.recoveryMode == .automatic)
+    #expect(gradleCaches?.requiresGradleAbsent == true)
+
+    let gradleWrapper = byID["gradle-wrapper"]
+    #expect(gradleWrapper?.category == .toolBinary)
+    #expect(gradleWrapper?.safetyLevel == .safe)
+    #expect(gradleWrapper?.recoveryMode == .automatic)
+    #expect(gradleWrapper?.requiresGradleAbsent == true)
+
+    for id in ["bun", "uv-xdg", "pip-library", "poetry-library", "poetry-xdg", "swiftpm"] {
+        let root = byID[id]
+        #expect(root?.category == .packageCache)
+        #expect(root?.safetyLevel == .safe)
+        #expect(root?.recoveryMode == .automatic)
+    }
+}
+
+@Test func poetryRootsExcludeParentAndVirtualenvs() async {
+    let paths = [
+        "\(testHome)/Library/Caches/pypoetry",
+        "\(testHome)/Library/Caches/pypoetry/virtualenvs",
+        "\(testHome)/.cache/pypoetry",
+        "\(testHome)/.cache/pypoetry/virtualenvs",
+        "\(testHome)/Library/Caches/pypoetry/cache",
+        "\(testHome)/Library/Caches/pypoetry/artifacts",
+        "\(testHome)/.cache/pypoetry/cache",
+        "\(testHome)/.cache/pypoetry/artifacts"
+    ]
+    let fileSystem = FakeFileSystemGuard(existing: Set(paths))
+    let sink = CacheCleanupSink(fileSystem: fileSystem, home: testHome, gradleOwnerProbe: { .absent })
+
+    for protected in paths.prefix(4) {
+        #expect(await sink.dryRun(path: protected) == .refused(.notInAllowList))
+    }
+    for allowed in paths.dropFirst(4) {
+        if case .wouldClean = await sink.dryRun(path: allowed) {
+            continue
+        }
+        Issue.record("expected Poetry cache/artifacts path \(allowed) to be cleanable")
+    }
+}

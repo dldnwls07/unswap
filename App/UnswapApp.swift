@@ -63,16 +63,19 @@ struct UnswapApp: App {
             HStack {
                 Text("Unswap").font(.headline)
                 Spacer()
-                BackgroundModePopoverButton(selection: backgroundModeBinding, arrowEdge: .bottom)
-                Button {
-                    show(.settings)
-                } label: {
-                    Label("Settings", systemImage: "gearshape")
-                        .labelStyle(.iconOnly)
+                HStack(spacing: 12) {
+                    BackgroundModePopoverButton(selection: backgroundModeBinding, arrowEdge: .bottom)
+                    Button {
+                        show(.settings)
+                    } label: {
+                        Label("Settings", systemImage: "gearshape")
+                            .labelStyle(.iconOnly)
+                    }
+                    .help("Settings")
+                    .keyboardShortcut(",", modifiers: .command)
                 }
                 .buttonStyle(.borderless)
-                .help("Settings")
-                .keyboardShortcut(",", modifiers: .command)
+                .foregroundStyle(.secondary)
             }
             MemoryStatusView(monitor: monitor)
             Divider()
@@ -168,7 +171,7 @@ struct UnswapApp: App {
             GuardianProcessList(monitor: monitor, selected: $selectedProcess)
                 .navigationTitle("Development processes")
         case .caches:
-            CachesView(monitor: monitor)
+            CachesView(monitor: monitor, onOpenProcesses: { page = .processes })
                 .navigationTitle("Caches")
         case .history:
             CleanupHistoryView(monitor: monitor)
