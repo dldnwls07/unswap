@@ -40,4 +40,15 @@ public enum ProcessState: Hashable, Sendable {
     /// version; it becomes `.safeToClean` once the idle threshold and wake hold pass.
     case idle(idleFor: Duration, candidate: Bool)
     case safeToClean(SafeCandidate)
+
+    package var code: String {
+        switch self {
+        case .unknown: "unknown"
+        case .protected: "protected"
+        case .active: "active"
+        case .observing: "observing"
+        case .idle: "idle"
+        case .safeToClean: "safeToClean"
+        }
+    }
 }

@@ -351,6 +351,16 @@
         }
       }
     },
+    "Applies to Gradle and Kotlin only. Unswap counts from when it started observing the process.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gradle·Kotlin에만 적용됩니다. Unswap이 지켜본 시간부터 셉니다."
+          }
+        }
+      }
+    },
     "Approve in System Settings": {
       "localizations": {
         "ko": {
@@ -361,12 +371,32 @@
         }
       }
     },
+    "At launch": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시작할 때"
+          }
+        }
+      }
+    },
     "Auto-restored on next run": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "다음 실행 시 자동 복구"
+          }
+        }
+      }
+    },
+    "Automatically check for updates": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업데이트 자동 확인"
           }
         }
       }
@@ -851,6 +881,36 @@
         }
       }
     },
+    "Clear": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지우기"
+          }
+        }
+      }
+    },
+    "Clear cleanup history": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 기록 지우기"
+          }
+        }
+      }
+    },
+    "Clear cleanup history?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 기록을 지울까요?"
+          }
+        }
+      }
+    },
     "Client connections": {
       "localizations": {
         "ko": {
@@ -987,6 +1047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "대시보드"
+          }
+        }
+      }
+    },
+    "Data": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "데이터"
           }
         }
       }
@@ -1281,6 +1351,16 @@
         }
       }
     },
+    "Export diagnostic report": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "진단 리포트 내보내기"
+          }
+        }
+      }
+    },
     "Extracted .NET NuGet package folders shared by local builds.": {
       "localizations": {
         "ko": {
@@ -1517,6 +1597,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld분 유휴"
+          }
+        }
+      }
+    },
+    "Idle threshold": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유휴 기준"
           }
         }
       }
@@ -1791,6 +1881,16 @@
         }
       }
     },
+    "Never": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "안 함"
+          }
+        }
+      }
+    },
     "Next Xcode or swift build re-clones packages pinned in Package.resolved.": {
       "localizations": {
         "ko": {
@@ -1987,6 +2087,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "NuGet 로컬 패키지"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인"
           }
         }
       }
@@ -2571,6 +2681,36 @@
         }
       }
     },
+    "Reset": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "재설정"
+          }
+        }
+      }
+    },
+    "Reset settings": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정 초기화"
+          }
+        }
+      }
+    },
+    "Reset settings?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정을 초기화할까요?"
+          }
+        }
+      }
+    },
     "Respawned": {
       "localizations": {
         "ko": {
@@ -2647,6 +2787,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "안전 확인"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장"
           }
         }
       }
@@ -2971,6 +3121,26 @@
         }
       }
     },
+    "This permanently removes all cleanup history.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 정리 기록이 영구적으로 지워집니다."
+          }
+        }
+      }
+    },
+    "This restores Unswap’s default settings.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap 설정을 기본값으로 되돌립니다."
+          }
+        }
+      }
+    },
     "Time": {
       "localizations": {
         "ko": {
@@ -3101,6 +3271,16 @@
         }
       }
     },
+    "Unswap couldn’t complete the action": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap이 작업을 완료하지 못했습니다"
+          }
+        }
+      }
+    },
     "Unswap does not collect source code, API keys, or usage data. All data stays on this Mac.": {
       "localizations": {
         "ko": {
@@ -3181,6 +3361,16 @@
         }
       }
     },
+    "Version %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "버전 %@"
+          }
+        }
+      }
+    },
     "Version %@ is available.": {
       "localizations": {
         "ko": {
@@ -3197,6 +3387,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "보기"
+          }
+        }
+      }
+    },
+    "Weekly": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "매주"
           }
         }
       }

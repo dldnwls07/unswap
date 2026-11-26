@@ -1,32 +1,32 @@
 import Foundation
 import UnswapCore
-import UnswapSystem
 
-struct ProcessDiagnosis {
-    let match: ToolMatch
-    let support: ToolSupport
-    let state: ProcessState
-    let evidence: [Evidence]
+package struct ProcessDiagnosis: Sendable {
+    package let match: ToolMatch
+    package let support: ToolSupport
+    package let state: ProcessState
+    package let evidence: [Evidence]
 
-    var toolName: String {
+    package var toolName: String {
         match.tool == .kotlinDaemon ? "kotlin" : match.tool.rawValue
     }
 }
 
-struct ScanSample {
-    let tree: ProcessTree
+package struct ScanSample: Sendable {
+    package let tree: ProcessTree
     let baseline: [ProcessIdentity: ProcessSnapshot]
     let capturedAt: Date
     let wallSec: Double
     let awakeSec: Double
-    let diagnoses: [ProcessIdentity: ProcessDiagnosis]
+    package let diagnoses: [ProcessIdentity: ProcessDiagnosis]
 
-    static func take(interval: Double, raw: Bool = false, all: Bool = false) async throws -> ScanSample {
+    package static func take(
+        interval: Double, raw: Bool = false, all: Bool = false, settings: CoreSettings = SettingsStore().current()
+    ) async throws -> ScanSample {
         let source = LibprocSource()
         let time = SystemTimeSource()
         var engine = Engine()
         let registry = engine.registry
-        let settings = SettingsStore().current()
         func needsArguments(_ name: String) -> Bool {
             !registry.rules(forExecutable: name).isEmpty
         }

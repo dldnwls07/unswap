@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UnswapCore
 @testable import UnswapSystem
 
 @Test func savesGuardianSettingsAcrossStoreInstances() throws {
@@ -15,6 +16,9 @@ import Testing
     #expect(cli.idleThreshold == .seconds(30 * 60))
     #expect(cli.protectedTools == [.gradle])
     #expect(cli.disabledRules == [.node])
+
+    app.reset()
+    #expect(SettingsStore(suiteName: suite).current() == CoreSettings())
 }
 
 @Test func usesStandardDefaultsWhenSuiteMatchesOwnBundleID() {

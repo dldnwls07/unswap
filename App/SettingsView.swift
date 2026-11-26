@@ -5,10 +5,13 @@ import UnswapCore
 import UnswapSystem
 
 struct AppSettingsView: View {
+    private static let idlePresets = [15, 30, 60, 120, 180]
+
     let monitor: UnswapMonitor
     @AppStorage(BackgroundMode.storageKey) private var backgroundModeRaw = BackgroundMode.alwaysKeepRunning.rawValue
     @State private var status = SMAppService.mainApp.status
     @State private var error: String?
+    private var launchAtLogin: Bool { status == .enabled || status == .requiresApproval }
 
     private var backgroundModeBinding: Binding<BackgroundMode> {
         Binding(
@@ -19,9 +22,19 @@ struct AppSettingsView: View {
 
     var body: some View {
         Form {
+            updateHeader
             Section("General") {
+                Picker("Automatically check for updates", selection: Binding(
+                    get: { monitor.updates.cadence },
+                    set: { monitor.updates.setCadence($0) }
+                )) {
+                    Text("At launch").tag(UpdateCadence.atLaunch)
+                    Text("Weekly").tag(UpdateCadence.weekly)
+                    Text("Never").tag(UpdateCadence.never)
+                }
+                .pickerStyle(.menu)
                 Toggle("Start at Mac login", isOn: Binding(
-                    get: { status == .enabled || status == .requiresApproval },
+                    get: { launchAtLogin },
                     set: update
                 ))
                 if status == .requiresApproval {
@@ -35,17 +48,26 @@ struct AppSettingsView: View {
                 BackgroundModePicker(selection: backgroundModeBinding)
             }
             Section("Cleanup criteria") {
-                Stepper(value: Binding(
-                    get: { monitor.idleMinutes },
+                Picker("Idle threshold", selection: Binding(
+                    get: {
+                        let saved = monitor.idleMinutes
+                        return Self.idlePresets.min { abs($0 - saved) < abs($1 - saved) } ?? 60
+                    },
                     set: {
                         monitor.updateGuardian(idleMinutes: $0, protectedTools: monitor.settings.protectedTools,
                                                disabledRules: monitor.settings.disabledRules)
                     }
-                ), in: 15...180, step: 5) {
-                    Text("Idle threshold: \(monitor.idleMinutes) min")
+                )) {
+                    ForEach(Self.idlePresets, id: \.self) { minutes in
+                        let duration = Duration.seconds(minutes * 60)
+                        Text(duration, format: .units(allowed: [.hours, .minutes], width: .wide)).tag(minutes)
+                    }
                 }
-                Text("A quiet supported process can meet cleanup criteria after this time.")
-                    .foregroundStyle(.secondary)
+                .pickerStyle(.menu)
+                Text(
+                    "Applies to Gradle and Kotlin only. Unswap counts from when it started observing the process."
+                )
+                .foregroundStyle(.secondary)
             }
             Section("Protected tools") {
                 Toggle("Protect Gradle", isOn: protection(for: .gradle))
@@ -56,28 +78,42 @@ struct AppSettingsView: View {
                     Toggle(tool.displayName, isOn: detection(for: tool))
                 }
             }
-            Section("Updates") {
-                LabeledContent(
-                    "Current version",
-                    value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
-                )
-                HStack {
-                    Button("Check for Updates") {
-                        Task { await monitor.checkForUpdates() }
-                    }
-                    .disabled(monitor.checkingUpdates)
-                    if monitor.checkingUpdates {
-                        ProgressView().controlSize(.small)
-                    }
-                }
-                updateStatusView
-            }
+            SettingsDataSection(
+                monitor: monitor,
+                backgroundMode: backgroundModeBinding.wrappedValue,
+                launchAtLogin: launchAtLogin,
+                resetSettings: resetSettings
+            )
         }
         .formStyle(.grouped)
         .onAppear { status = SMAppService.mainApp.status }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             status = SMAppService.mainApp.status
         }
+    }
+
+    private var updateHeader: some View {
+        VStack(spacing: 8) {
+            if let icon = NSApplication.shared.applicationIconImage {
+                Image(nsImage: icon)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 64, height: 64)
+                    .accessibilityHidden(true)
+            }
+            Text("Unswap").font(.title2.weight(.semibold))
+            Text("Version \(AppUpdateMonitor.version)").foregroundStyle(.secondary)
+            Button("Check for Updates") {
+                Task { await monitor.checkForUpdates() }
+            }
+            .disabled(monitor.updates.checkingManually)
+            if monitor.updates.checkingManually {
+                ProgressView().controlSize(.small)
+            }
+            updateStatusView
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
     }
 
     private func protection(for tool: ToolID) -> Binding<Bool> {
@@ -110,9 +146,21 @@ struct AppSettingsView: View {
         }
     }
 
+    private func resetSettings() throws {
+        let service = SMAppService.mainApp
+        defer { status = service.status }
+        if service.status == .enabled || service.status == .requiresApproval {
+            try service.unregister()
+        }
+        error = nil
+        UserDefaults.standard.removeObject(forKey: BackgroundMode.storageKey)
+        monitor.resetGuardianSettings()
+        monitor.updates.resetPreferences()
+    }
+
     @ViewBuilder
     private var updateStatusView: some View {
-        switch monitor.updateState {
+        switch monitor.updates.state {
         case .idle:
             EmptyView()
         case .upToDate:
@@ -146,7 +194,7 @@ struct AppSettingsView: View {
                         }
                     }
                     Button("Skip This Version") {
-                        monitor.skipUpdate(version: offer.version)
+                        monitor.updates.skip(version: offer.version)
                     }
                 }
             }

@@ -25,26 +25,24 @@ final class UnswapMonitor {
     private(set) var lastBatchSummary: BatchCleanupSummary?
     private(set) var scanDelayed = false
     private(set) var history: [CleanupHistoryEntry] = []
+    private var historyWrites = 0
+    private var clearingHistory = false
     private(set) var caches: [CacheEntryStatus]?
     private(set) var cleaningCacheID: String?
     private(set) var lastCacheOutcome: CacheCleanupOutcome?
-    private(set) var updateState: UpdateCheckState = .idle
-    private(set) var checkingUpdates = false
+    let updates = AppUpdateMonitor()
     private let guardian = GuardianScanner()
     private let cacheScanner = CacheScanner()
     private let memoryReader = MemoryReader()
     private let settingsStore = SettingsStore()
-    private let updateChecker = UpdateChecker(
-        currentVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
-    )
     @ObservationIgnored private var polling: Task<Void, Never>?
     @ObservationIgnored private var historyTask: Task<Void, Never>?
     @ObservationIgnored private var cacheTask: Task<Void, Never>?
     @ObservationIgnored private var panelVisible = false
-    @ObservationIgnored private var checkingDueUpdates = false
     @ObservationIgnored private var consecutiveProcessScanFailures = 0
 
     var isCleaning: Bool { cleaningIdentity != nil || cleaningBatch }
+    var canClearHistory: Bool { !isCleaning && historyWrites == 0 && !clearingHistory }
 
     init() {
         startPolling()
@@ -76,6 +74,15 @@ final class UnswapMonitor {
 
     func updateGuardian(idleMinutes: Int, protectedTools: Set<ToolID>, disabledRules: Set<ToolID>) {
         settingsStore.save(idleMinutes: idleMinutes, protectedTools: protectedTools, disabledRules: disabledRules)
+        applyGuardianSettings()
+    }
+
+    func resetGuardianSettings() {
+        settingsStore.reset()
+        applyGuardianSettings()
+    }
+
+    private func applyGuardianSettings() {
         settings = settingsStore.current()
         processes = nil
         processScanFailed = false
@@ -92,15 +99,7 @@ final class UnswapMonitor {
         lastCleanupResult = outcome.result
         cleaningIdentity = nil
         startPolling()
-        let guardian = guardian
-        Task { [weak self] in
-            let updated = await guardian.recordCleanup(
-                result: outcome.result,
-                beforeSnapshots: outcome.beforeSnapshots,
-                settings: cleanSettings
-            )
-            self?.history = updated
-        }
+        recordHistory([outcome.result], before: outcome.beforeSnapshots, settings: cleanSettings)
     }
 
     func cleanAllReady() async {
@@ -114,15 +113,28 @@ final class UnswapMonitor {
         cleaningBatch = false
         startPolling()
         guard !outcome.results.isEmpty else { return }
+        recordHistory(outcome.results, before: outcome.beforeSnapshots, settings: cleanSettings)
+    }
+
+    private func recordHistory(_ results: [CleanupResult], before: [ProcessSnapshot], settings: CoreSettings) {
+        historyWrites += 1
         let guardian = guardian
         Task { [weak self] in
             let updated = await guardian.recordBatchCleanup(
-                results: outcome.results,
-                beforeSnapshots: outcome.beforeSnapshots,
-                settings: cleanSettings
+                results: results, beforeSnapshots: before, settings: settings
             )
+            self?.historyWrites -= 1
             self?.history = updated
         }
+    }
+
+    func clearHistory() async throws {
+        guard canClearHistory else { return }
+        clearingHistory = true
+        defer { clearingHistory = false }
+        try await guardian.clearHistory()
+        history = []
+        reloadHistory()
     }
 
     private func reloadHistory() {
@@ -169,28 +181,11 @@ final class UnswapMonitor {
     }
 
     func checkForUpdates() async {
-        guard !checkingUpdates else { return }
-        checkingUpdates = true
-        let state = await updateChecker.checkNow()
-        updateState = state
-        checkingUpdates = false
-    }
-
-    func skipUpdate(version: String) {
-        updateChecker.skip(version: version)
-        updateState = .idle
+        await updates.checkNow()
     }
 
     private func triggerDueUpdateCheckIfNeeded() {
-        guard !checkingDueUpdates else { return }
-        checkingDueUpdates = true
-        Task { [weak self] in
-            guard let self else { return }
-            if let state = await self.updateChecker.checkIfDue() {
-                self.updateState = state
-            }
-            self.checkingDueUpdates = false
-        }
+        updates.checkIfDue()
     }
 
     private func startPolling() {

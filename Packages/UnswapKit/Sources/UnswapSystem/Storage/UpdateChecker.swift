@@ -1,6 +1,12 @@
 import Foundation
 import UnswapCore
 
+public enum UpdateCadence: String, CaseIterable, Sendable {
+    case atLaunch
+    case weekly
+    case never
+}
+
 public enum UpdateCheckState: Equatable, Sendable {
     case idle
     case upToDate(checkedAt: Date)
@@ -11,7 +17,9 @@ public enum UpdateCheckState: Equatable, Sendable {
 
 public struct UpdateChecker: Sendable {
     private static let lastCheckKey = "lastUpdateCheckAt"
+    private static let lastAutomaticAttemptKey = "lastAutomaticUpdateAttemptAt"
     private static let skippedVersionKey = "skippedUpdateVersion"
+    private static let cadenceKey = "updateCheckCadence"
 
     public let currentVersion: String
     public let policy: UpdatePolicy
@@ -45,6 +53,19 @@ public struct UpdateChecker: Sendable {
         return Date(timeIntervalSince1970: seconds)
     }
 
+    public var cadence: UpdateCadence {
+        resolvedDefaults?.string(forKey: Self.cadenceKey).flatMap(UpdateCadence.init(rawValue:)) ?? .weekly
+    }
+
+    public func setCadence(_ cadence: UpdateCadence) {
+        resolvedDefaults?.set(cadence.rawValue, forKey: Self.cadenceKey)
+    }
+
+    public func resetPreferences() {
+        resolvedDefaults?.removeObject(forKey: Self.cadenceKey)
+        resolvedDefaults?.removeObject(forKey: Self.skippedVersionKey)
+    }
+
     public var skippedVersion: String? {
         resolvedDefaults?.string(forKey: Self.skippedVersionKey)
     }
@@ -54,13 +75,22 @@ public struct UpdateChecker: Sendable {
         resolvedDefaults?.set(normalized, forKey: Self.skippedVersionKey)
     }
 
-    public func checkIfDue(now: Date = Date()) async -> UpdateCheckState? {
-        if let lastCheckedAt {
+    public func checkIfDue(now: Date = Date(), atLaunch: Bool = false) async -> UpdateCheckState? {
+        guard !Task.isCancelled else { return nil }
+        switch cadence {
+        case .never:
+            return nil
+        case .atLaunch:
+            guard atLaunch else { return nil }
+        case .weekly:
             let intervalSeconds = Double(policy.checkInterval.components.seconds)
                 + Double(policy.checkInterval.components.attoseconds) / 1e18
-            if now.timeIntervalSince(lastCheckedAt) < intervalSeconds {
+            let lastCheck = lastCheckedAt?.timeIntervalSince1970 ?? -.infinity
+            let lastAttempt = resolvedDefaults?.object(forKey: Self.lastAutomaticAttemptKey) as? Double ?? -.infinity
+            guard now.timeIntervalSince1970 - max(lastCheck, lastAttempt) >= intervalSeconds else {
                 return nil
             }
+            resolvedDefaults?.set(now.timeIntervalSince1970, forKey: Self.lastAutomaticAttemptKey)
         }
         let result = await runCheck(includeSkipped: false, now: now)
         switch result {
@@ -90,6 +120,7 @@ public struct UpdateChecker: Sendable {
         request.setValue("Unswap/\(currentVersion)", forHTTPHeaderField: "User-Agent")
 
         do {
+            try Task.checkCancellation()
             let (data, response) = try await fetch(request)
             try Task.checkCancellation()
             guard let http = response as? HTTPURLResponse else {

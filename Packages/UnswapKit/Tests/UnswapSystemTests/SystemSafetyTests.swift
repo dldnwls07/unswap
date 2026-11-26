@@ -126,6 +126,36 @@ private func makeStubUpdateChecker(suite: String, state: StubFetchState) -> Upda
     }
 }
 
+@Test func updateCadencePersistsAndNeverMakesAnAutomaticRequestWhenDisabled() async throws {
+    let suite = "unswap-update-tests.\(UUID())"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let fetchState = StubFetchState()
+    let checker = makeStubUpdateChecker(suite: suite, state: fetchState)
+
+    #expect(checker.cadence == .weekly)
+    checker.setCadence(.never)
+    let reopened = makeStubUpdateChecker(suite: suite, state: fetchState)
+    #expect(reopened.cadence == .never)
+    #expect(await reopened.checkIfDue(atLaunch: true) == nil)
+    #expect(await reopened.checkIfDue() == nil)
+    #expect(fetchState.requestCount.withLock { $0 } == 0)
+
+    _ = await reopened.checkNow()
+    checker.setCadence(.atLaunch)
+    #expect(await checker.checkIfDue() == nil)
+    #expect(await checker.checkIfDue(atLaunch: true) != nil)
+    #expect(await checker.checkIfDue() == nil)
+    #expect(fetchState.requestCount.withLock { $0 } == 2)
+
+    checker.setCadence(.weekly)
+    fetchState.statusCode.withLock { $0 = 429 }
+    let nextWeek = Date().addingTimeInterval(8 * 24 * 60 * 60)
+    #expect(await checker.checkIfDue(now: nextWeek) == nil)
+    #expect(await checker.checkIfDue(now: nextWeek) == nil)
+    #expect(fetchState.requestCount.withLock { $0 } == 3)
+}
+
 private func historyTestEntry(epoch: Int64, pid: PID, outcome: CleanupHistoryOutcome) -> CleanupHistoryEntry {
     CleanupHistoryEntry(
         recordedAtEpochSeconds: epoch,
@@ -186,4 +216,25 @@ private func historyTestEntry(epoch: Int64, pid: PID, outcome: CleanupHistoryOut
     #expect(!rawText.contains("not-valid-json"))
     #expect(!rawText.contains("executablePath") && !rawText.contains("workingDirectory"))
     #expect(!rawText.contains("arguments"))
+}
+
+@Test func historyClearWorksAcrossStoresAndRefusesDirectories() async throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("unswap-history-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let fileURL = dir.appendingPathComponent("history.jsonl")
+    let store = JSONLHistoryStore(fileURL: fileURL)
+    let appStore = JSONLHistoryStore(fileURL: fileURL)
+    let first = historyTestEntry(epoch: 100, pid: 101, outcome: .exited)
+    try await appStore.clear()
+    try await store.append(first)
+    try await appStore.clear()
+    try await appStore.clear()
+    #expect(try await store.recent().isEmpty)
+    #expect(!FileManager.default.fileExists(atPath: fileURL.path))
+    try await store.append(first)
+    #expect(try await appStore.recent() == [first])
+    try await appStore.clear()
+    try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: false)
+    await #expect(throws: POSIXError.self) { try await store.clear() }
+    #expect(FileManager.default.fileExists(atPath: fileURL.path))
 }

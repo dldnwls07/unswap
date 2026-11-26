@@ -1,18 +1,8 @@
 import Foundation
 import UnswapCore
+import UnswapSystem
 
 extension ProcessState {
-    var code: String {
-        switch self {
-        case .unknown: "unknown"
-        case .protected: "protected"
-        case .active: "active"
-        case .observing: "observing"
-        case .idle: "idle"
-        case .safeToClean: "safeToClean"
-        }
-    }
-
     var explanation: String {
         switch self {
         case .unknown: "Unknown. No rule matched this process."
