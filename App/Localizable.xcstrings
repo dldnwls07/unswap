@@ -221,6 +221,66 @@
         }
       }
     },
+    "A Model Context Protocol (MCP) tool server launched by an AI app to connect external tools.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude 등 AI 앱이 외부 도구를 연결하기 위해 실행한 MCP(Model Context Protocol) 서버입니다."
+          }
+        }
+      }
+    },
+    "A Node.js runtime running a local dev server, bundler, language server, or script.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로컬 개발 서버, 번들러, 언어 서버 또는 스크립트를 실행 중인 Node.js 프로세스입니다."
+          }
+        }
+      }
+    },
+    "A Python interpreter running a dev server, notebook kernel, language server, or script.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개발 서버, 노트북 커널, 언어 서버 또는 스크립트를 실행 중인 Python 프로세스입니다."
+          }
+        }
+      }
+    },
+    "A background JVM process that Gradle keeps running to make repeated builds faster.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "반복 빌드를 빠르게 처리하기 위해 Gradle이 백그라운드에 띄워 두는 JVM 프로세스입니다."
+          }
+        }
+      }
+    },
+    "A background Kotlin compiler daemon shared across builds to avoid warming up a fresh JVM.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "매 빌드마다 JVM을 새로 띄우지 않도록 여러 빌드에서 공유하는 Kotlin 컴파일 데몬입니다."
+          }
+        }
+      }
+    },
+    "A background developer tool process detected on this Mac.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 Mac에서 감지된 백그라운드 개발 도구 프로세스입니다."
+          }
+        }
+      }
+    },
     "A quiet supported process can meet cleanup criteria after this time.": {
       "localizations": {
         "ko": {
@@ -951,6 +1011,16 @@
         }
       }
     },
+    "Command summary": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행 명령 요약"
+          }
+        }
+      }
+    },
     "Compiled intermediate object files that speed up incremental Go builds.": {
       "localizations": {
         "ko": {
@@ -1011,12 +1081,32 @@
         }
       }
     },
+    "Consistent with idle": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유휴 상태를 뒷받침함"
+          }
+        }
+      }
+    },
     "Current version": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "현재 버전"
+          }
+        }
+      }
+    },
+    "Currently active and shown for memory visibility only. Stop it from the app that started it.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 사용 중이며 메모리 사용량을 확인하기 위해 표시됩니다. 필요하면 실행한 앱에서 직접 종료하세요."
           }
         }
       }
@@ -1087,6 +1177,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "다음 스크립트 실행 시 Deno가 원격 모듈을 자동으로 다시 내려받습니다."
+          }
+        }
+      }
+    },
+    "Detailed activity signals are unavailable for this assessment.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 판정의 세부 활동 신호를 확인할 수 없습니다."
           }
         }
       }
@@ -1621,12 +1721,62 @@
         }
       }
     },
+    "Idle time": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유휴 시간"
+          }
+        }
+      }
+    },
+    "Idle, below the cleanup threshold of %lld min.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유휴 상태지만 정리 기준(%lld분)에 아직 못 미쳤습니다."
+          }
+        }
+      }
+    },
+    "Idle. Cleanup is temporarily on hold.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유휴 상태입니다. 정리가 잠시 보류됐습니다."
+          }
+        }
+      }
+    },
     "In use": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "사용 중"
+          }
+        }
+      }
+    },
+    "In use right now": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 사용 중입니다"
+          }
+        }
+      }
+    },
+    "Indicates activity": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "활동 신호"
           }
         }
       }
@@ -1647,6 +1797,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "설치된 macOS 앱, 프로젝트 node_modules, 소스 코드는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Its launching app exited (working folder: %@).": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행한 앱은 이미 종료되었고 작업 폴더는 %@입니다."
+          }
+        }
+      }
+    },
+    "Its launching app has already exited, and no working folder was reported.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행한 앱이 이미 종료되었고 보고된 작업 폴더도 없습니다."
+          }
+        }
+      }
+    },
+    "Judgment evidence": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "판정 근거"
           }
         }
       }
@@ -1697,6 +1877,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "실행 앱"
+          }
+        }
+      }
+    },
+    "Launched by %@ in %@.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 앱이 %2$@ 폴더에서 실행했습니다."
+          }
+        }
+      }
+    },
+    "Launched by %@. Working folder is unavailable.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 앱이 실행했습니다. 작업 폴더 정보는 확인할 수 없습니다."
+          }
+        }
+      }
+    },
+    "Launching app is unknown (working folder: %@).": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실행 앱은 알 수 없으며 작업 폴더는 %@입니다."
           }
         }
       }
@@ -1877,6 +2087,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "복구 명령 필요"
+          }
+        }
+      }
+    },
+    "Neither the launching app nor a working folder was reported by macOS.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS에서 실행 앱과 작업 폴더 정보를 모두 보고하지 않았습니다."
           }
         }
       }
@@ -2207,6 +2427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "1GB 이상입니다 — 나중에 다시 받거나 빌드할 때 네트워크와 시간이 걸립니다."
+          }
+        }
+      }
+    },
+    "PID": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PID"
           }
         }
       }
@@ -2561,6 +2791,16 @@
         }
       }
     },
+    "Protection blocks cleanup for this process.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보호 설정으로 이 프로세스의 정리가 제한됩니다."
+          }
+        }
+      }
+    },
     "Puppeteer browser binaries": {
       "localizations": {
         "ko": {
@@ -2617,6 +2857,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "정리 가능"
+          }
+        }
+      }
+    },
+    "Ready to stop safely": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "안전하게 종료할 수 있습니다"
           }
         }
       }
@@ -2891,6 +3141,16 @@
         }
       }
     },
+    "Select a process to inspect what it is doing and whether it is safe to stop.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세스를 선택하면 무슨 일을 하는지, 정리해도 안전한지 확인할 수 있습니다."
+          }
+        }
+      }
+    },
     "Select a process to inspect what it is doing.": {
       "localizations": {
         "ko": {
@@ -2957,6 +3217,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Finder에서 보기"
+          }
+        }
+      }
+    },
+    "Shown for memory visibility only. Close it from the app or terminal that started it if needed.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리 사용량을 확인하기 위해 표시됩니다. 필요하면 실행한 앱이나 터미널에서 직접 닫으세요."
           }
         }
       }
@@ -3061,6 +3331,16 @@
         }
       }
     },
+    "Still observing activity": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "활동을 관찰 중입니다"
+          }
+        }
+      }
+    },
     "Stopped": {
       "localizations": {
         "ko": {
@@ -3111,6 +3391,56 @@
         }
       }
     },
+    "Stopping an unfamiliar process may interrupt the app that launched it.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잘 모르는 프로세스를 종료하면 이를 실행한 앱의 동작이 중단될 수 있습니다."
+          }
+        }
+      }
+    },
+    "Stopping it ends the running process and discards unsaved in-memory data.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "종료하면 프로세스가 멈추고 메모리에만 있는 데이터가 사라집니다."
+          }
+        }
+      }
+    },
+    "Stopping it ends the running server or script.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "종료하면 실행 중인 서버나 스크립트가 멈춥니다."
+          }
+        }
+      }
+    },
+    "Stopping it now could interrupt running work.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 종료하면 진행 중인 작업이 중단될 수 있습니다."
+          }
+        }
+      }
+    },
+    "Stopping the server can disconnect its tools in the AI app that launched it.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서버를 종료하면 이를 실행한 AI 앱에서 연결된 도구를 사용할 수 없게 될 수 있습니다."
+          }
+        }
+      }
+    },
     "Supported for cleanup": {
       "localizations": {
         "ko": {
@@ -3151,6 +3481,36 @@
         }
       }
     },
+    "The evidence below is from the last scan.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아래 근거는 마지막 스캔에서 수집했습니다."
+          }
+        }
+      }
+    },
+    "The next Gradle build can take longer while a new daemon starts.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 데몬이 시작되는 동안 다음 Gradle 빌드가 더 오래 걸릴 수 있습니다."
+          }
+        }
+      }
+    },
+    "The next Kotlin compile can take longer while a new daemon starts.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새 데몬이 시작되는 동안 다음 Kotlin 컴파일이 더 오래 걸릴 수 있습니다."
+          }
+        }
+      }
+    },
     "The tool recreates these files automatically when needed.": {
       "localizations": {
         "ko": {
@@ -3187,6 +3547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unswap 설정을 기본값으로 되돌립니다."
+          }
+        }
+      }
+    },
+    "This version is outside Unswap's verified cleanup range, so it is shown for visibility only.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 버전은 Unswap의 자동 정리 검증 범위 밖이므로 확인용으로만 표시합니다."
           }
         }
       }
@@ -3321,6 +3691,16 @@
         }
       }
     },
+    "Unswap checks for activity again before sending SIGTERM.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap이 SIGTERM을 보내기 전에 활동 여부를 다시 확인합니다."
+          }
+        }
+      }
+    },
     "Unswap couldn’t complete the action": {
       "localizations": {
         "ko": {
@@ -3341,12 +3721,32 @@
         }
       }
     },
+    "Unswap is collecting activity samples for this process.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap이 이 프로세스의 활동을 관찰하고 있습니다."
+          }
+        }
+      }
+    },
     "Unswap is up to date.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "Unswap이 최신 버전입니다."
+          }
+        }
+      }
+    },
+    "Unswap is waiting for another assessment before allowing cleanup.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap이 활동을 다시 확인한 뒤 정리 여부를 결정합니다."
           }
         }
       }
@@ -3451,12 +3851,42 @@
         }
       }
     },
+    "What happens if stopped": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "끄면 생기는 일"
+          }
+        }
+      }
+    },
     "What is inside": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "들어 있는 내용"
+          }
+        }
+      }
+    },
+    "What is this": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이건 무엇인가요"
+          }
+        }
+      }
+    },
+    "Who launched it": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "누가 띄웠나요"
           }
         }
       }
@@ -3507,6 +3937,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "네 — 지금 삭제해도 안전합니다."
+          }
+        }
+      }
+    },
+    "You can stop it manually from this panel.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 패널에서 수동으로 종료할 수 있습니다."
           }
         }
       }

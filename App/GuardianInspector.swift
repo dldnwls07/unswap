@@ -11,10 +11,9 @@ struct GuardianInspectorPane: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     header(for: process)
+                    ProcessGuideView(monitor: monitor, process: process)
                     Divider()
                     metadataSection(for: process)
-                    Divider()
-                    evidenceSection(for: process)
                     if process.cleanupTool {
                         Divider()
                         actionSection(for: process)
@@ -26,59 +25,50 @@ struct GuardianInspectorPane: View {
             ContentUnavailableView(
                 "No Process Selected",
                 systemImage: "list.bullet.rectangle",
-                description: Text("Select a process to inspect what it is doing.")
+                description: Text("Select a process to inspect what it is doing and whether it is safe to stop.")
             )
         }
     }
 
     private func header(for process: GuardianProcess) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Image(systemName: process.toolSystemImage)
-                    .foregroundStyle(.secondary)
-                Text(verbatim: process.primaryTitle)
-                    .font(.headline)
-                    .lineLimit(2)
-            }
-            HStack(spacing: 6) {
-                Text(process.status)
-                Text("·")
-                Text("PID \(Int(process.id.pid))")
-                Text("·")
-                Text(guardianBytes(process.memoryBytes)).monospacedDigit()
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+        Label {
+            Text(process.match.tool.displayName).font(.headline).lineLimit(2)
+        } icon: {
+            Image(systemName: process.toolSystemImage)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
         }
     }
 
     private func metadataSection(for process: GuardianProcess) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            LabeledContent("Tool") {
+            LabeledContent("Category") {
                 HStack(spacing: 4) {
                     Text(process.match.tool.displayName)
-                    if let version = process.match.version {
-                        Text(verbatim: version).foregroundStyle(.secondary)
+                    if let rawVersion = process.match.version, let version = SemanticVersion(rawVersion),
+                       version.prerelease == nil {
+                        Text(verbatim: version.normalized).foregroundStyle(.secondary)
                     }
                 }
             }
-            if let parent = process.descriptor.parentName {
-                LabeledContent("Launched by", value: parent)
-            }
-            if let cwd = process.redactedWorkingDirectory {
-                LabeledContent("Working folder") {
-                    Text(verbatim: cwd)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.trailing)
-                }
+            LabeledContent("PID") { Text(verbatim: "\(Int(process.id.pid))").monospacedDigit() }
+            LabeledContent("Memory") { Text(verbatim: guardianBytes(process.memoryBytes)).monospacedDigit() }
+            if let idle = process.idleDuration {
+                let minutes = max(0, Int(idle / .seconds(60)))
+                LabeledContent("Idle time") { Text("\(minutes) min").monospacedDigit() }
             }
             if !process.listeningPorts.isEmpty {
                 let portText = process.listeningPorts.map { ":\($0)" }.joined(separator: ", ")
                 LabeledContent("Ports", value: portText)
             }
+            if let cwd = process.redactedWorkingDirectory {
+                LabeledContent("Working folder") {
+                    Text(verbatim: cwd).lineLimit(2).multilineTextAlignment(.trailing)
+                }
+            }
             if let command = process.descriptor.commandSummary {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Command").font(.caption).foregroundStyle(.secondary)
+                    Text("Command summary").font(.caption).foregroundStyle(.secondary)
                     Text(verbatim: command)
                         .font(.caption.monospaced())
                         .textSelection(.enabled)
@@ -87,23 +77,6 @@ struct GuardianInspectorPane: View {
             }
         }
         .font(.subheadline)
-    }
-
-    private func evidenceSection(for process: GuardianProcess) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(process.canCleanVersion ? "Supported for cleanup" : "Detection only")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            if let idle = process.idleDuration {
-                let minutes = max(0, Int(idle / .seconds(60)))
-                Text("Idle for \(minutes) min")
-                    .font(.caption)
-            }
-            ForEach(process.evidence, id: \.code) { evidence in
-                Label(evidence.displayName, systemImage: evidence.pointsToIdle ? "checkmark" : "waveform.path")
-                    .font(.caption)
-            }
-        }
     }
 
     private func actionSection(for process: GuardianProcess) -> some View {
@@ -125,10 +98,8 @@ struct GuardianInspectorPane: View {
                         Button("Cancel") { armedIdentity = nil }
                     }
                 } else {
-                    Button("Clean process") {
-                        armedIdentity = process.id
-                    }
-                    .disabled(!monitor.canClean)
+                    Button("Clean process") { armedIdentity = process.id }
+                        .disabled(!monitor.canClean)
                 }
             }
         }
@@ -293,20 +264,6 @@ private extension SkipReason {
             return "Skipped PID \(numericPID): tool or process is protected."
         case .becameActive:
             return "Skipped PID \(numericPID): activity resumed before stopping."
-        }
-    }
-}
-
-private extension Evidence {
-    var displayName: LocalizedStringKey {
-        switch code {
-        case .clientConnections: pointsToIdle ? "No connected clients" : "Client connections"
-        case .workerChildren: pointsToIdle ? "No active build workers" : "Build workers"
-        case .cpuRate: pointsToIdle ? "CPU activity below threshold" : "CPU activity"
-        case .diskIORate: pointsToIdle ? "Disk activity below threshold" : "Disk activity"
-        case .listeningServer: value == 0 ? "No listening ports" : "Listening on a port"
-        case .orphaned: "Parent process exited"
-        case .relatedToolActive: pointsToIdle ? "No related build tool activity" : "Related build tool is active"
         }
     }
 }

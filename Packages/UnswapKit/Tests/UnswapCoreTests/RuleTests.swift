@@ -137,8 +137,18 @@ private func match(_ process: ProcessSnapshot) -> ToolMatch? {
 
     let playwrightDesc = ProcessDescriptor.describe(playwright, in: tree, match: match(playwright)!)
     #expect(playwrightDesc.parentName == "claude")
-    #expect(playwrightDesc.commandSummary == "node [npx]/playwright-mcp")
+    #expect(playwrightDesc.commandSummary == "node …")
 
     let flowDesc = ProcessDescriptor.describe(flowCLI, in: tree, match: flowMatch!)
     #expect(flowDesc.parentName == "claude")
+    #expect(flowDesc.commandSummary == "node …")
+}
+
+@Test func processCommandSummariesHideCommandTitlesAndArguments() throws {
+    let process = snap("/opt/homebrew/bin/node", [
+        "TOKEN=synthetic-title-secret", "/Users/sample/private.js", "--token=synthetic-argument-secret"
+    ])
+    let tool = try #require(match(process))
+    let descriptor = ProcessDescriptor.describe(process, in: ProcessTree([process]), match: tool)
+    #expect(descriptor.commandSummary == "node …")
 }

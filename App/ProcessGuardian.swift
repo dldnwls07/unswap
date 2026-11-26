@@ -9,6 +9,7 @@ struct GuardianProcess: Identifiable, Sendable {
     let match: ToolMatch
     let descriptor: ProcessDescriptor
     let state: ProcessState
+    let evidence: [Evidence]
     let canCleanVersion: Bool
     let canCleanManually: Bool
     let memoryBytes: UInt64
@@ -78,14 +79,6 @@ struct GuardianProcess: Identifiable, Sendable {
         }
     }
 
-    var evidence: [Evidence] {
-        switch state {
-        case .active(let evidence): evidence
-        case .safeToClean(let candidate): candidate.evidence
-        default: []
-        }
-    }
-
     var idleDuration: Duration? {
         switch state {
         case .idle(let duration, _): duration
@@ -152,6 +145,7 @@ actor GuardianScanner {
                 match: match,
                 descriptor: descriptor,
                 state: state,
+                evidence: engine.latestEvidence[process.id] ?? [],
                 canCleanVersion: rule.support.allowsCleanup(version: match.version),
                 canCleanManually: latestManualCandidates[process.id] != nil,
                 memoryBytes: process.physFootprint,
