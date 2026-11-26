@@ -63,27 +63,31 @@ struct UnswapApp: App {
             HStack {
                 Text("Unswap").font(.headline)
                 Spacer()
-                BackgroundModePopoverButton(selection: backgroundModeBinding, arrowEdge: .bottom)
-                Button {
-                    show(.settings)
-                } label: {
-                    Label("Settings", systemImage: "gearshape")
-                        .labelStyle(.iconOnly)
+                HStack(spacing: 12) {
+                    BackgroundModePopoverButton(selection: backgroundModeBinding, arrowEdge: .bottom)
+                    Button {
+                        show(.settings)
+                    } label: {
+                        Label("Settings", systemImage: "gearshape")
+                            .labelStyle(.iconOnly)
+                    }
+                    .help("Settings")
+                    .keyboardShortcut(",", modifiers: .command)
+
+                    Button {
+                        appDelegate.quitExplicitly()
+                    } label: {
+                        Label("Quit Unswap", systemImage: "power")
+                            .labelStyle(.iconOnly)
+                    }
+                    .help("Quit Unswap")
                 }
                 .buttonStyle(.borderless)
-                .help("Settings")
-                .keyboardShortcut(",", modifiers: .command)
+                .foregroundStyle(.secondary)
             }
             MemoryStatusView(monitor: monitor)
             Divider()
             guardianSummary
-            Divider()
-            HStack {
-                Button("Open Unswap") { show(.dashboard) }
-                    .keyboardShortcut("o", modifiers: .command)
-                Spacer()
-                Button("Quit Unswap") { appDelegate.quitExplicitly() }
-            }
         }
         .padding(14)
         .frame(width: 340)
