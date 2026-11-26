@@ -2,7 +2,7 @@
 
 **Unswap** is a lightweight Apple Silicon macOS menu bar app (macOS 15+, `arm64` only) that detects forgotten development processes (Gradle/Kotlin daemons; Node/Python/MCP detect-only) and runaway caches/temp files, and helps clean them safely.
 
-- **v0.1 scope**: Process Guardian, manual cleanup only, unsigned (ad-hoc) builds.
+- **v0.1 scope**: Process Guardian plus developer cache scan and approved cleanup (pulled in from v0.2 on 2026-11-26), manual cleanup only, unsigned (ad-hoc) builds.
 - **Zero telemetry**: no analytics or tracking; the only external network request is a weekly GitHub Releases update check.
 - **License / contribution model**: MIT License (`LICENSE`). Open source, not open contribution (external PRs are closed automatically).
 
