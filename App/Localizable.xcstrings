@@ -3601,6 +3601,16 @@
         }
       }
     },
+    "min": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "분"
+          }
+        }
+      }
+    },
     "node-gyp header cache (Library)": {
       "localizations": {
         "ko": {
