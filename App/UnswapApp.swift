@@ -139,14 +139,12 @@ struct UnswapApp: App {
                 .help("Settings")
 
                 Button {
-                    monitor.refreshNow()
+                    NSWorkspace.shared.open(bugReportURL)
                 } label: {
-                    Label("Refresh", systemImage: "arrow.clockwise")
+                    Label("Report a Bug", systemImage: "ladybug")
                         .labelStyle(.iconOnly)
                 }
-                .help("Refresh")
-
-                BackgroundModePopoverButton(selection: backgroundModeBinding, arrowEdge: .top)
+                .help("Report a Bug")
 
                 Spacer()
 
@@ -262,6 +260,25 @@ struct UnswapApp: App {
         }
         openWindow(id: "main")
         NSApp.activate(ignoringOtherApps: true)
+    }
+}
+
+extension UnswapApp {
+    /// Opens the bug template prefilled with version info only; never process, path, or serial data.
+    private var bugReportURL: URL {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "unknown"
+        let build = info?["CFBundleVersion"] as? String ?? "unknown"
+        var components = URLComponents(string: "https://github.com/\(UpdatePolicy.defaultRepository)/issues/new")!
+        components.queryItems = [
+            URLQueryItem(name: "template", value: "bug.yml"),
+            URLQueryItem(name: "version", value: "\(version) (\(build))"),
+            URLQueryItem(
+                name: "environment",
+                value: "macOS \(monitor.hardware.osVersion) · \(monitor.hardware.chipName)"
+            )
+        ]
+        return components.url!
     }
 }
 
