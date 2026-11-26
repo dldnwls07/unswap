@@ -33,9 +33,17 @@ enum BackgroundMode: String, CaseIterable, Identifiable, Sendable {
 
     var statusSymbol: String {
         switch self {
-        case .alwaysKeepRunning: "shield.fill"
-        case .closeWindowOnly: "macwindow"
-        case .allowSystemQuit: "power.circle"
+        case .alwaysKeepRunning: "pin.fill"
+        case .closeWindowOnly: "pin"
+        case .allowSystemQuit: "pin.slash"
+        }
+    }
+
+    var helpLabel: LocalizedStringKey {
+        switch self {
+        case .alwaysKeepRunning: "Background mode: On"
+        case .closeWindowOnly: "Background mode: Window close only"
+        case .allowSystemQuit: "Background mode: Off"
         }
     }
 
@@ -51,9 +59,18 @@ enum BackgroundMode: String, CaseIterable, Identifiable, Sendable {
 /// Three-option selector matching the menu-bar utility card layout (active indicator dot + title + description).
 struct BackgroundModePicker: View {
     @Binding var selection: BackgroundMode
+    var showsHeader = false
 
     var body: some View {
-        VStack(spacing: 2) {
+        VStack(alignment: .leading, spacing: 2) {
+            if showsHeader {
+                Text("Background mode")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 4)
+                    .accessibilityAddTraits(.isHeader)
+            }
             ForEach(BackgroundMode.allCases) { mode in
                 modeRow(for: mode)
             }
@@ -70,10 +87,17 @@ struct BackgroundModePicker: View {
                     .fill(isSelected ? Color.primary : Color.clear)
                     .frame(width: 6, height: 6)
                     .padding(.top, 6)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(mode.title)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.primary)
+                    HStack(spacing: 6) {
+                        Text(mode.title)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        Image(systemName: mode.statusSymbol)
+                            .font(.caption)
+                            .foregroundStyle(isSelected ? Color.primary : Color.secondary)
+                            .accessibilityHidden(true)
+                    }
                     Text(mode.summary)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -106,11 +130,14 @@ struct BackgroundModePopoverButton: View {
         } label: {
             Label("Background mode", systemImage: selection.statusSymbol)
                 .labelStyle(.iconOnly)
+                .frame(width: 18, height: 18)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .help("Background mode")
+        .help(selection.helpLabel)
+        .accessibilityValue(Text(selection.title))
         .popover(isPresented: $isPresented, arrowEdge: arrowEdge) {
-            BackgroundModePicker(selection: $selection)
+            BackgroundModePicker(selection: $selection, showsHeader: true)
                 .frame(width: 290)
                 .padding(8)
         }
