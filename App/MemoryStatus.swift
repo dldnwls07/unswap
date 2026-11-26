@@ -31,6 +31,7 @@ final class UnswapMonitor {
     private(set) var cleaningCacheID: String?
     private(set) var lastCacheOutcome: CacheCleanupOutcome?
     let updates = AppUpdateMonitor()
+    private(set) var isPaused = false
     private let guardian = GuardianScanner()
     private let cacheScanner = CacheScanner()
     private let memoryReader = MemoryReader()
@@ -43,16 +44,10 @@ final class UnswapMonitor {
 
     var isCleaning: Bool { cleaningIdentity != nil || cleaningBatch }
     var canClearHistory: Bool { !isCleaning && historyWrites == 0 && !clearingHistory }
+    /// Paused rows are stale judgments, so cleanup waits until scanning resumes.
+    var canClean: Bool { !isCleaning && !isPaused }
 
     init() {
-        startPolling()
-        reloadHistory()
-        refreshCaches()
-    }
-
-    /// Re-reads hardware summary and triggers an immediate memory and process refresh.
-    func refreshNow() {
-        hardware = HardwareInfoReader.read()
         startPolling()
         reloadHistory()
         refreshCaches()
@@ -62,6 +57,23 @@ final class UnswapMonitor {
         guard visible != panelVisible else { return }
         panelVisible = visible
         startPolling()
+    }
+
+    /// Stops all polling. Resuming forgets activity history so the paused gap never counts as idle.
+    func setPaused(_ paused: Bool) {
+        guard paused != isPaused else { return }
+        isPaused = paused
+        guard !paused else {
+            polling?.cancel()
+            updates.cancelAutomaticCheck()
+            return
+        }
+        processes = nil
+        let guardian = guardian
+        Task { [weak self] in
+            await guardian.resetActivity()
+            self?.startPolling()
+        }
     }
 
     var idleMinutes: Int { Int(settings.idleThreshold / .seconds(60)) }
@@ -90,7 +102,7 @@ final class UnswapMonitor {
     }
 
     func clean(identity: ProcessIdentity) async {
-        guard !isCleaning else { return }
+        guard canClean else { return }
         cleaningIdentity = identity
         polling?.cancel()
         let cleanSettings = settings
@@ -103,7 +115,7 @@ final class UnswapMonitor {
     }
 
     func cleanAllReady() async {
-        guard !isCleaning else { return }
+        guard canClean else { return }
         cleaningBatch = true
         polling?.cancel()
         let cleanSettings = settings
@@ -190,6 +202,7 @@ final class UnswapMonitor {
 
     private func startPolling() {
         polling?.cancel()
+        guard !isPaused else { return }
         let interval: Duration = .seconds(panelVisible ? 3 : 30)
         let guardian = guardian
         let reader = memoryReader
@@ -323,71 +336,5 @@ struct MemoryStatusView: View {
 
     private func bytes(_ value: UInt64) -> String {
         ByteCountFormatter.string(fromByteCount: Int64(clamping: value), countStyle: .memory)
-    }
-}
-
-struct MemoryMenuLabel: View {
-    let pressure: MemoryStats.Pressure?
-    let pressurePercent: Int?
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        if let pressure, let image = statusDotImage(for: pressure) {
-            Label {
-                if let pressurePercent {
-                    Text(verbatim: "\(pressurePercent)%").monospacedDigit()
-                } else {
-                    Text("Unswap")
-                }
-            } icon: {
-                Image(nsImage: image).renderingMode(.original)
-            }
-            .accessibilityLabel(menuAccessibilityLabel(for: pressure))
-        } else {
-            Label("Unswap", systemImage: "memorychip")
-        }
-    }
-
-    private func statusDotImage(for pressure: MemoryStats.Pressure) -> NSImage? {
-        let config = NSImage.SymbolConfiguration(pointSize: 9, weight: .regular)
-            .applying(.init(paletteColors: [pressure.color(forDark: colorScheme == .dark)]))
-        return NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)?
-            .withSymbolConfiguration(config)
-    }
-
-    private func menuAccessibilityLabel(for pressure: MemoryStats.Pressure) -> Text {
-        if let pressurePercent {
-            Text("Unswap") + Text(verbatim: ", ") + Text("Memory pressure") + Text(" ") + Text(pressure.title)
-                + Text(verbatim: ", \(pressurePercent)%")
-        } else {
-            Text("Unswap") + Text(" ") + Text(pressure.title)
-        }
-    }
-}
-
-private extension MemoryStats.Pressure {
-    var title: LocalizedStringKey {
-        switch self {
-        case .normal: "Room available"
-        case .warning: "Under some pressure"
-        case .critical: "Under heavy pressure"
-        }
-    }
-
-    var color: NSColor {
-        NSColor(name: nil) { appearance in
-            self.color(forDark: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
-        }
-    }
-
-    func color(forDark dark: Bool) -> NSColor {
-        switch (self, dark) {
-        case (.normal, true): NSColor(srgbRed: 0.47, green: 0.89, blue: 0.65, alpha: 1)
-        case (.warning, true): NSColor(srgbRed: 0.96, green: 0.84, blue: 0.42, alpha: 1)
-        case (.critical, true): NSColor(srgbRed: 1, green: 0.59, blue: 0.58, alpha: 1)
-        case (.normal, false): NSColor(srgbRed: 0.09, green: 0.40, blue: 0.24, alpha: 1)
-        case (.warning, false): NSColor(srgbRed: 0.47, green: 0.33, blue: 0, alpha: 1)
-        case (.critical, false): NSColor(srgbRed: 0.62, green: 0.17, blue: 0.20, alpha: 1)
-        }
     }
 }

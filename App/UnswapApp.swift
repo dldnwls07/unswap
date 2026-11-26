@@ -36,6 +36,7 @@ struct UnswapApp: App {
                 pressure: monitor.current?.pressure,
                 pressurePercent: monitor.current?.pressurePercent
             )
+            .opacity(monitor.isPaused ? 0.4 : 1)
         }
         .menuBarExtraStyle(.window)
 
@@ -93,6 +94,7 @@ struct UnswapApp: App {
                 .buttonStyle(.borderless)
                 .foregroundStyle(.secondary)
             }
+            if monitor.isPaused { pausedBanner }
             MemoryStatusView(monitor: monitor)
             Divider()
             guardianSummary
@@ -145,6 +147,8 @@ struct UnswapApp: App {
                         .labelStyle(.iconOnly)
                 }
                 .help("Report a Bug")
+
+                pauseButton
 
                 Spacer()
 
@@ -231,7 +235,7 @@ struct UnswapApp: App {
                         }
                         .buttonStyle(.link)
                         .font(.caption)
-                        .disabled(monitor.isCleaning)
+                        .disabled(!monitor.canClean)
                     }
                 }
                 ForEach(rows.prefix(4)) { row in
@@ -264,6 +268,33 @@ struct UnswapApp: App {
 }
 
 extension UnswapApp {
+    private var pauseButton: some View {
+        Button {
+            monitor.setPaused(!monitor.isPaused)
+        } label: {
+            if monitor.isPaused {
+                Label("Resume Scanning", systemImage: "play.fill")
+                    .labelStyle(.iconOnly)
+            } else {
+                Label("Pause Scanning", systemImage: "pause.fill")
+                    .labelStyle(.iconOnly)
+            }
+        }
+        .help(monitor.isPaused ? "Resume Scanning" : "Pause Scanning")
+    }
+
+    private var pausedBanner: some View {
+        HStack {
+            Label("Scanning paused", systemImage: "pause.circle")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Spacer()
+            Button("Resume") { monitor.setPaused(false) }
+                .buttonStyle(.link)
+                .font(.caption)
+        }
+    }
+
     /// Opens the bug template prefilled with version info only; never process, path, or serial data.
     private var bugReportURL: URL {
         let info = Bundle.main.infoDictionary

@@ -120,7 +120,7 @@ struct GuardianInspectorPane: View {
                             Task { await monitor.clean(identity: process.id) }
                         }
                         .buttonStyle(.borderedProminent)
-                        .disabled(monitor.isCleaning)
+                        .disabled(!monitor.canClean)
 
                         Button("Cancel") { armedIdentity = nil }
                     }
@@ -128,7 +128,7 @@ struct GuardianInspectorPane: View {
                     Button("Clean process") {
                         armedIdentity = process.id
                     }
-                    .disabled(monitor.isCleaning)
+                    .disabled(!monitor.canClean)
                 }
             }
         }

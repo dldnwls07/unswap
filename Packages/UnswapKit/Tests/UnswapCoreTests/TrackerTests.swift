@@ -94,3 +94,16 @@ private struct ConstantSource: ProcessSource {
         #expect(run(&engine, daemon, at: reading(sec), settings: settings) == .protected)
     }
 }
+
+@Test func resetActivityRestartsObservationAfterPause() {
+    var engine = Engine()
+    let daemon = gradleDaemon()
+    for sec in stride(from: 0.0, through: 3600, by: 30) { _ = run(&engine, daemon, at: reading(sec)) }
+    #expect(run(&engine, daemon, at: reading(3630)).isSafe)
+    #expect(!engine.manualCandidates.isEmpty)
+    // Paused for 30 minutes, then resumed: the unobserved gap must not keep the daemon safe.
+    engine.resetActivity()
+    #expect(engine.manualCandidates.isEmpty)
+    #expect(run(&engine, daemon, at: reading(5430)) == .observing)
+    #expect(run(&engine, daemon, at: reading(5460)) == .observing)
+}
