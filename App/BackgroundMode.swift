@@ -33,9 +33,9 @@ enum BackgroundMode: String, CaseIterable, Identifiable, Sendable {
 
     var statusSymbol: String {
         switch self {
-        case .alwaysKeepRunning: "shield.fill"
-        case .closeWindowOnly: "macwindow"
-        case .allowSystemQuit: "power.circle"
+        case .alwaysKeepRunning: "pin.fill"
+        case .closeWindowOnly: "pin"
+        case .allowSystemQuit: "pin.slash"
         }
     }
 
