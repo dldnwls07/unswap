@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import SwiftUI
 import UnswapCore
@@ -33,19 +34,22 @@ enum CacheVerdict: Hashable {
     }
 
     var tint: Color {
-        switch self {
-        case .safe: .green
-        case .caution: .orange
-        case .blocked: .red
-        }
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            switch (self, dark) {
+            case (.safe, true): return NSColor(srgbRed: 0.40, green: 0.85, blue: 0.56, alpha: 1)
+            case (.caution, true): return NSColor(srgbRed: 0.98, green: 0.72, blue: 0.32, alpha: 1)
+            case (.blocked, true): return NSColor(srgbRed: 1.00, green: 0.50, blue: 0.48, alpha: 1)
+            case (.safe, false): return NSColor(srgbRed: 0.08, green: 0.45, blue: 0.24, alpha: 1)
+            case (.caution, false): return NSColor(srgbRed: 0.60, green: 0.34, blue: 0.00, alpha: 1)
+            case (.blocked, false): return NSColor(srgbRed: 0.68, green: 0.14, blue: 0.16, alpha: 1)
+            }
+        })
     }
 }
 
 enum CacheFilter: String, CaseIterable, Identifiable {
-    case all
-    case safe
-    case caution
-    case blocked
+    case all, safe, caution, blocked
 
     var id: Self { self }
 
@@ -69,9 +73,7 @@ enum CacheFilter: String, CaseIterable, Identifiable {
 }
 
 enum CacheUsageRecency: Equatable {
-    case recent
-    case stale
-    case normal
+    case recent, stale, normal
 }
 
 struct CacheGuide: Sendable {
@@ -80,6 +82,13 @@ struct CacheGuide: Sendable {
     let whatStaysSafe: LocalizedStringResource
     let afterDeleting: LocalizedStringResource
     let symbolName: String
+
+    func withTitle(_ newTitle: LocalizedStringResource) -> CacheGuide {
+        CacheGuide(
+            title: newTitle, summary: summary, whatStaysSafe: whatStaysSafe,
+            afterDeleting: afterDeleting, symbolName: symbolName
+        )
+    }
 }
 
 enum CacheGuideCatalog {
@@ -96,6 +105,7 @@ enum CacheGuideCatalog {
     private static let guidesByID: [String: CacheGuide] = {
         var entries: [String: CacheGuide] = [:]
         registerPackageManagers(into: &entries)
+        registerPythonCaches(into: &entries)
         registerBuildAndMobileTools(into: &entries)
         registerNodeAndElectron(into: &entries)
         registerCargo(into: &entries)
@@ -111,45 +121,15 @@ enum CacheGuideCatalog {
             afterDeleting: "Only packages missing from node_modules are re-downloaded on the next bun install.",
             symbolName: "shippingbox"
         )
-        let uvGuide = CacheGuide(
-            title: "uv package cache",
-            summary: "Downloaded Python wheels, source archives, and built package cache.",
-            whatStaysSafe: "Existing .venv environments, uv.lock files, Python installs, and code stay untouched.",
-            afterDeleting: "Running environments keep working; future uv installs re-download needed packages.",
-            symbolName: "shippingbox"
-        )
-        map["uv-xdg"] = uvGuide
-        map["uv-library"] = uvGuide
-
-        let pipGuide = CacheGuide(
-            title: "pip package cache",
-            summary: "Previously downloaded Python wheels and HTTP response cache.",
-            whatStaysSafe: "Existing virtualenvs, site-packages, and Python projects stay untouched.",
-            afterDeleting: "Already installed packages keep working; future pip installs re-fetch packages.",
-            symbolName: "shippingbox"
-        )
-        map["pip-library"] = pipGuide
-        map["pip-xdg"] = pipGuide
-
-        let poetryGuide = CacheGuide(
-            title: "Poetry package cache",
-            summary: "Downloaded Python package archives and Poetry dependency metadata.",
-            whatStaysSafe: "Existing Poetry virtualenvs, poetry.lock files, and project code stay untouched.",
-            afterDeleting: "Poetry automatically re-downloads packages during future installs.",
-            symbolName: "shippingbox"
-        )
-        map["poetry-library"] = poetryGuide
-        map["poetry-xdg"] = poetryGuide
-
-        let denoGuide = CacheGuide(
-            title: "Deno cache",
+        let denoBase = CacheGuide(
+            title: "Deno cache (Library)",
             summary: "Cached remote TypeScript/JavaScript modules and compiled V8 bytecode.",
             whatStaysSafe: "Project source code, deno.json, lockfiles, and the Deno binary stay untouched.",
             afterDeleting: "Deno re-fetches remote modules automatically the next time a script runs.",
             symbolName: "shippingbox"
         )
-        map["deno-library"] = denoGuide
-        map["deno-xdg"] = denoGuide
+        map["deno-library"] = denoBase
+        map["deno-xdg"] = denoBase.withTitle("Deno cache (~/.cache)")
 
         map["nuget-http"] = CacheGuide(
             title: "NuGet HTTP cache",
@@ -158,6 +138,48 @@ enum CacheGuideCatalog {
             afterDeleting: "dotnet restore automatically fetches fresh package metadata when online.",
             symbolName: "network"
         )
+    }
+
+    private static func registerPythonCaches(into map: inout [String: CacheGuide]) {
+        let uvBase = CacheGuide(
+            title: "uv package cache (~/.cache)",
+            summary: "Downloaded Python wheels, source archives, and built package cache.",
+            whatStaysSafe: "Existing .venv environments, uv.lock files, Python installs, and code stay untouched.",
+            afterDeleting: "Running environments keep working; future uv installs re-download needed packages.",
+            symbolName: "shippingbox"
+        )
+        map["uv-xdg"] = uvBase
+        map["uv-library"] = uvBase.withTitle("uv package cache (Library)")
+
+        let pipBase = CacheGuide(
+            title: "pip package cache (Library)",
+            summary: "Previously downloaded Python wheels and HTTP response cache.",
+            whatStaysSafe: "Existing virtualenvs, site-packages, and Python projects stay untouched.",
+            afterDeleting: "Already installed packages keep working; future pip installs re-fetch packages.",
+            symbolName: "shippingbox"
+        )
+        map["pip-library"] = pipBase
+        map["pip-xdg"] = pipBase.withTitle("pip package cache (~/.cache)")
+
+        let poetryBase = CacheGuide(
+            title: "Poetry package cache (Library)",
+            summary: "Downloaded Python package archives and Poetry dependency metadata.",
+            whatStaysSafe: "Existing Poetry virtualenvs, poetry.lock files, and project code stay untouched.",
+            afterDeleting: "Poetry automatically re-downloads packages during future installs.",
+            symbolName: "shippingbox"
+        )
+        map["poetry-library"] = poetryBase
+        map["poetry-xdg"] = poetryBase.withTitle("Poetry package cache (~/.cache)")
+
+        let poetryArtifactsBase = CacheGuide(
+            title: "Poetry artifact cache (Library)",
+            summary: "Downloaded Python package artifacts cached locally by Poetry.",
+            whatStaysSafe: "Existing Poetry virtualenvs, poetry.lock files, and project code stay untouched.",
+            afterDeleting: "Poetry automatically re-downloads packages during future installs.",
+            symbolName: "shippingbox"
+        )
+        map["poetry-library-artifacts"] = poetryArtifactsBase
+        map["poetry-xdg-artifacts"] = poetryArtifactsBase.withTitle("Poetry artifact cache (~/.cache)")
     }
 
     private static func registerBuildAndMobileTools(into map: inout [String: CacheGuide]) {
@@ -199,15 +221,15 @@ enum CacheGuideCatalog {
     }
 
     private static func registerNodeAndElectron(into map: inout [String: CacheGuide]) {
-        let nodeGypGuide = CacheGuide(
-            title: "node-gyp header cache",
+        let nodeGypBase = CacheGuide(
+            title: "node-gyp header cache (Library)",
             summary: "Downloaded Node.js C/C++ header tarballs for compiling native npm addons.",
             whatStaysSafe: "Already built native modules in node_modules, Node.js, and code stay untouched.",
             afterDeleting: "Re-downloads headers only if you compile a native npm addon later.",
             symbolName: "wrench.and.screwdriver"
         )
-        map["node-gyp-library"] = nodeGypGuide
-        map["node-gyp-xdg"] = nodeGypGuide
+        map["node-gyp-library"] = nodeGypBase
+        map["node-gyp-xdg"] = nodeGypBase.withTitle("node-gyp header cache (~/.cache)")
 
         map["electron"] = CacheGuide(
             title: "Electron binary cache",
@@ -257,25 +279,25 @@ enum CacheGuideCatalog {
     }
 
     private static func registerCautionCaches(into map: inout [String: CacheGuide]) {
-        let pubGuide = CacheGuide(
-            title: "Dart & Flutter Pub cache",
+        let pubBase = CacheGuide(
+            title: "Dart & Flutter Pub cache (hosted)",
             summary: "Shared Dart/Flutter packages referenced directly by project package_config files.",
             whatStaysSafe: "Flutter SDK, pubspec.lock, and your Dart/Flutter source code stay untouched.",
             afterDeleting: "You must run dart pub get or flutter pub get before existing projects build again.",
             symbolName: "shippingbox"
         )
-        map["pub-hosted"] = pubGuide
-        map["pub-git"] = pubGuide
+        map["pub-hosted"] = pubBase
+        map["pub-git"] = pubBase.withTitle("Dart & Flutter Pub cache (git)")
 
-        let playwrightGuide = CacheGuide(
-            title: "Playwright browser binaries",
+        let playwrightBase = CacheGuide(
+            title: "Playwright browsers (Library)",
             summary: "Large Chromium, Firefox, and WebKit test browsers managed by Playwright.",
             whatStaysSafe: "Your normal Safari/Chrome browsers, bookmarks, profiles, and test code stay untouched.",
             afterDeleting: "Browser tests will fail until you manually run npx playwright install.",
             symbolName: "globe"
         )
-        map["playwright-library"] = playwrightGuide
-        map["playwright-xdg"] = playwrightGuide
+        map["playwright-library"] = playwrightBase
+        map["playwright-xdg"] = playwrightBase.withTitle("Playwright browsers (~/.cache)")
 
         map["puppeteer"] = CacheGuide(
             title: "Puppeteer browser binaries",
@@ -295,15 +317,14 @@ enum CacheGuideCatalog {
             title: "NuGet local packages",
             summary: "Extracted .NET NuGet package folders shared by local builds.",
             whatStaysSafe: "Project .csproj files, NuGet.Config, .NET SDKs, and source code stay untouched.",
-            afterDeleting: "Run dotnet restore to recover remote packages; custom local packages must exist cleanly.",
+            afterDeleting:
+                "Run dotnet restore for remote packages; local-only package feeds must be restored manually.",
             symbolName: "archivebox"
         )
     }
 }
 
-extension DevToolCacheRoot {
-    var guide: CacheGuide { CacheGuideCatalog.guide(for: self) }
-}
+extension DevToolCacheRoot { var guide: CacheGuide { CacheGuideCatalog.guide(for: self) } }
 
 extension CacheEntryStatus {
     var verdict: CacheVerdict {
@@ -324,12 +345,7 @@ extension CacheEntryStatus {
     func matches(query: String) -> Bool {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !trimmed.isEmpty else { return true }
-        let fields = [
-            String(localized: guide.title),
-            String(localized: guide.summary),
-            id,
-            displayPath
-        ]
+        let fields = [String(localized: guide.title), String(localized: guide.summary), id, displayPath]
         return fields.contains { $0.lowercased().contains(trimmed) }
     }
 }
@@ -362,9 +378,23 @@ extension CacheRefusalReason {
         case .ownerUnknown: "Blocked: cannot verify Gradle status"
         case .symlinkInPath: "Blocked: symlink in path"
         case .systemProtected: "Blocked: protected by macOS"
-        case .outsideHome, .notInAllowList, .sensitivePathProtected,
-             .containerUserFolderAlias, .excludedByUser, .missing:
+        case .excludedByUser: "Blocked: excluded in settings"
+        case .missing: "Not found on disk"
+        case .outsideHome, .notInAllowList, .sensitivePathProtected, .containerUserFolderAlias:
             "Blocked: path is outside allowed caches"
+        }
+    }
+
+    var shortReason: LocalizedStringKey {
+        switch self {
+        case .ownerActive: "Gradle process is active"
+        case .ownerUnknown: "Cannot verify Gradle status"
+        case .symlinkInPath: "Symlink in path"
+        case .systemProtected: "Protected by macOS"
+        case .excludedByUser: "Excluded in settings"
+        case .missing: "Not found on disk"
+        case .outsideHome, .notInAllowList, .sensitivePathProtected, .containerUserFolderAlias:
+            "Outside allowed caches"
         }
     }
 }

@@ -258,10 +258,35 @@ private let testHome = "/Users/dev"
     #expect(gradleWrapper?.recoveryMode == .automatic)
     #expect(gradleWrapper?.requiresGradleAbsent == true)
 
-    for id in ["bun", "uv-xdg", "pip-library", "swiftpm"] {
+    for id in ["bun", "uv-xdg", "pip-library", "poetry-library", "poetry-xdg", "swiftpm"] {
         let root = byID[id]
         #expect(root?.category == .packageCache)
         #expect(root?.safetyLevel == .safe)
         #expect(root?.recoveryMode == .automatic)
+    }
+}
+
+@Test func poetryRootsExcludeParentAndVirtualenvs() async {
+    let paths = [
+        "\(testHome)/Library/Caches/pypoetry",
+        "\(testHome)/Library/Caches/pypoetry/virtualenvs",
+        "\(testHome)/.cache/pypoetry",
+        "\(testHome)/.cache/pypoetry/virtualenvs",
+        "\(testHome)/Library/Caches/pypoetry/cache",
+        "\(testHome)/Library/Caches/pypoetry/artifacts",
+        "\(testHome)/.cache/pypoetry/cache",
+        "\(testHome)/.cache/pypoetry/artifacts"
+    ]
+    let fileSystem = FakeFileSystemGuard(existing: Set(paths))
+    let sink = CacheCleanupSink(fileSystem: fileSystem, home: testHome, gradleOwnerProbe: { .absent })
+
+    for protected in paths.prefix(4) {
+        #expect(await sink.dryRun(path: protected) == .refused(.notInAllowList))
+    }
+    for allowed in paths.dropFirst(4) {
+        if case .wouldClean = await sink.dryRun(path: allowed) {
+            continue
+        }
+        Issue.record("expected Poetry cache/artifacts path \(allowed) to be cleanable")
     }
 }

@@ -15,12 +15,6 @@ struct CacheInspectorPane: View {
         return formatter
     }()
 
-    private static let relativeDateFormatter: RelativeDateTimeFormatter = {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .short
-        return formatter
-    }()
-
     private static let countFormatter: NumberFormatter = {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
@@ -56,27 +50,43 @@ struct CacheInspectorPane: View {
     }
 
     private func header(for entry: CacheEntryStatus) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let badge = Label(entry.verdict.badgeTitle, systemImage: entry.verdict.symbolName)
+            .font(.caption.weight(.medium))
+            .foregroundStyle(entry.verdict.tint)
+            .fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(entry.verdict.tint.opacity(0.14), in: Capsule())
+
+        let metrics = HStack(spacing: 6) {
+            Text(verbatim: Self.sizeFormatter.string(fromByteCount: Int64(clamping: entry.sizeBytes)))
+                .monospacedDigit()
+            Text(verbatim: "·")
+                .accessibilityHidden(true)
+            Text("^[\(entry.fileCount) file](inflect: true)")
+                .monospacedDigit()
+        }
+
+        return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Image(systemName: entry.guide.symbolName)
                     .foregroundStyle(entry.verdict.tint)
+                    .accessibilityHidden(true)
                 Text(entry.guide.title)
                     .font(.headline)
                     .lineLimit(2)
             }
-            HStack(spacing: 6) {
-                Label(entry.verdict.badgeTitle, systemImage: entry.verdict.symbolName)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(entry.verdict.tint)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2)
-                    .background(entry.verdict.tint.opacity(0.14), in: Capsule())
-                Text(verbatim: "·")
-                Text(verbatim: Self.sizeFormatter.string(fromByteCount: Int64(clamping: entry.sizeBytes)))
-                    .monospacedDigit()
-                Text(verbatim: "·")
-                Text("\(entry.fileCount) files")
-                    .monospacedDigit()
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    badge
+                    Text(verbatim: "·")
+                        .accessibilityHidden(true)
+                    metrics
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    badge
+                    metrics
+                }
             }
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -95,7 +105,9 @@ struct CacheInspectorPane: View {
             if let notice = recencyOrSizeNotice(for: entry) {
                 Text(notice)
                     .font(.caption)
-                    .foregroundStyle(entry.usageRecency() == .stale ? Color.green : Color.orange)
+                    .foregroundStyle(
+                        entry.usageRecency() == .stale ? CacheVerdict.safe.tint : CacheVerdict.caution.tint
+                    )
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -116,13 +128,13 @@ struct CacheInspectorPane: View {
                 title: "Stays untouched",
                 body: Text(guide.whatStaysSafe),
                 symbol: "checkmark.circle",
-                tint: .green
+                tint: CacheVerdict.safe.tint
             )
             impactItem(
                 title: "After deleting",
                 body: Text(guide.afterDeleting),
                 symbol: entry.root.safetyLevel == .caution ? "exclamationmark.circle" : "arrow.clockwise",
-                tint: entry.root.safetyLevel == .caution ? .orange : .secondary
+                tint: entry.root.safetyLevel == .caution ? CacheVerdict.caution.tint : .secondary
             )
             impactItem(
                 title: "Trash recovery",
@@ -144,6 +156,7 @@ struct CacheInspectorPane: View {
                 .foregroundStyle(tint)
                 .frame(width: 16)
                 .padding(.top, 1)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.caption.weight(.semibold))
@@ -152,34 +165,45 @@ struct CacheInspectorPane: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .accessibilityElement(children: .combine)
     }
 
     private func safetyChecksSection(for entry: CacheEntryStatus) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let allowListed = isAllowListed(for: entry)
+        let nonSensitive = isNonSensitive(for: entry)
+        let pathSafe = isPathSafe(for: entry)
+        return VStack(alignment: .leading, spacing: 6) {
             Text("Safety checks")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-            Label("Allow-listed developer cache path", systemImage: "checkmark")
-                .font(.caption)
-            Label("Excludes source code and credential files", systemImage: "checkmark")
-                .font(.caption)
-            let pathSafe = entry.refusalReason != .symlinkInPath && entry.refusalReason != .systemProtected
-            Label(
-                pathSafe ? "Verified real folder (not a symlink)" : "Blocked by path safety check",
-                systemImage: pathSafe ? "checkmark" : "xmark"
+            safetyCheckRow(
+                allowListed ? "Allow-listed developer cache path" : "Blocked: outside allow-listed caches",
+                passed: allowListed
             )
-            .font(.caption)
-            .foregroundStyle(pathSafe ? Color.primary : Color.orange)
+            safetyCheckRow(
+                nonSensitive
+                    ? "Excludes source code and credential files"
+                    : "Blocked: protected user or credential path",
+                passed: nonSensitive
+            )
+            safetyCheckRow(
+                pathCheckLabel(for: entry, passed: pathSafe),
+                passed: pathSafe
+            )
             if entry.root.requiresGradleAbsent {
                 let gradleIdle = isGradleAbsent(for: entry)
-                Label(
+                safetyCheckRow(
                     gradleIdle ? "No active Gradle daemon running" : "Active Gradle process detected",
-                    systemImage: gradleIdle ? "checkmark" : "xmark"
+                    passed: gradleIdle
                 )
-                .font(.caption)
-                .foregroundStyle(gradleIdle ? Color.primary : Color.orange)
             }
         }
+    }
+
+    private func safetyCheckRow(_ title: LocalizedStringKey, passed: Bool) -> some View {
+        Label(title, systemImage: passed ? "checkmark" : "xmark")
+            .font(.caption)
+            .foregroundStyle(passed ? Color.primary : CacheVerdict.caution.tint)
     }
 }
 
@@ -256,7 +280,7 @@ private extension CacheInspectorPane {
     }
 
     func recencyOrSizeNotice(for entry: CacheEntryStatus) -> LocalizedStringKey? {
-        guard entry.canClean else { return nil }
+        guard entry.canClean, entry.sizeBytes > 0 || entry.fileCount > 0 else { return nil }
         switch entry.usageRecency() {
         case .recent:
             return "Used within the last 24 hours — deleting now will re-download on your next build."
@@ -270,6 +294,33 @@ private extension CacheInspectorPane {
         }
     }
 
+    func isAllowListed(for entry: CacheEntryStatus) -> Bool {
+        switch entry.refusalReason {
+        case .outsideHome, .notInAllowList, .excludedByUser: false
+        default: true
+        }
+    }
+
+    func isNonSensitive(for entry: CacheEntryStatus) -> Bool {
+        switch entry.refusalReason {
+        case .sensitivePathProtected, .containerUserFolderAlias: false
+        default: true
+        }
+    }
+
+    func isPathSafe(for entry: CacheEntryStatus) -> Bool {
+        switch entry.refusalReason {
+        case nil, .ownerActive, .ownerUnknown: true
+        default: false
+        }
+    }
+
+    func pathCheckLabel(for entry: CacheEntryStatus, passed: Bool) -> LocalizedStringKey {
+        if passed { return "Verified real folder (not a symlink)" }
+        if entry.refusalReason == .missing { return "Cache folder not found on disk" }
+        return "Blocked by path safety check"
+    }
+
     func isGradleAbsent(for entry: CacheEntryStatus) -> Bool {
         if case .ownerActive = entry.refusalReason { return false }
         if case .ownerUnknown = entry.refusalReason { return false }
@@ -278,6 +329,6 @@ private extension CacheInspectorPane {
 
     func lastModifiedText(for entry: CacheEntryStatus) -> Text {
         guard let date = entry.lastModifiedAt else { return Text("Unknown") }
-        return Text(verbatim: Self.relativeDateFormatter.localizedString(for: date, relativeTo: Date()))
+        return Text(date, format: .relative(presentation: .named, unitsStyle: .abbreviated))
     }
 }

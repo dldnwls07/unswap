@@ -92,11 +92,19 @@ public enum DevToolCacheCatalog {
             category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
         ),
         DevToolCacheRoot(
-            id: "poetry-library", tool: .python, relativePath: "Library/Caches/pypoetry",
+            id: "poetry-library", tool: .python, relativePath: "Library/Caches/pypoetry/cache",
             category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
         ),
         DevToolCacheRoot(
-            id: "poetry-xdg", tool: .python, relativePath: ".cache/pypoetry",
+            id: "poetry-library-artifacts", tool: .python, relativePath: "Library/Caches/pypoetry/artifacts",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "poetry-xdg", tool: .python, relativePath: ".cache/pypoetry/cache",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
+        ),
+        DevToolCacheRoot(
+            id: "poetry-xdg-artifacts", tool: .python, relativePath: ".cache/pypoetry/artifacts",
             category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic
         ),
         DevToolCacheRoot(

@@ -106,3 +106,30 @@ private final class RecordingTrashGuard: FileSystemGuard, Sendable {
     #expect(cleanOutcome == .cleaned(uvRoot, trashed: true))
     #expect(fileGuard.trashedPaths == ["\(fakeHome.path)/.cache/uv"])
 }
+
+@Test func cacheScannerSkipsMeasuringWhenAncestorDirectoryIsSymlink() async throws {
+    let baseTemp = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+    let fakeHome = baseTemp.appendingPathComponent("unswap-anc-home-\(UUID())", isDirectory: true)
+    let externalDir = baseTemp.appendingPathComponent("unswap-anc-ext-\(UUID())", isDirectory: true)
+    let externalCache = externalDir.appendingPathComponent("install/cache", isDirectory: true)
+    try FileManager.default.createDirectory(at: fakeHome, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: externalCache, withIntermediateDirectories: true)
+    defer {
+        try? FileManager.default.removeItem(at: fakeHome)
+        try? FileManager.default.removeItem(at: externalDir)
+    }
+
+    try Data(repeating: 0xEE, count: 8192).write(to: externalCache.appendingPathComponent("pkg.bin"))
+    try FileManager.default.createSymbolicLink(
+        at: fakeHome.appendingPathComponent(".bun"),
+        withDestinationURL: externalDir
+    )
+
+    let scanner = CacheScanner(home: fakeHome.path, gradleOwnerProbe: { .absent })
+    let entries = await scanner.scan(roots: DevToolCacheCatalog.roots.filter { $0.id == "bun" })
+    let bunEntry = try #require(entries.first)
+    #expect(bunEntry.refusalReason == .symlinkInPath)
+    #expect(bunEntry.sizeBytes == 0)
+    #expect(bunEntry.fileCount == 0)
+    #expect(bunEntry.lastModifiedAt == nil)
+}

@@ -73,14 +73,6 @@ struct UnswapApp: App {
                     }
                     .help("Settings")
                     .keyboardShortcut(",", modifiers: .command)
-
-                    Button {
-                        appDelegate.quitExplicitly()
-                    } label: {
-                        Label("Quit Unswap", systemImage: "power")
-                            .labelStyle(.iconOnly)
-                    }
-                    .help("Quit Unswap")
                 }
                 .buttonStyle(.borderless)
                 .foregroundStyle(.secondary)
@@ -88,6 +80,13 @@ struct UnswapApp: App {
             MemoryStatusView(monitor: monitor)
             Divider()
             guardianSummary
+            Divider()
+            HStack {
+                Button("Open Unswap") { show(.dashboard) }
+                    .keyboardShortcut("o", modifiers: .command)
+                Spacer()
+                Button("Quit Unswap") { appDelegate.quitExplicitly() }
+            }
         }
         .padding(14)
         .frame(width: 340)

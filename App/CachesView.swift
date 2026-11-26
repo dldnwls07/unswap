@@ -23,7 +23,7 @@ struct CachesView: View {
     }
 
     private var selectedEntry: CacheEntryStatus? {
-        monitor.caches?.first { $0.id == selectedCacheID }
+        filteredEntries.first { $0.id == selectedCacheID }
     }
 
     var body: some View {
@@ -78,9 +78,13 @@ struct CachesView: View {
         .onAppear { syncSelection() }
         .onChange(of: monitor.caches) { _, _ in syncSelection() }
         .onChange(of: filter) { _, _ in syncSelection() }
+        .onChange(of: searchText) { _, _ in syncSelection() }
         .onChange(of: selectedCacheID) { _, newValue in
             armedCacheID = nil
             if newValue != nil { showInspector = true }
+        }
+        .onChange(of: selectedEntry?.canClean) { _, canClean in
+            if canClean != true { armedCacheID = nil }
         }
     }
 
@@ -94,7 +98,7 @@ struct CachesView: View {
                     description: Text("Allow-listed developer caches present on this Mac will appear here.")
                 )
             } else if filteredEntries.isEmpty {
-                ContentUnavailableView.search(text: searchText)
+                emptyFilteredView
             } else {
                 List(filteredEntries, selection: $selectedCacheID) { entry in
                     CacheEntryRow(entry: entry).tag(entry.id)
@@ -103,6 +107,23 @@ struct CachesView: View {
         } else {
             ProgressView("Scanning developer caches…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    @ViewBuilder
+    private var emptyFilteredView: some View {
+        if searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            ContentUnavailableView {
+                Label("No matching caches", systemImage: "line.3.horizontal.decrease.circle")
+            } description: {
+                Text("No developer caches match the current filter.")
+            } actions: {
+                if filter != .all {
+                    Button("Show All") { filter = .all }
+                }
+            }
+        } else {
+            ContentUnavailableView.search(text: searchText)
         }
     }
 
@@ -118,9 +139,10 @@ struct CachesView: View {
                     .monospacedDigit()
                 Text(verbatim: "·")
                     .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
                 Text("\(safeText) safe to delete")
                     .font(.subheadline)
-                    .foregroundStyle(.green)
+                    .foregroundStyle(CacheVerdict.safe.tint)
                     .monospacedDigit()
                 Spacer()
             }
@@ -153,6 +175,7 @@ struct CachesView: View {
         if let selectedCacheID, visible.contains(where: { $0.id == selectedCacheID }) {
             return
         }
+        armedCacheID = nil
         selectedCacheID = visible.first?.id
     }
 
@@ -180,17 +203,12 @@ private struct CacheEntryRow: View {
         return formatter
     }()
 
-    private static let relativeDateFormatter: RelativeDateTimeFormatter = {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
-        return formatter
-    }()
-
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: entry.guide.symbolName)
                 .foregroundStyle(entry.verdict.tint)
                 .frame(width: 18)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
                     Text(entry.guide.title)
@@ -211,6 +229,7 @@ private struct CacheEntryRow: View {
             }
         }
         .padding(.vertical, 3)
+        .accessibilityElement(children: .combine)
     }
 
     private var subtitleLine: some View {
@@ -218,28 +237,32 @@ private struct CacheEntryRow: View {
             Text(entry.verdict.badgeTitle)
                 .font(.caption2.weight(.medium))
                 .foregroundStyle(entry.verdict.tint)
+                .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 1)
                 .background(entry.verdict.tint.opacity(0.14), in: Capsule())
             Text(secondaryNote)
                 .font(.caption)
-                .foregroundStyle(entry.verdict == .blocked ? .orange : .secondary)
+                .foregroundStyle(entry.verdict == .blocked ? CacheVerdict.caution.tint : .secondary)
                 .lineLimit(1)
+                .truncationMode(.tail)
             if let modified = entry.lastModifiedAt {
                 Text(verbatim: "·")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
-                Text(verbatim: Self.relativeDateFormatter.localizedString(for: modified, relativeTo: Date()))
+                    .accessibilityHidden(true)
+                Text(modified, format: .relative(presentation: .named, unitsStyle: .abbreviated))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
         }
     }
 
     private var secondaryNote: LocalizedStringKey {
         if let reason = entry.refusalReason {
-            return reason.displayMessage
+            return reason.shortReason
         }
         return entry.root.recoveryMode.shortLabel
     }

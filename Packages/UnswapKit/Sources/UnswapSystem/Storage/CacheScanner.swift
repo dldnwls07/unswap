@@ -91,8 +91,11 @@ public struct CacheScanner: Sendable {
             let fullPath = "\(normalizedHome)/\(root.relativePath)"
             guard fileSystem.exists(atPath: fullPath) else { continue }
 
-            let metrics = Self.measureDirectory(atPath: fullPath)
             let eligibility = await sink.dryRun(path: fullPath)
+            if case .refused(.missing) = eligibility { continue }
+            let metrics = Self.shouldMeasure(eligibility: eligibility)
+                ? Self.measureDirectory(atPath: fullPath)
+                : DirectoryMetrics(sizeBytes: 0, fileCount: 0, lastModifiedAt: nil)
             entries.append(
                 CacheEntryStatus(
                     root: root,
@@ -132,6 +135,24 @@ public struct CacheScanner: Sendable {
             gradleOwnerProbe: gradleOwnerProbe
         )
         return await sink.clean(path: "\(normalizedHome)/\(root.relativePath)")
+    }
+
+    private static func shouldMeasure(eligibility: CacheCleanupOutcome) -> Bool {
+        switch eligibility {
+        case .wouldClean:
+            return true
+        case .refused(let reason):
+            switch reason {
+            case .ownerActive, .ownerUnknown:
+                return true
+            case .outsideHome, .notInAllowList, .sensitivePathProtected,
+                 .containerUserFolderAlias, .symlinkInPath, .systemProtected,
+                 .excludedByUser, .missing:
+                return false
+            }
+        case .cleaned, .failed:
+            return false
+        }
     }
 
     private static func measureDirectory(atPath path: String) -> DirectoryMetrics {
@@ -177,6 +198,7 @@ public struct CacheScanner: Sendable {
         var fileCount = 0
         var latestModified = rootModified
         while let itemURL = enumerator?.nextObject() as? URL {
+            if Task.isCancelled { break }
             guard let values = try? itemURL.resourceValues(forKeys: keySet) else { continue }
             if values.isSymbolicLink == true {
                 enumerator?.skipDescendants()
