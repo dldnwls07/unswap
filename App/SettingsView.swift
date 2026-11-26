@@ -5,6 +5,8 @@ import UnswapCore
 import UnswapSystem
 
 struct AppSettingsView: View {
+    private static let idlePresets = [15, 30, 60, 120, 180]
+
     let monitor: UnswapMonitor
     @AppStorage(BackgroundMode.storageKey) private var backgroundModeRaw = BackgroundMode.alwaysKeepRunning.rawValue
     @State private var status = SMAppService.mainApp.status
@@ -45,17 +47,26 @@ struct AppSettingsView: View {
                 BackgroundModePicker(selection: backgroundModeBinding)
             }
             Section("Cleanup criteria") {
-                Stepper(value: Binding(
-                    get: { monitor.idleMinutes },
+                Picker("Idle threshold", selection: Binding(
+                    get: {
+                        let saved = monitor.idleMinutes
+                        return Self.idlePresets.min { abs($0 - saved) < abs($1 - saved) } ?? 60
+                    },
                     set: {
                         monitor.updateGuardian(idleMinutes: $0, protectedTools: monitor.settings.protectedTools,
                                                disabledRules: monitor.settings.disabledRules)
                     }
-                ), in: 15...180, step: 5) {
-                    Text("Idle threshold: \(monitor.idleMinutes) min")
+                )) {
+                    ForEach(Self.idlePresets, id: \.self) { minutes in
+                        let duration = Duration.seconds(minutes * 60)
+                        Text(duration, format: .units(allowed: [.hours, .minutes], width: .wide)).tag(minutes)
+                    }
                 }
-                Text("A quiet supported process can meet cleanup criteria after this time.")
-                    .foregroundStyle(.secondary)
+                .pickerStyle(.menu)
+                Text(
+                    "Applies to Gradle and Kotlin only. Unswap counts from when it started observing the process."
+                )
+                .foregroundStyle(.secondary)
             }
             Section("Protected tools") {
                 Toggle("Protect Gradle", isOn: protection(for: .gradle))

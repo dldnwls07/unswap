@@ -351,6 +351,16 @@
         }
       }
     },
+    "Applies to Gradle and Kotlin only. Unswap counts from when it started observing the process.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gradle·Kotlin에만 적용됩니다. Unswap이 지켜본 시간부터 셉니다."
+          }
+        }
+      }
+    },
     "Approve in System Settings": {
       "localizations": {
         "ko": {
@@ -1537,6 +1547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld분 유휴"
+          }
+        }
+      }
+    },
+    "Idle threshold": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유휴 기준"
           }
         }
       }
