@@ -5,7 +5,6 @@ import UnswapCore
 import UnswapSystem
 
 struct AppSettingsView: View {
-    private static let idlePresets = [15, 30, 60, 120, 180]
 
     let monitor: UnswapMonitor
     @AppStorage(BackgroundMode.storageKey) private var backgroundModeRaw = BackgroundMode.alwaysKeepRunning.rawValue
@@ -48,22 +47,19 @@ struct AppSettingsView: View {
                 BackgroundModePicker(selection: backgroundModeBinding)
             }
             Section("Cleanup criteria") {
-                Picker("Idle threshold", selection: Binding(
-                    get: {
-                        let saved = monitor.idleMinutes
-                        return Self.idlePresets.min { abs($0 - saved) < abs($1 - saved) } ?? 60
-                    },
-                    set: {
-                        monitor.updateGuardian(idleMinutes: $0, protectedTools: monitor.settings.protectedTools,
-                                               disabledRules: monitor.settings.disabledRules)
-                    }
-                )) {
-                    ForEach(Self.idlePresets, id: \.self) { minutes in
-                        let duration = Duration.seconds(minutes * 60)
-                        Text(duration, format: .units(allowed: [.hours, .minutes], width: .wide)).tag(minutes)
+                LabeledContent("Idle threshold") {
+                    HStack(spacing: 6) {
+                        // Typed values are clamped to 15...180 by SettingsStore on save.
+                        TextField("Idle threshold", value: idleMinutesBinding, format: .number)
+                            .labelsHidden()
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 52)
+                        Text("min")
+                            .foregroundStyle(.secondary)
+                        Stepper("Idle threshold", value: idleMinutesBinding, in: 15...180, step: 5)
+                            .labelsHidden()
                     }
                 }
-                .pickerStyle(.menu)
                 Text(
                     "Applies to Gradle and Kotlin only. Unswap counts from when it started observing the process."
                 )
@@ -114,6 +110,15 @@ struct AppSettingsView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
+    }
+
+    private var idleMinutesBinding: Binding<Int> {
+        Binding {
+            monitor.idleMinutes
+        } set: {
+            monitor.updateGuardian(idleMinutes: $0, protectedTools: monitor.settings.protectedTools,
+                                   disabledRules: monitor.settings.disabledRules)
+        }
     }
 
     private func protection(for tool: ToolID) -> Binding<Bool> {
