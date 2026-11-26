@@ -63,12 +63,16 @@ public final class MemoryReader: MemorySource, Sendable {
     static func memoryBreakdown(
         _ statistics: vm_statistics64_data_t, pageSize: UInt64, totalBytes: UInt64
     ) -> MemoryStats.Breakdown {
-        let wired = min(totalBytes, UInt64(statistics.wire_count) * pageSize)
-        let compressed = min(totalBytes - wired, UInt64(statistics.compressor_page_count) * pageSize)
+        let wired = saturatingBytes(pages: UInt64(statistics.wire_count), pageSize: pageSize, limit: totalBytes)
+        let compressed = saturatingBytes(
+            pages: UInt64(statistics.compressor_page_count), pageSize: pageSize, limit: totalBytes - wired
+        )
         // Estimate app memory from resident anonymous pages, excluding purgeable pages.
         let internalPages = UInt64(statistics.internal_page_count)
         let purgeable = min(internalPages, UInt64(statistics.purgeable_count))
-        let app = min(totalBytes - wired - compressed, (internalPages - purgeable) * pageSize)
+        let app = saturatingBytes(
+            pages: internalPages - purgeable, pageSize: pageSize, limit: totalBytes - wired - compressed
+        )
 
         return MemoryStats.Breakdown(
             appBytes: app,
@@ -76,6 +80,11 @@ public final class MemoryReader: MemorySource, Sendable {
             compressedBytes: compressed,
             availableBytes: totalBytes - wired - compressed - app
         )
+    }
+
+    private static func saturatingBytes(pages: UInt64, pageSize: UInt64, limit: UInt64) -> UInt64 {
+        let (bytes, overflow) = pages.multipliedReportingOverflow(by: pageSize)
+        return overflow ? limit : min(limit, bytes)
     }
 
     private static func initializeIfNeeded(_ state: inout Cache) throws {
@@ -122,11 +131,12 @@ public final class MemoryReader: MemorySource, Sendable {
         )) != nil {
             return min(100, max(0, 100 - Int(memoryLevel)))
         }
-        let wired = UInt64(statistics.wire_count) &* state.pageSize
-        let compressed = UInt64(statistics.compressor_page_count) &* state.pageSize
         guard state.totalBytes > 0 else { return 0 }
-        let ratio = Double(wired + compressed) / Double(state.totalBytes) * 100
-        return min(100, max(0, Int(ratio.rounded())))
+        let wired = Double(statistics.wire_count) * Double(state.pageSize)
+        let compressed = Double(statistics.compressor_page_count) * Double(state.pageSize)
+        let ratio = (wired + compressed) / Double(state.totalBytes) * 100
+        guard ratio.isFinite else { return 100 }
+        return Int(min(100.0, max(0.0, ratio.rounded())))
     }
 
     private static func resolveMIB(_ name: String) -> [Int32] {

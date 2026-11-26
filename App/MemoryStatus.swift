@@ -261,6 +261,7 @@ struct MemoryStatusView: View {
                     Text("of \(bytes(stats.totalBytes))").foregroundStyle(.secondary)
                 }
                 .monospacedDigit()
+                .accessibilityElement(children: .combine)
                 if monitor.samples.count > 1 {
                     chart(for: stats)
                 }
@@ -268,6 +269,7 @@ struct MemoryStatusView: View {
                     MemoryBreakdownView(breakdown: breakdown, totalBytes: stats.totalBytes)
                 }
                 LabeledContent("Swap used", value: bytes(stats.swapUsedBytes))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
@@ -281,7 +283,9 @@ struct MemoryStatusView: View {
 
     private func headerRow(for stats: MemoryStats) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text("Memory usage").font(.subheadline)
+            Text("Memory usage")
+                .font(.subheadline)
+                .accessibilityAddTraits(.isHeader)
             Spacer()
             HStack(spacing: 6) {
                 Label(stats.pressure.title, systemImage: "circle.fill")

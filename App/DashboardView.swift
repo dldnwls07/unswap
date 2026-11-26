@@ -87,7 +87,7 @@ struct DashboardView: View {
             HStack(spacing: 10) {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(verbatim: Self.memoryFormatter.string(
-                        fromByteCount: Int64(monitor.hardware.totalMemoryBytes)
+                        fromByteCount: Int64(clamping: monitor.hardware.totalMemoryBytes)
                     ))
                     if let stats = monitor.current {
                         Text("\(guardianBytes(stats.usedBytes)) used · Swap \(guardianBytes(stats.swapUsedBytes))")
@@ -178,8 +178,12 @@ struct DashboardView: View {
     private var diskRow: some View {
         LabeledContent("Disk") {
             VStack(alignment: .trailing, spacing: 2) {
-                let totalText = Self.diskFormatter.string(fromByteCount: Int64(monitor.hardware.diskTotalBytes))
-                let availText = Self.diskFormatter.string(fromByteCount: Int64(monitor.hardware.diskAvailableBytes))
+                let totalText = Self.diskFormatter.string(
+                    fromByteCount: Int64(clamping: monitor.hardware.diskTotalBytes)
+                )
+                let availText = Self.diskFormatter.string(
+                    fromByteCount: Int64(clamping: monitor.hardware.diskAvailableBytes)
+                )
                 Text(verbatim: "\(monitor.hardware.diskName) (\(totalText))")
                 Text("\(availText) available of \(totalText)")
                     .font(.caption)
