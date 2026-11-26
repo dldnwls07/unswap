@@ -231,6 +231,36 @@
         }
       }
     },
+    "Background mode: Off": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백그라운드 모드: 꺼짐"
+          }
+        }
+      }
+    },
+    "Background mode: On": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백그라운드 모드: 켜짐"
+          }
+        }
+      }
+    },
+    "Background mode: Window close only": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백그라운드 모드: 창 닫기만 유지"
+          }
+        }
+      }
+    },
     "Blocked: Gradle process is active": {
       "localizations": {
         "ko": {
