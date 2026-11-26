@@ -189,7 +189,7 @@ struct UnswapApp: App {
                 .navigationTitle("History")
         case .memory:
             Form {
-                Section { MemoryStatusView(monitor: monitor) }
+                Section { MemoryStatusView(monitor: monitor, chartHeight: 112) }
             }
             .formStyle(.grouped)
             .navigationTitle("Memory")

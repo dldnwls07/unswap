@@ -259,6 +259,7 @@ final class UnswapMonitor {
 
 struct MemoryStatusView: View {
     let monitor: UnswapMonitor
+    var chartHeight: CGFloat = 72
 
     var body: some View {
         if let stats = monitor.current {
@@ -321,17 +322,36 @@ struct MemoryStatusView: View {
 
     private func chart(for stats: MemoryStats) -> some View {
         let accent = Color(nsColor: stats.pressure.color)
+        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
         return Chart(monitor.samples) { sample in
             AreaMark(x: .value("Time", sample.id), y: .value("Memory usage", Double(sample.usedBytes)))
-                .foregroundStyle(accent.opacity(0.14))
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [accent.opacity(0.26), accent.opacity(0.03)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
             LineMark(x: .value("Time", sample.id), y: .value("Memory usage", Double(sample.usedBytes)))
                 .foregroundStyle(accent)
+                .lineStyle(StrokeStyle(lineWidth: 1.75, lineCap: .round, lineJoin: .round))
         }
+        .chartXScale(domain: Self.xDomain(for: monitor.samples))
         .chartYScale(domain: 0...Double(max(stats.totalBytes, 1)))
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
-        .frame(height: 44)
+        .chartPlotStyle { $0.frame(maxWidth: .infinity) }
+        .frame(maxWidth: .infinity)
+        .frame(height: chartHeight)
+        .background(.quaternary.opacity(0.22), in: shape)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(.primary.opacity(0.08), lineWidth: 0.5))
         .accessibilityLabel("Memory usage over recent samples")
+    }
+
+    private static func xDomain(for samples: [UnswapMonitor.Sample]) -> ClosedRange<Double> {
+        guard let first = samples.first?.id, let last = samples.last?.id else { return 0...1 }
+        return first...max(last, first + 1)
     }
 
     private func bytes(_ value: UInt64) -> String {
