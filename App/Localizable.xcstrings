@@ -881,6 +881,36 @@
         }
       }
     },
+    "Clear": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지우기"
+          }
+        }
+      }
+    },
+    "Clear cleanup history": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 기록 지우기"
+          }
+        }
+      }
+    },
+    "Clear cleanup history?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 기록을 지울까요?"
+          }
+        }
+      }
+    },
     "Client connections": {
       "localizations": {
         "ko": {
@@ -1017,6 +1047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "대시보드"
+          }
+        }
+      }
+    },
+    "Data": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "데이터"
           }
         }
       }
@@ -1307,6 +1347,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "기존 워크스페이스는 그대로 빌드되며, 필요할 때 pod install이 Pod을 다시 받습니다."
+          }
+        }
+      }
+    },
+    "Export diagnostic report": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "진단 리포트 내보내기"
           }
         }
       }
@@ -2041,6 +2091,16 @@
         }
       }
     },
+    "OK": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인"
+          }
+        }
+      }
+    },
     "Observing": {
       "localizations": {
         "ko": {
@@ -2621,6 +2681,36 @@
         }
       }
     },
+    "Reset": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "재설정"
+          }
+        }
+      }
+    },
+    "Reset settings": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정 초기화"
+          }
+        }
+      }
+    },
+    "Reset settings?": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정을 초기화할까요?"
+          }
+        }
+      }
+    },
     "Respawned": {
       "localizations": {
         "ko": {
@@ -2697,6 +2787,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "안전 확인"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장"
           }
         }
       }
@@ -3021,6 +3121,26 @@
         }
       }
     },
+    "This permanently removes all cleanup history.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 정리 기록이 영구적으로 지워집니다."
+          }
+        }
+      }
+    },
+    "This restores Unswap’s default settings.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap 설정을 기본값으로 되돌립니다."
+          }
+        }
+      }
+    },
     "Time": {
       "localizations": {
         "ko": {
@@ -3147,6 +3267,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unswap"
+          }
+        }
+      }
+    },
+    "Unswap couldn’t complete the action": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap이 작업을 완료하지 못했습니다"
           }
         }
       }

@@ -11,6 +11,7 @@ struct AppSettingsView: View {
     @AppStorage(BackgroundMode.storageKey) private var backgroundModeRaw = BackgroundMode.alwaysKeepRunning.rawValue
     @State private var status = SMAppService.mainApp.status
     @State private var error: String?
+    private var launchAtLogin: Bool { status == .enabled || status == .requiresApproval }
 
     private var backgroundModeBinding: Binding<BackgroundMode> {
         Binding(
@@ -33,7 +34,7 @@ struct AppSettingsView: View {
                 }
                 .pickerStyle(.menu)
                 Toggle("Start at Mac login", isOn: Binding(
-                    get: { status == .enabled || status == .requiresApproval },
+                    get: { launchAtLogin },
                     set: update
                 ))
                 if status == .requiresApproval {
@@ -77,6 +78,12 @@ struct AppSettingsView: View {
                     Toggle(tool.displayName, isOn: detection(for: tool))
                 }
             }
+            SettingsDataSection(
+                monitor: monitor,
+                backgroundMode: backgroundModeBinding.wrappedValue,
+                launchAtLogin: launchAtLogin,
+                resetSettings: resetSettings
+            )
         }
         .formStyle(.grouped)
         .onAppear { status = SMAppService.mainApp.status }
@@ -137,6 +144,18 @@ struct AppSettingsView: View {
         } catch {
             self.error = error.localizedDescription
         }
+    }
+
+    private func resetSettings() throws {
+        let service = SMAppService.mainApp
+        defer { status = service.status }
+        if service.status == .enabled || service.status == .requiresApproval {
+            try service.unregister()
+        }
+        error = nil
+        UserDefaults.standard.removeObject(forKey: BackgroundMode.storageKey)
+        monitor.resetGuardianSettings()
+        monitor.updates.resetPreferences()
     }
 
     @ViewBuilder

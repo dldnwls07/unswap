@@ -43,6 +43,13 @@ final class AppUpdateMonitor {
         automaticCheck = nil
     }
 
+    func resetPreferences() {
+        cancelAutomaticCheck()
+        checker.resetPreferences()
+        cadence = checker.cadence
+        state = .idle
+    }
+
     func checkNow() async {
         guard !checkingManually else { return }
         cancelAutomaticCheck()

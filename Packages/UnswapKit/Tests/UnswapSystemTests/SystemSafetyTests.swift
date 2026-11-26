@@ -217,3 +217,24 @@ private func historyTestEntry(epoch: Int64, pid: PID, outcome: CleanupHistoryOut
     #expect(!rawText.contains("executablePath") && !rawText.contains("workingDirectory"))
     #expect(!rawText.contains("arguments"))
 }
+
+@Test func historyClearWorksAcrossStoresAndRefusesDirectories() async throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("unswap-history-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let fileURL = dir.appendingPathComponent("history.jsonl")
+    let store = JSONLHistoryStore(fileURL: fileURL)
+    let appStore = JSONLHistoryStore(fileURL: fileURL)
+    let first = historyTestEntry(epoch: 100, pid: 101, outcome: .exited)
+    try await appStore.clear()
+    try await store.append(first)
+    try await appStore.clear()
+    try await appStore.clear()
+    #expect(try await store.recent().isEmpty)
+    #expect(!FileManager.default.fileExists(atPath: fileURL.path))
+    try await store.append(first)
+    #expect(try await appStore.recent() == [first])
+    try await appStore.clear()
+    try FileManager.default.createDirectory(at: fileURL, withIntermediateDirectories: false)
+    await #expect(throws: POSIXError.self) { try await store.clear() }
+    #expect(FileManager.default.fileExists(atPath: fileURL.path))
+}

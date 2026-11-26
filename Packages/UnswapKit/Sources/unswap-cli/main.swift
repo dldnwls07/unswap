@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 import UnswapCore
+import UnswapSystem
 
 struct ScanOptions {
     var raw = false

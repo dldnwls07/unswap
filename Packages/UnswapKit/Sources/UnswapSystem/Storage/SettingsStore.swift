@@ -36,6 +36,10 @@ public struct SettingsStore: SettingsSource {
         resolvedDefaults?.set(values, forKey: Self.key)
     }
 
+    public func reset() {
+        resolvedDefaults?.removeObject(forKey: Self.key)
+    }
+
     private func toolIDs(_ value: Any?) -> Set<ToolID> {
         Set((value as? [String] ?? []).map(ToolID.init(rawValue:)))
     }

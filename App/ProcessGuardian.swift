@@ -194,12 +194,6 @@ actor GuardianScanner {
         return (results, snapshotsBefore)
     }
 
-    func recordCleanup(
-        result: CleanupResult, beforeSnapshots: [ProcessSnapshot], settings: CoreSettings
-    ) async -> [CleanupHistoryEntry] {
-        await recordBatchCleanup(results: [result], beforeSnapshots: beforeSnapshots, settings: settings)
-    }
-
     func recordBatchCleanup(
         results: [CleanupResult], beforeSnapshots: [ProcessSnapshot], settings: CoreSettings
     ) async -> [CleanupHistoryEntry] {
@@ -212,6 +206,10 @@ actor GuardianScanner {
 
     func loadHistory(limit: Int = 50) async -> [CleanupHistoryEntry] {
         (try? await historyStore.recent(limit: limit)) ?? []
+    }
+
+    func clearHistory() async throws {
+        try await historyStore.clear()
     }
 
     private func sortOrder(_ lhs: GuardianProcess, _ rhs: GuardianProcess) -> Bool {

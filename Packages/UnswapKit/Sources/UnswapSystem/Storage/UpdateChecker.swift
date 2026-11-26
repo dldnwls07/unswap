@@ -61,6 +61,11 @@ public struct UpdateChecker: Sendable {
         resolvedDefaults?.set(cadence.rawValue, forKey: Self.cadenceKey)
     }
 
+    public func resetPreferences() {
+        resolvedDefaults?.removeObject(forKey: Self.cadenceKey)
+        resolvedDefaults?.removeObject(forKey: Self.skippedVersionKey)
+    }
+
     public var skippedVersion: String? {
         resolvedDefaults?.string(forKey: Self.skippedVersionKey)
     }

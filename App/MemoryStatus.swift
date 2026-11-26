@@ -25,6 +25,8 @@ final class UnswapMonitor {
     private(set) var lastBatchSummary: BatchCleanupSummary?
     private(set) var scanDelayed = false
     private(set) var history: [CleanupHistoryEntry] = []
+    private var historyWrites = 0
+    private var clearingHistory = false
     private(set) var caches: [CacheEntryStatus]?
     private(set) var cleaningCacheID: String?
     private(set) var lastCacheOutcome: CacheCleanupOutcome?
@@ -40,6 +42,7 @@ final class UnswapMonitor {
     @ObservationIgnored private var consecutiveProcessScanFailures = 0
 
     var isCleaning: Bool { cleaningIdentity != nil || cleaningBatch }
+    var canClearHistory: Bool { !isCleaning && historyWrites == 0 && !clearingHistory }
 
     init() {
         startPolling()
@@ -71,6 +74,15 @@ final class UnswapMonitor {
 
     func updateGuardian(idleMinutes: Int, protectedTools: Set<ToolID>, disabledRules: Set<ToolID>) {
         settingsStore.save(idleMinutes: idleMinutes, protectedTools: protectedTools, disabledRules: disabledRules)
+        applyGuardianSettings()
+    }
+
+    func resetGuardianSettings() {
+        settingsStore.reset()
+        applyGuardianSettings()
+    }
+
+    private func applyGuardianSettings() {
         settings = settingsStore.current()
         processes = nil
         processScanFailed = false
@@ -87,15 +99,7 @@ final class UnswapMonitor {
         lastCleanupResult = outcome.result
         cleaningIdentity = nil
         startPolling()
-        let guardian = guardian
-        Task { [weak self] in
-            let updated = await guardian.recordCleanup(
-                result: outcome.result,
-                beforeSnapshots: outcome.beforeSnapshots,
-                settings: cleanSettings
-            )
-            self?.history = updated
-        }
+        recordHistory([outcome.result], before: outcome.beforeSnapshots, settings: cleanSettings)
     }
 
     func cleanAllReady() async {
@@ -109,15 +113,28 @@ final class UnswapMonitor {
         cleaningBatch = false
         startPolling()
         guard !outcome.results.isEmpty else { return }
+        recordHistory(outcome.results, before: outcome.beforeSnapshots, settings: cleanSettings)
+    }
+
+    private func recordHistory(_ results: [CleanupResult], before: [ProcessSnapshot], settings: CoreSettings) {
+        historyWrites += 1
         let guardian = guardian
         Task { [weak self] in
             let updated = await guardian.recordBatchCleanup(
-                results: outcome.results,
-                beforeSnapshots: outcome.beforeSnapshots,
-                settings: cleanSettings
+                results: results, beforeSnapshots: before, settings: settings
             )
+            self?.historyWrites -= 1
             self?.history = updated
         }
+    }
+
+    func clearHistory() async throws {
+        guard canClearHistory else { return }
+        clearingHistory = true
+        defer { clearingHistory = false }
+        try await guardian.clearHistory()
+        history = []
+        reloadHistory()
     }
 
     private func reloadHistory() {

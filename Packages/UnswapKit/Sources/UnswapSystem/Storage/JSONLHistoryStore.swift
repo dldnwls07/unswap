@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import UnswapCore
 
@@ -29,15 +30,20 @@ public actor JSONLHistoryStore: HistoryStore {
             attributes: [.posixPermissions: 0o700]
         )
 
+        try withHistoryLock {
+            try appendLocked(entry)
+        }
+    }
+
+    private func appendLocked(_ entry: CleanupHistoryEntry) throws {
         var lineData = try encoder.encode(entry)
         lineData.append(0x0A)
-
         if !FileManager.default.fileExists(atPath: fileURL.path) {
-            FileManager.default.createFile(
+            guard FileManager.default.createFile(
                 atPath: fileURL.path,
                 contents: lineData,
                 attributes: [.posixPermissions: 0o600]
-            )
+            ) else { throw CocoaError(.fileWriteUnknown) }
             return
         }
 
@@ -60,6 +66,32 @@ public actor JSONLHistoryStore: HistoryStore {
         }
         let entries = decodeEntries(in: text)
         return Array(entries.reversed().prefix(limit))
+    }
+
+    public func clear() throws {
+        do {
+            try withHistoryLock {
+                guard unlink(fileURL.path) == 0 else { throw posixError() }
+            }
+        } catch let error as POSIXError where error.code == .ENOENT {
+            // A history directory or file that has never been created is already empty.
+        }
+    }
+
+    private func withHistoryLock(_ operation: () throws -> Void) throws {
+        // CLI writes and app clears share this path even when compaction replaces the log's inode.
+        let lockPath = fileURL.appendingPathExtension("lock").path
+        let descriptor = open(lockPath, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, mode_t(0o600))
+        guard descriptor >= 0 else { throw posixError() }
+        defer { _ = close(descriptor) }
+        while flock(descriptor, LOCK_EX) != 0 {
+            guard errno == EINTR else { throw posixError() }
+        }
+        try operation()
+    }
+
+    private func posixError() -> POSIXError {
+        POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
     }
 
     private func decodeEntries(in text: String) -> [CleanupHistoryEntry] {
