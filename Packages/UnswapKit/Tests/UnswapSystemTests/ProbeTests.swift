@@ -95,9 +95,35 @@ private func procArgsBuffer(argc: Int32, path: String = "/bin/tool", payload: St
     for stats in [first, second] {
         #expect(stats.totalBytes > 0)
         #expect(stats.usedBytes <= stats.totalBytes)
+        let breakdown = try #require(stats.breakdown)
+        #expect(breakdown.appBytes + breakdown.wiredBytes + breakdown.compressedBytes == stats.usedBytes)
+        #expect(breakdown.availableBytes == stats.totalBytes - stats.usedBytes)
         let percent = try #require(stats.pressurePercent)
         #expect((0...100).contains(percent))
     }
+}
+
+@Test func memoryBreakdownCountsPhysicalPagesAndBoundsInconsistentSamples() {
+    let pageSize: UInt64 = 16_384
+    var statistics = vm_statistics64_data_t()
+    statistics.internal_page_count = 80
+    statistics.external_page_count = 10
+    statistics.purgeable_count = 20
+    statistics.wire_count = 15
+    statistics.compressor_page_count = 5
+    statistics.total_uncompressed_pages_in_compressor = 30
+
+    let normal = MemoryReader.memoryBreakdown(statistics, pageSize: pageSize, totalBytes: 100 * pageSize)
+    #expect(normal == .init(
+        appBytes: 60 * pageSize, wiredBytes: 15 * pageSize, compressedBytes: 5 * pageSize,
+        availableBytes: 20 * pageSize
+    ))
+
+    statistics.purgeable_count = 90
+    let bounded = MemoryReader.memoryBreakdown(statistics, pageSize: pageSize, totalBytes: 18 * pageSize)
+    #expect(bounded == .init(
+        appBytes: 0, wiredBytes: 15 * pageSize, compressedBytes: 3 * pageSize, availableBytes: 0
+    ))
 }
 
 @Test func hardwareInfoReaderReturnsMacSummary() {

@@ -62,23 +62,40 @@ public struct ProcessSnapshot: Sendable, Hashable {
 public struct MemoryStats: Sendable, Hashable, Codable {
     public enum Pressure: String, Sendable, Codable { case normal, warning, critical }
 
+    public struct Breakdown: Sendable, Hashable, Codable {
+        public let appBytes: UInt64
+        public let wiredBytes: UInt64
+        public let compressedBytes: UInt64
+        public let availableBytes: UInt64
+
+        public init(appBytes: UInt64, wiredBytes: UInt64, compressedBytes: UInt64, availableBytes: UInt64) {
+            self.appBytes = appBytes
+            self.wiredBytes = wiredBytes
+            self.compressedBytes = compressedBytes
+            self.availableBytes = availableBytes
+        }
+    }
+
     public let totalBytes: UInt64
     public let usedBytes: UInt64
     public let swapUsedBytes: UInt64
     public let pressure: Pressure
     public let pressurePercent: Int?
+    public let breakdown: Breakdown?
 
     public init(
         totalBytes: UInt64,
         usedBytes: UInt64,
         swapUsedBytes: UInt64,
         pressure: Pressure,
-        pressurePercent: Int? = nil
+        pressurePercent: Int? = nil,
+        breakdown: Breakdown? = nil
     ) {
         self.totalBytes = totalBytes
         self.usedBytes = usedBytes
         self.swapUsedBytes = swapUsedBytes
         self.pressure = pressure
         self.pressurePercent = pressurePercent
+        self.breakdown = breakdown
     }
 }
