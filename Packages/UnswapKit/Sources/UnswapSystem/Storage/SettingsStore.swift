@@ -3,6 +3,7 @@ import UnswapCore
 
 public struct SettingsStore: SettingsSource {
     private static let key = "guardianSettings"
+    private static let autoCleanKey = "autoCleanProcesses"
     private static let optionalRules: Set<ToolID> = [.mcp, .node, .python]
     private let suiteName: String
     private let currentBundleID: String?
@@ -36,8 +37,17 @@ public struct SettingsStore: SettingsSource {
         resolvedDefaults?.set(values, forKey: Self.key)
     }
 
+    /// Opt-in: the App cleans Safe to Clean Gradle/Kotlin daemons itself. Kept outside `CoreSettings`
+    /// because Core judges and never schedules; off by default and cleared by `reset()`.
+    public var autoCleanEnabled: Bool { resolvedDefaults?.bool(forKey: Self.autoCleanKey) ?? false }
+
+    public func setAutoCleanEnabled(_ enabled: Bool) {
+        resolvedDefaults?.set(enabled, forKey: Self.autoCleanKey)
+    }
+
     public func reset() {
         resolvedDefaults?.removeObject(forKey: Self.key)
+        resolvedDefaults?.removeObject(forKey: Self.autoCleanKey)
     }
 
     private func toolIDs(_ value: Any?) -> Set<ToolID> {

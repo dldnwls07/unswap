@@ -4,7 +4,7 @@
 
 **Get your headroom back on the Mac you actually have.**
 
-> **Status:** Pre-release · **Gate 0** (v0.1 in active development — Process Guardian, manual cleanup only, unsigned ad-hoc builds)
+> **Status:** Pre-release · **Gate 0** (v0.1 in active development — Process Guardian, manual cleanup plus opt-in automatic cleanup of idle Gradle/Kotlin daemons, unsigned ad-hoc builds)
 
 <!-- TODO: GIF -->
 
@@ -20,7 +20,7 @@ Unswap is a lightweight Apple Silicon macOS menu bar app (`macOS 15+`, `arm64` o
 - Provides a lightweight menu bar interface and `unswap-cli` diagnostics (`unswap-cli scan --json`).
 
 ### What it does NOT do
-- **Never kills processes automatically in the background** (v0.1 is manual cleanup only).
+- **Never kills processes automatically unless you turn it on** — automatic cleanup is off by default. When enabled in Settings, it only stops idle Gradle/Kotlin daemons that pass the same pre-termination safety check as the manual button; protected tools are never touched. Node/Python/MCP are detect-only and disk caches always need your approval.
 - **Never uses `SIGKILL` (`kill -9`)** — termination uses `SIGTERM` only.
 - **Never kills unknown processes** — unrecognized or ambiguous processes are left untouched.
 - **Never touches root, system, or other users' processes** — strictly scoped to your current UID.
@@ -57,8 +57,8 @@ Identify ──▶ Assess ──▶ Approve ──▶ Revalidate ──▶ SIGTE
 
 | Target | Mode | Scope |
 | --- | --- | --- |
-| Gradle 8 / 9 daemons | Detect + manual cleanup | Safe `SIGTERM` cleanup after revalidation |
-| Kotlin 2.x compiler daemons | Detect + manual cleanup | Safe `SIGTERM` cleanup after revalidation |
+| Gradle 8 / 9 daemons | Detect + manual / opt-in automatic cleanup | Safe `SIGTERM` cleanup after revalidation |
+| Kotlin 2.x compiler daemons | Detect + manual / opt-in automatic cleanup | Safe `SIGTERM` cleanup after revalidation |
 | Node.js dev processes | Detect-only | Visibility & memory attribution only |
 | Python dev processes | Detect-only | Visibility & memory attribution only |
 | MCP servers | Detect-only | Visibility & memory attribution only |
