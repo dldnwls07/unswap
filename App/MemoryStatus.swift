@@ -19,6 +19,7 @@ final class UnswapMonitor {
     private(set) var processes: [GuardianProcess]?
     private(set) var processScanFailed = false
     private(set) var settings = SettingsStore().current()
+    private(set) var autoCleanEnabled = SettingsStore().autoCleanEnabled
     private(set) var cleaningIdentity: ProcessIdentity?
     private(set) var cleaningBatch = false
     private(set) var lastCleanupResult: CleanupResult?
@@ -41,6 +42,7 @@ final class UnswapMonitor {
     @ObservationIgnored private var cacheTask: Task<Void, Never>?
     @ObservationIgnored private var panelVisible = false
     @ObservationIgnored private var consecutiveProcessScanFailures = 0
+    @ObservationIgnored private var autoCleanGate = AutoCleanGate()
 
     var isCleaning: Bool { cleaningIdentity != nil || cleaningBatch }
     var canClearHistory: Bool { !isCleaning && historyWrites == 0 && !clearingHistory }
@@ -94,8 +96,15 @@ final class UnswapMonitor {
         applyGuardianSettings()
     }
 
+    func setAutoClean(_ enabled: Bool) {
+        settingsStore.setAutoCleanEnabled(enabled)
+        autoCleanEnabled = enabled
+        autoCleanGate.reset()
+    }
+
     private func applyGuardianSettings() {
         settings = settingsStore.current()
+        autoCleanEnabled = settingsStore.autoCleanEnabled
         processes = nil
         processScanFailed = false
         startPolling()
@@ -236,6 +245,13 @@ final class UnswapMonitor {
             processScanFailed = false
             consecutiveProcessScanFailures = 0
             scanDelayed = false
+            // Same batch path as the "Clean ready" button, so every target is revalidated right before SIGTERM.
+            // A separate Task: cleanAllReady cancels this polling task, and cancellation must not reach the executor.
+            // The gate offers each ready daemon once, so one that survives SIGTERM is not re-signaled every poll.
+            if autoCleanEnabled, canClean,
+               autoCleanGate.shouldClean(ready: rows.filter { $0.ready && $0.cleanupTool }.map(\.id)) {
+                Task { await cleanAllReady() }
+            }
         } catch {
             guard !Task.isCancelled else { return }
             consecutiveProcessScanFailures += 1

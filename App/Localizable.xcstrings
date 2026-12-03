@@ -2731,6 +2731,36 @@
         }
       }
     },
+    "Automatic cleanup": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자동 정리"
+          }
+        }
+      }
+    },
+    "Clean idle Gradle and Kotlin daemons automatically": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유휴 Gradle·Kotlin 데몬을 자동으로 정리"
+          }
+        }
+      }
+    },
+    "Off by default. Only daemons that reach the idle threshold and pass the safety check right before stopping are cleaned. Protected tools are never touched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기본값은 꺼짐입니다. 유휴 기준에 도달하고 종료 직전 안전 검사를 통과한 데몬만 정리합니다. 보호한 도구는 건드리지 않습니다."
+          }
+        }
+      }
+    },
     "Protect Gradle": {
       "localizations": {
         "ko": {

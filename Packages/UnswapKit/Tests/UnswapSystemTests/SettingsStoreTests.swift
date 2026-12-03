@@ -21,6 +21,22 @@ import UnswapCore
     #expect(SettingsStore(suiteName: suite).current() == CoreSettings())
 }
 
+@Test func autoCleanIsOffByDefaultSurvivesGuardianSaveAndClearsOnReset() throws {
+    let suite = "unswap-tests.\(UUID())"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+
+    let store = SettingsStore(suiteName: suite)
+    #expect(store.autoCleanEnabled == false)
+
+    store.setAutoCleanEnabled(true)
+    store.save(idleMinutes: 30, protectedTools: [], disabledRules: [])
+    #expect(SettingsStore(suiteName: suite).autoCleanEnabled)
+
+    store.reset()
+    #expect(SettingsStore(suiteName: suite).autoCleanEnabled == false)
+}
+
 @Test func usesStandardDefaultsWhenSuiteMatchesOwnBundleID() {
     let store = SettingsStore(
         suiteName: "io.github.dldnwls07.unswap",

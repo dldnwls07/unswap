@@ -65,6 +65,19 @@ struct AppSettingsView: View {
                 )
                 .foregroundStyle(.secondary)
             }
+            Section {
+                Toggle("Clean idle Gradle and Kotlin daemons automatically", isOn: Binding(
+                    get: { monitor.autoCleanEnabled },
+                    set: { monitor.setAutoClean($0) }
+                ))
+            } header: {
+                Text("Automatic cleanup")
+            } footer: {
+                Text("""
+                Off by default. Only daemons that reach the idle threshold and pass the safety check \
+                right before stopping are cleaned. Protected tools are never touched.
+                """)
+            }
             Section("Protected tools") {
                 Toggle("Protect Gradle", isOn: protection(for: .gradle))
                 Toggle("Protect Kotlin", isOn: protection(for: .kotlinDaemon))

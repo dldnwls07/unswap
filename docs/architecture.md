@@ -24,7 +24,7 @@ Sample → Identify → Assess → Present → Approve → Revalidate → Act �
 | Sample (기본 30초) | Engine · LibprocSource |
 | Identify (도구 · 역할 · 버전) | RuleRegistry · ToolRule.identify |
 | Assess (활동 이력 + 근거) | ActivityTracker · SafetyValidator |
-| Present / Approve | AppStore → UI (v0.3부터 opt-in 자동) |
+| Present / Approve | AppStore → UI (Gradle·Kotlin은 opt-in 자동, 2026-12-03부터) |
 | Revalidate (실행 직전) | CleanupExecutor |
 | Act (SIGTERM, 종료 감시) | CleanupExecutor · SignalTerminator |
 | Measure (10초 뒤 재측정) | CleanupExecutor |
@@ -102,7 +102,7 @@ docs/                        이 문서들
 | Active | 활동 근거가 하나라도 있음 | 없음 |
 | Observing | 조용해진 지 90초 미만 | 없음 |
 | Idle | 90초 이상 조용, 유휴 기준 미만 | 상세 화면에서 수동 정리 (확인 1회) |
-| Safe to Clean | 유휴 기준(기본 60분) 이상 | 패널 원클릭, 배지, v0.3 자동 정리 |
+| Safe to Clean | 유휴 기준(기본 60분) 이상 | 패널 원클릭, 배지, opt-in 자동 정리(Gradle·Kotlin) |
 
 - 정리 버튼은 정리 지원 Rule(Gradle, Kotlin)에만. 탐지 전용은 Idle까지만.
 - 미지원 버전 · 버전 추출 실패 → 정리 비활성, Idle까지만.
