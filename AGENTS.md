@@ -51,6 +51,19 @@ Every change to Swift code must preserve these invariants:
 5. **Pure Core with injected ports**: `UnswapCore` depends only on protocol ports (`ProcessSource`, `MemorySource`, etc.). `UnswapSystem` provides live implementations; unit tests inject deterministic fixtures and fakes.
 6. **Current-UID processes only**: Process enumeration and inspection are strictly scoped to processes owned by the current user (`getuid()`). Never inspect, classify, or signal root, system, or other users' processes.
 
+## Design Principles
+
+How we design and review code. The Structural Invariants above always win; these principles explain how to structure code so they stay easy to keep. Notion mirror: "13. 설계 원칙".
+
+1. **Safety invariants first.** If a convenience (reuse, brevity, consistency) conflicts with an invariant above, the invariant wins.
+2. **Dependencies point one way: `App` → `UnswapSystem` → `UnswapCore`.** `UnswapCore` knows neither system APIs nor UI and imports only `Foundation`. SwiftPM enforces this (`UnswapCore` declares no dependencies); do not add `Darwin`, `AppKit`, or `SwiftUI` imports to it.
+3. **Core judges, App displays.** The App never recomputes a verdict or evidence; it shows what Core returned (`ProcessState`, `Evidence`), for example through `Engine.latestEvidence`. Show the reason before offering any cleanup action.
+4. **Confine dangerous operations to one file and enforce it with types and lint.** A new dangerous operation (deleting, terminating, spawning) gets one home file plus a type-gated token or a SwiftLint rule, not just a sentence in a document.
+5. **Build only what v0.1 needs, and look for existing code first.** Search for an existing type or helper before writing a new one (the diagnostic report reuses `HardwareInfoReader` and the CLI's scan serialization). Out-of-scope features stay out.
+6. **One source of truth.** Notion is the source for specs and `docs/` mirrors it; verdict evidence comes from Core only. Do not keep the same fact in two places.
+
+Review questions: does the change weaken an invariant (1)? does `UnswapCore` import anything beyond `Foundation` (2)? does App code compute a verdict itself (3)? does equivalent code already exist (5)? is a value or message written in two places (6)?
+
 ## Privacy Rules
 
 - **Never read environment variables of other processes**: When inspecting process arguments (e.g., `KERN_PROCARGS2`), discard the environment block and retain `argv` only. Environment variables frequently contain API keys, cloud credentials, and tokens.
