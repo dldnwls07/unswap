@@ -1,22 +1,60 @@
 [English](README.md) · [한국어](README.ko.md)
 
-# Unswap
+<div align="center">
+  <img src="docs/images/app-icon.png" alt="Unswap" width="96" height="96" />
+  <h1>Unswap</h1>
+  <p><strong>지금 쓰고 있는 맥의 메모리 여유 공간을 되찾으세요.</strong><br /><sub><em>Get your headroom back on the Mac you actually have.</em></sub></p>
+  <p>
+    <code>v0.1.0</code> · macOS 15+ · Apple Silicon (<code>arm64</code>) · 텔레메트리 없음 · MIT 라이선스
+  </p>
+  <p>
+    <a href="#주요-기능">주요 기능</a> ·
+    <a href="#안전-모델">안전 모델</a> ·
+    <a href="#지원-프로세스-규칙-v01">지원 규칙</a> ·
+    <a href="#지원-개발자-캐시-v01">개발자 캐시</a> ·
+    <a href="#cli-unswap-cli">CLI</a> ·
+    <a href="#미서명-빌드-설치-방법-v01">설치</a> ·
+    <a href="#소스에서-빌드하기">빌드</a> ·
+    <a href="#자주-묻는-질문-faq">FAQ</a>
+  </p>
+</div>
 
-**지금 쓰고 있는 맥의 메모리 여유 공간을 되찾으세요.**  
-*(Get your headroom back on the Mac you actually have.)*
+Unswap은 Apple Silicon 맥(`macOS 15+`, `arm64` 전용)을 위한 가벼운 메뉴 막대 앱 및 CLI(`unswap-cli`)입니다. 잊고 있던 개발용 백그라운드 프로세스와 비대해진 캐시/임시 파일을 감지하고, 근거를 확인한 뒤 안전하게 정리할 수 있도록 돕습니다.
 
-> **상태:** **v0.1.0** — Process Guardian, 허용 목록 기반 개발자 캐시 정리, 유휴 Gradle/Kotlin 데몬 수동 및 선택형(opt-in) 자동 정리, 미서명 ad-hoc 빌드
+<p align="center">
+  <img src="docs/images/caches-ko.png" alt="Unswap 개발자 캐시 및 안전 확인 인스펙터" width="820" />
+</p>
 
-<!-- TODO: GIF -->
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/dashboard-ko.png" alt="Unswap 하드웨어 대시보드" width="100%" /><br />
+      <sub><strong>대시보드</strong> — 하드웨어 정보, 탐지된 프로세스·캐시 및 확보한 메모리 요약</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/memory-ko.png" alt="Unswap 메모리 압박 그래프 및 세부 항목" width="100%" /><br />
+      <sub><strong>메모리</strong> — 최근 15분 압박 추이, 스왑 사용량 및 세부 항목 분석</sub>
+    </td>
+  </tr>
+</table>
 
-Unswap은 Apple Silicon 맥(`macOS 15+`, `arm64` 전용)을 위한 가벼운 메뉴 막대 앱 및 CLI(`unswap-cli`)입니다. 잊고 있던 개발용 백그라운드 프로세스와 비대해진 캐시/임시 파일을 감지하고, 안전하게 정리할 수 있도록 돕습니다.
+---
+
+## 주요 기능
+
+- **메뉴 막대 및 빠른 팝오버**: 실시간 메모리 압박 표시와 빠른 정리 버튼을 제공하며, 백그라운드 동작 모드(`Cmd+Q`/`Cmd+W` 시 메뉴 막대 유지, 창 닫기만 유지, 함께 종료)를 선택할 수 있습니다.
+- **Process Guardian**: `.inspector` 패널로 판정 근거를 보여주고, 원클릭 일괄 정리(Gradle 우선 종료 → 재스캔 → Kotlin) 및 선택형(기본값 꺼짐) 유휴 Gradle/Kotlin 데몬 자동 정리를 지원합니다.
+- **허용 목록 기반 개발자 캐시 정리**: 허용 목록에 등록된 개발자 캐시 32개 경로만 스캔하며, 유지되는 항목·복구 방식·실행 중인 Gradle/Kotlin 데몬 차단 여부를 안내한 뒤 macOS 휴지통으로 안전하게 이동합니다.
+- **정리 기록 (History)**: 로컬 `history.jsonl`에 정리 내역을 저장하고, 종료 10초 뒤 실제 확보된 메모리와 데몬 재실행(respawn) 여부를 추적합니다.
+- **대시보드 및 메모리 화면**: Apple Silicon 사양, 디스크 여유 공간, 스왑 사용량, 최근 15분 메모리 압박 그래프 및 앱/와이어드/압축/여유 메모리 세부 내역을 제공합니다.
+- **차분한 네이티브 디자인**: SwiftUI/AppKit 기반 macOS 15+ 디자인, 절제된 macOS 26+ Liquid Glass 컨트롤, 동작 줄이기(Reduce Motion) 지원, 한국어/영어 현지화를 제공합니다.
 
 ---
 
 ## 하는 일 / 하지 않는 일
 
 ### 하는 일
-- RAM과 스왑을 점유 중인 개발 프로세스를 감지합니다. (Gradle 8/9, Kotlin 2.x 데몬은 안전 수동 / 선택형 자동 정리 지원, Node/Python/MCP 프로세스는 감지 전용)
+- RAM과 스왑을 점유 중인 개발 프로세스를 감지합니다. (Gradle 8/9, Kotlin 2.x 데몬은 안전 수동 / 선택형 자동 정리 지원, Node.js/Python/MCP 서버는 감지 전용)
 - 허용 목록에 등록된 개발자 캐시를 스캔하고, 승인한 항목만 macOS 휴지통으로 안전하게 이동해 언제든 복원할 수 있습니다.
 - 프로세스 식별 정보, 메모리 점유량, 안전 판정 근거, 정리 기록(History), 하드웨어 대시보드와 단축키(`Cmd+1`–`5`, `Cmd+R`, `Cmd+,`)를 제공합니다.
 - 가벼운 메뉴 막대 UI와 `unswap-cli` 명령(`scan`, `explain`, `clean`, `caches`, `watch`, `--help`, `--version`)을 제공합니다.
@@ -31,9 +69,9 @@ Unswap은 Apple Silicon 맥(`macOS 15+`, `arm64` 전용)을 위한 가벼운 메
 
 ---
 
-## 안전 모델 (Safety Model)
+## 안전 모델
 
-모든 정리 동작은 엄격한 5단계 파이프라인을 거칩니다:
+모든 프로세스 정리 동작은 엄격한 5단계 파이프라인을 거칩니다:
 
 ```text
 Identify (식별) ──▶ Assess (판단) ──▶ Approve (승인) ──▶ Revalidate (재검증) ──▶ SIGTERM only
@@ -41,51 +79,95 @@ Identify (식별) ──▶ Assess (판단) ──▶ Approve (승인) ──▶
 
 1. **Identify (식별)**: 현재 UID 소유 프로세스의 `argv`만 확인합니다(환경 변수는 버립니다).
 2. **Assess (판단)**: 순수 도메인 규칙이 안전한 정리 대상인지 판별합니다. **Unknown 프로세스는 절대 종료하지 않습니다.**
-3. **Approve (승인)**: 사용자가 UI 또는 CLI에서 직접 승인한 대상만 진행합니다.
-4. **Revalidate (재검증)**: 시그널 전송 직전에 `PID`와 프로세스 시작 시각(`startMicros`)을 다시 대조해 PID 재사용 사고를 방지합니다.
-5. **SIGTERM only**: 격리된 단일 종료 경로(`SignalTerminator.swift`)를 통해서만 `SIGTERM`을 전송합니다.
+3. **Approve (승인)**: UI/CLI에서 사용자가 직접 승인한 대상(90초 유휴 기준) 또는 설정에서 켠 선택형 자동 정리(기본값 꺼짐, 유휴 Gradle/Kotlin 데몬 전용)만 진행하며, 두 경로 모두 동일한 재검증을 거칩니다.
+4. **Revalidate (재검증)**: 시그널 전송 직전에 `PID`, 프로세스 시작 시각(`startMicros`), 실행 파일 경로(`proc_pidpath` 실행 교체 검사), 보호 상태, 최소 3초간의 CPU/디스크 활동률을 다시 확인합니다.
+5. **SIGTERM only**: 격리된 단일 종료 경로(`SignalTerminator.swift`)가 `fileprivate` 이니셜라이저로 보호된 `RevalidatedTarget` 토큰만 받아 `SIGTERM`을 전송하며, SwiftLint 규칙으로 강제됩니다.
+
+### 캐시 안전 가드
+- **엄격한 허용 목록(32개 경로)**: `DevToolCacheCatalog`에 정확히 등록된 경로만 정리 대상으로 취급합니다.
+- **심볼릭 링크 및 컨테이너 별칭 차단**: 경로 내 심볼릭 링크와 샌드박스 컨테이너의 사용자 폴더 별칭(`Documents`, `Downloads`, `Desktop`, `Pictures`, `Music`, `Movies`)은 거부합니다.
+- **실행 중인 소유자 확인**: Gradle 또는 Kotlin 데몬/워커 프로세스가 실행 중이거나 프로세스 목록을 확인할 수 없을 때는 Gradle 캐시 정리를 차단합니다.
+- **보호 경로 제외 목록**: `.npmrc`, `.netrc`, `.pypirc`, `.ssh`, `.gnupg`, `.aws`, `.aws/cli/cache`, `.yarn/berry/cache`, `.jupyter/runtime`, `.cache/huggingface`, `.cache/torch`, `.cache/tensorflow`, `.cache/wandb`는 절대 건드리지 않습니다.
+- **휴지통 우선 복구**: 승인된 캐시는 영구 삭제 대신 macOS 휴지통으로 이동하므로 언제든 복원할 수 있습니다.
 
 ---
 
-## 개인정보 보호 (Privacy)
-
-- **텔레메트리 없음**: 사용량 추적, 분석, 크래시 자동 업로드가 전혀 없습니다.
-- **외부 요청 단 1건**: 주 1회 GitHub Releases에서 새 버전 여부를 확인하는 요청 외에는 어떠한 네트워크 통신도 하지 않습니다.
-- **민감 정보 비접근**: 다른 프로세스의 환경 변수를 읽지 않으며, `~/.npmrc` 및 자격 증명 파일에 접근하지 않습니다.
-
----
-
-## 지원 규칙 (v0.1)
+## 지원 프로세스 규칙 (v0.1)
 
 | 대상 | 모드 | 범위 |
 | --- | --- | --- |
-| Gradle 8 / 9 데몬 | 감지 + 수동 / 선택형 자동 정리 | 재검증 후 안전한 `SIGTERM` 정리 |
-| Kotlin 2.x 컴파일러 데몬 | 감지 + 수동 / 선택형 자동 정리 | 재검증 후 안전한 `SIGTERM` 정리 |
-| Node.js 개발 프로세스 | 감지 전용 (Detect-only) | 가시성 및 메모리 점유 표시 |
-| Python 개발 프로세스 | 감지 전용 (Detect-only) | 가시성 및 메모리 점유 표시 |
-| MCP 서버 | 감지 전용 (Detect-only) | 가시성 및 메모리 점유 표시 |
+| Gradle 8 / 9 데몬 | 감지 + 수동 / 선택형 자동 정리 | 재검증 후 안전한 `SIGTERM` 정리 (10초 유예, Kotlin보다 먼저 종료) |
+| Kotlin 2.x 컴파일러 데몬 | 감지 + 수동 / 선택형 자동 정리 | 재검증 후 안전한 `SIGTERM` 정리 (5초 유예) |
+| Node.js 개발 프로세스 | 감지 전용 (Detect-only) | 가시성, 작업 디렉터리 및 스크립트 맥락 표시 |
+| Python 개발 프로세스 | 감지 전용 (Detect-only) | 가시성, 작업 디렉터리 및 스크립트 맥락 표시 |
+| MCP 서버 (`npx`, `npm exec`, `uvx`, Node 진입점) | 감지 전용 (Detect-only) | 가시성 및 고아(orphan) 프로세스 표시 |
 
 ---
 
-## 소스에서 빌드하기
+## 지원 개발자 캐시 (v0.1)
 
-요구 사항:
-- Apple Silicon Mac (`arm64`), **macOS 15+**
-- **Xcode `27.2`** ([`.xcode-version`](.xcode-version) 참고)
+Unswap은 홈 디렉터리(`~/`) 아래의 허용 목록 32개 경로만 스캔합니다:
+
+| 생태계 | 도구 | 경로 | 안전 등급 | 복구 방식 |
+| --- | --- | --- | --- | --- |
+| Python | `uv` | `~/.cache/uv`, `~/Library/Caches/uv` | 안전 | 자동 재생성 |
+| Python | `pip` | `~/Library/Caches/pip`, `~/.cache/pip` | 안전 | 자동 재생성 |
+| Python | `Poetry` | `~/Library/Caches/pypoetry/{cache,artifacts}`, `~/.cache/pypoetry/{cache,artifacts}` | 안전 | 자동 재생성 |
+| JVM / Android | `Gradle` | `~/.gradle/caches`, `~/.gradle/wrapper/dists` *(Gradle/Kotlin 실행 중 차단)* | 안전 | 자동 재생성 |
+| JVM / Android | `Maven` | `~/.m2/repository` *(기본 미선택)* | 주의 | 로컬 아티팩트 포함 가능 |
+| Swift / Apple | `SwiftPM` | `~/Library/Caches/org.swift.swiftpm` | 안전 | 자동 재생성 |
+| Swift / Apple | `CocoaPods` | `~/Library/Caches/CocoaPods` | 안전 | 자동 재생성 |
+| JS / TS | `Bun` | `~/.bun/install/cache` | 안전 | 자동 재생성 |
+| JS / TS | `Deno` | `~/Library/Caches/deno`, `~/.cache/deno` | 안전 | 자동 재생성 |
+| JS / TS | `node-gyp` | `~/Library/Caches/node-gyp`, `~/.cache/node-gyp` | 안전 | 자동 재생성 |
+| JS / TS | `Electron` | `~/Library/Caches/electron`, `~/Library/Caches/electron-builder` | 안전 | 자동 재생성 |
+| JS / TS | `Playwright` | `~/Library/Caches/ms-playwright`, `~/.cache/ms-playwright` *(기본 미선택)* | 주의 | 수동 재설치 필요 |
+| JS / TS | `Puppeteer` | `~/.cache/puppeteer` *(기본 미선택)* | 주의 | 수동 재설치 필요 |
+| Rust | `Cargo` | `~/.cargo/registry/{cache,index}`, `~/.cargo/git/{db,checkouts}` | 안전 | 자동 재생성 |
+| Go | `Go build` | `~/Library/Caches/go-build` | 안전 | 자동 재생성 |
+| Dart / Flutter | `Pub` | `~/.pub-cache/{hosted,git}` *(기본 미선택)* | 주의 | 수동 재설치 필요 |
+| .NET | `NuGet` | `~/.local/share/NuGet/http-cache` *(기본 미선택)* | 안전 | 자동 재생성 |
+| .NET | `NuGet` | `~/.nuget/packages` *(기본 미선택)* | 주의 | 로컬 아티팩트 포함 가능 |
+
+인증·자격 증명 및 ML 모델 캐시 경로(`.npmrc`, `.netrc`, `.pypirc`, `.ssh`, `.gnupg`, `.aws`, `.aws/cli/cache`, `.yarn/berry/cache`, `.jupyter/runtime`, `.cache/huggingface`, `.cache/torch`, `.cache/tensorflow`, `.cache/wandb`)는 명시적으로 제외되어 스캔하거나 수정하지 않습니다.
+
+---
+
+## CLI (`unswap-cli`)
 
 ```sh
-git clone https://github.com/dldnwls07/unswap.git
-cd unswap/Packages/UnswapKit
-swift build
-swift test
+unswap-cli scan --json [--raw] [--all] [--interval <sec>]
+unswap-cli explain <pid> [--interval <sec>]
+unswap-cli clean <pid> [--dry-run] [--interval <sec>]
+unswap-cli caches [--json]
+unswap-cli caches clean <id> [--dry-run]
+unswap-cli watch [--interval <sec>] [--count <n>] [--json]
+unswap-cli --help | -h | --version | -v
 ```
 
-저장소 루트에서 SwiftLint 실행하기:
+| 명령 | 설명 |
+| --- | --- |
+| `scan --json` | 현재 UID 프로세스 진단 결과를 JSON으로 출력합니다 (`--raw`, `--all`, `--interval <sec>`). |
+| `explain <pid>` | 단일 PID의 규칙 매칭 결과, 식별 정보 및 안전 근거를 출력합니다. |
+| `clean <pid>` | 안전 후보에 대해 재검증 후 `SIGTERM` 정리 파이프라인을 실행합니다 (`--dry-run` 시 시그널 미전송). |
+| `caches` | 발견된 허용 목록 개발자 캐시를 나열합니다 (`--json` 지원). `caches clean <id> [--dry-run]`으로 휴지통 이동을 수행합니다. |
+| `watch` | 주기적 프로세스 스캔 결과를 스트리밍합니다 (리다이렉션 유실 방지를 위한 줄 버퍼 출력; `--interval`, `--count`, `--json`). |
 
-```sh
-./scripts/install-swiftlint.sh
-./.tools/bin/swiftlint lint --config .swiftlint.yml
-```
+---
+
+## 단축키
+
+| 단축키 | 동작 |
+| --- | --- |
+| `Cmd+1` | 대시보드 |
+| `Cmd+2` | 개발 프로세스 |
+| `Cmd+3` | 캐시 |
+| `Cmd+4` | 기록 |
+| `Cmd+5` | 메모리 |
+| `Cmd+,` | 설정 |
+| `Cmd+R` | 캐시 새로고침 |
+| `Cmd+O` | 메인 창 열기 (메뉴 막대 팝오버에서) |
+| `Cmd+Q` / `Cmd+Opt+Q` | 백그라운드 동작 모드에 따라 창 닫기 또는 Unswap 종료 |
 
 ---
 
@@ -94,7 +176,7 @@ swift test
 v0.1은 **미서명(ad-hoc 서명)** 빌드로 배포됩니다. 아래 세 가지 방법 중 하나를 선택하세요.
 
 ### 방법 1: 소스에서 직접 빌드
-위의 [소스에서 빌드하기](#소스에서-빌드하기) 절차를 따라 로컬에서 직접 빌드합니다.
+아래의 [소스에서 빌드하기](#소스에서-빌드하기) 절차를 따라 `Unswap.app`과 `unswap-cli`를 로컬에서 직접 빌드합니다.
 
 ### 방법 2: `curl` + SHA-256 검증
 릴리스 아카이브와 체크섬 파일을 내려받아 검증한 뒤 실행합니다:
@@ -116,7 +198,44 @@ v0.1 빌드는 Apple 공증(Notarization)이 적용되지 않아 브라우저로
 
 ---
 
-## 제거 방법 (Uninstall)
+## 소스에서 빌드하기
+
+요구 사항:
+- Apple Silicon Mac (`arm64`), **macOS 15+**
+- **Xcode `27.2`** ([`.xcode-version`](.xcode-version) 참고)
+
+```sh
+git clone https://github.com/dldnwls07/unswap.git
+cd unswap
+
+# 1. UnswapKit + unswap-cli 빌드 및 테스트
+cd Packages/UnswapKit
+swift build -Xswiftc -warnings-as-errors
+swift test -Xswiftc -warnings-as-errors
+cd ../..
+
+# 2. Unswap.app 빌드 (ad-hoc 서명 Release)
+xcodebuild -project Unswap.xcodeproj -scheme Unswap -configuration Release \
+  -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/release-derived \
+  ARCHS=arm64 CODE_SIGN_IDENTITY="-" ENABLE_HARDENED_RUNTIME=YES \
+  SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build
+
+# 3. SwiftLint 실행
+./scripts/install-swiftlint.sh
+./.tools/bin/swiftlint lint --config .swiftlint.yml
+```
+
+---
+
+## 개인정보 보호
+
+- **텔레메트리 없음**: 사용량 추적, 분석, 크래시 자동 업로드가 전혀 없습니다.
+- **외부 요청 단 1건**: 주 1회 GitHub Releases에서 새 버전 여부를 확인하는 요청 외에는 어떠한 네트워크 통신도 하지 않습니다.
+- **민감 정보 비접근**: 다른 프로세스의 환경 변수를 읽지 않으며, `~/.npmrc` 및 자격 증명 파일에 접근하지 않습니다.
+
+---
+
+## 제거 방법
 
 Mac에서 Unswap을 완전히 삭제하려면:
 
@@ -141,6 +260,16 @@ Mac에서 Unswap을 완전히 삭제하려면:
 
 ### 그냥 `idletimeout`을 설정하면 되지 않나요?
 도구별 `idletimeout`은 해당 옵션을 지원하는 일부 도구에만 적용되며, 기본 대기 시간도 긴 경우가 많습니다(예: Gradle 데몬 기본값 3시간). Kotlin, IDE가 띄운 워커, Node, Python, MCP 서버에는 통합된 타임아웃 제어가 없거나 일관되지 않습니다. 무엇보다 메모리 압박은 몇 시간 뒤가 아니라 **지금** 프로젝트를 전환하는 순간 발생합니다.
+
+---
+
+## 문서
+
+- [CHANGELOG.md](CHANGELOG.md) — 릴리스 기록 및 주요 변경 사항
+- [docs/architecture.md](docs/architecture.md) — 구조 불변식, 모듈 경계, 판정 모델 및 정리 설계
+- [docs/design-system.md](docs/design-system.md) — Calm Design 토큰, Liquid Glass 정책 및 접근성 식별자
+- [docs/gate0-results.md](docs/gate0-results.md) — v0.1 규칙을 뒷받침하는 실기기 측정 기록
+- [SECURITY.md](SECURITY.md) — 보안 취약점 제보 절차
 
 ---
 
