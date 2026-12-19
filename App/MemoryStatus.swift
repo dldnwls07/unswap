@@ -332,7 +332,8 @@ struct MemoryStatusView: View {
                     .foregroundStyle(Color(nsColor: stats.pressure.color))
                     .font(.subheadline.weight(.semibold))
                 if let percent = stats.pressurePercent {
-                    Text(verbatim: "\(percent)%")
+                    // Labelled: a bare "24%" next to "Room available" read as 24% of memory free.
+                    Text("Pressure \(percent)%")
                         .foregroundStyle(.secondary)
                         .font(.subheadline)
                         .monospacedDigit()

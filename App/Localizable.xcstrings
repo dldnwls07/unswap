@@ -2581,6 +2581,16 @@
         }
       }
     },
+    "Pressure %lld%%": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "압력 %lld%%"
+          }
+        }
+      }
+    },
     "Previously downloaded Python wheels and HTTP response cache.": {
       "localizations": {
         "ko": {
