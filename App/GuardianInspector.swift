@@ -88,7 +88,9 @@ struct GuardianInspectorPane: View {
             Button(isProtected ? "Remove tool protection" : "Protect this tool") {
                 monitor.setProtection(!isProtected, for: process.match.tool)
             }
-            if process.canCleanManually {
+            if monitor.cleaningIdentity == process.id {
+                StoppingIndicator()
+            } else if process.canCleanManually {
                 if armedIdentity == process.id {
                     HStack(spacing: 8) {
                         Button("Confirm stop (SIGTERM)", role: .destructive) {
@@ -313,4 +315,15 @@ extension ToolID {
 
 func guardianBytes(_ bytes: UInt64) -> String {
     ByteCountFormatter.string(fromByteCount: Int64(clamping: bytes), countStyle: .memory)
+}
+
+/// Shown while SIGTERM and its grace period run; a batch can take up to 15 s.
+struct StoppingIndicator: View {
+    var body: some View {
+        HStack(spacing: 6) {
+            ProgressView().controlSize(.small)
+            Text("Stopping…")
+        }
+        .foregroundStyle(.secondary)
+    }
 }

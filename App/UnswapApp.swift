@@ -231,12 +231,16 @@ struct UnswapApp: App {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Button("Clean ready (\(readyCount))") {
-                            Task { await monitor.cleanAllReady() }
+                        if monitor.cleaningBatch {
+                            StoppingIndicator().font(.caption)
+                        } else {
+                            Button("Clean ready (\(readyCount))") {
+                                Task { await monitor.cleanAllReady() }
+                            }
+                            .buttonStyle(.link)
+                            .font(.caption)
+                            .disabled(!monitor.canClean)
                         }
-                        .buttonStyle(.link)
-                        .font(.caption)
-                        .disabled(!monitor.canClean)
                     }
                 }
                 ForEach(rows.prefix(4)) { row in

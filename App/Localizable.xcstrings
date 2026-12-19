@@ -3491,6 +3491,16 @@
         }
       }
     },
+    "Stopping…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중지하는 중…"
+          }
+        }
+      }
+    },
     "Supported for cleanup": {
       "localizations": {
         "ko": {

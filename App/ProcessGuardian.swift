@@ -333,10 +333,14 @@ struct GuardianProcessList: View {
         .toolbar {
             if readyCount > 0 {
                 ToolbarItem(placement: .automatic) {
-                    Button("Clean ready (\(readyCount))") {
-                        Task { await monitor.cleanAllReady() }
+                    if monitor.cleaningBatch {
+                        StoppingIndicator()
+                    } else {
+                        Button("Clean ready (\(readyCount))") {
+                            Task { await monitor.cleanAllReady() }
+                        }
+                        .disabled(!monitor.canClean)
                     }
-                    .disabled(!monitor.canClean)
                 }
             }
             ToolbarItem(placement: .automatic) {
