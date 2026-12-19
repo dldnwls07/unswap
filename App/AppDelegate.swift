@@ -48,7 +48,7 @@ final class UnswapAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if explicitQuitRequested || isSystemShuttingDown || isSystemQuitEvent() {
+        if explicitQuitRequested || isSystemShuttingDown || isQuitAppleEvent() {
             return .terminateNow
         }
         if BackgroundMode.current.keepsRunningOnQuitShortcut {
@@ -108,19 +108,12 @@ final class UnswapAppDelegate: NSObject, NSApplicationDelegate {
         window.canBecomeMain && !(window is NSPanel) && !isStatusBarWindow(window)
     }
 
-    private func isSystemQuitEvent() -> Bool {
-        guard let reason = NSAppleEventManager.shared()
-            .currentAppleEvent?
-            .attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason))?
-            .typeCodeValue else {
-            return false
-        }
-        let systemReasons: Set<OSType> = [
-            OSType(kAEShutDown),
-            OSType(kAERestart),
-            OSType(kAELogOut)
-        ]
-        return systemReasons.contains(reason)
+    // Cmd+Q never gets here (the app menu routes it to handleQuitShortcut), so a quit Apple Event
+    // comes from outside: logout, osascript, Activity Monitor, or an installer such as Homebrew.
+    private func isQuitAppleEvent() -> Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent else { return false }
+        return event.eventClass == AEEventClass(kCoreEventClass)
+            && event.eventID == AEEventID(kAEQuitApplication)
     }
 
     // Stops WindowServer Invalid window log spam on macOS 26+ when menu bar labels refresh while inactive.
