@@ -2,7 +2,7 @@ import Foundation
 import UnswapCore
 import UnswapSystem
 
-enum CachesCommand {
+enum CachesCommand: Equatable {
     case list(json: Bool)
     case clean(rootID: String, dryRun: Bool)
 
@@ -106,7 +106,7 @@ private func printList(_ entries: [CacheEntryStatus]) {
 
 private func cleanCache(rootID: String, dryRun: Bool) async -> Int32 {
     guard let root = DevToolCacheCatalog.roots.first(where: { $0.id == rootID }) else {
-        print("Refused: unknown cache id '\(rootID)'.")
+        writeCLIStderr("Refused: unknown cache id '\(rootID)'.")
         return 1
     }
     let displayPath = "~/\(root.relativePath)"
@@ -114,7 +114,7 @@ private func cleanCache(rootID: String, dryRun: Bool) async -> Int32 {
     if dryRun {
         guard let normalizedHome = DevToolCacheCatalog.normalizeLexicalPath(NSHomeDirectory()),
               normalizedHome != "/" else {
-            print("Refused: invalid home directory.")
+            writeCLIStderr("Refused: invalid home directory.")
             return 1
         }
         let sink = CacheCleanupSink(
@@ -127,7 +127,7 @@ private func cleanCache(rootID: String, dryRun: Bool) async -> Int32 {
             print("Dry run: would move \(displayPath) to Trash.")
             return 0
         case .refused(let reason):
-            print("Refused \(displayPath): \(describeRefusal(reason)).")
+            writeCLIStderr("Refused \(displayPath): \(describeRefusal(reason)).")
             return 1
         case .cleaned, .failed:
             return 1
@@ -139,10 +139,10 @@ private func cleanCache(rootID: String, dryRun: Bool) async -> Int32 {
         print(trashed ? "Moved \(displayPath) to Trash." : "Removed \(displayPath).")
         return 0
     case .refused(let reason):
-        print("Refused \(displayPath): \(describeRefusal(reason)).")
+        writeCLIStderr("Refused \(displayPath): \(describeRefusal(reason)).")
         return 1
     case .failed(let message):
-        print("Failed to clean \(displayPath): \(message)")
+        writeCLIStderr("Failed to clean \(displayPath): \(message)")
         return 1
     case .wouldClean:
         return 1

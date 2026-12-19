@@ -101,6 +101,32 @@ private func match(_ process: ProcessSnapshot) -> ToolMatch? {
     #expect(match(pluginMCP)?.detail == "data-analytics")
 }
 
+@Test func disambiguatesGenericMCPEntryScriptsByParentFolder() throws {
+    let citationsMCP = ProcessSnapshot(
+        id: ProcessIdentity(pid: 31399, startMicros: 1),
+        parentPID: 1010,
+        executablePath: "/opt/homebrew/bin/node",
+        arguments: ["node", "sidecars/citations_viewer/dist/mcp_entry"],
+        cpuTime: .zero, diskIOBytes: 0, physFootprint: 0,
+        listeningPorts: [], establishedConnections: 0,
+        workingDirectory: "/Users/alice/.gemini/config/plugins/scientific-literature"
+    )
+    let datasetMCP = ProcessSnapshot(
+        id: ProcessIdentity(pid: 31400, startMicros: 1),
+        parentPID: 1010,
+        executablePath: "/opt/homebrew/bin/node",
+        arguments: ["node", "sidecars/dataset_viewer/dist/mcp_entry.mjs"],
+        cpuTime: .zero, diskIOBytes: 0, physFootprint: 0,
+        listeningPorts: [], establishedConnections: 0,
+        workingDirectory: "/Users/alice/.gemini/config/plugins/scientific-literature"
+    )
+    let citationsMatch = try #require(match(citationsMCP))
+    #expect(citationsMatch.detail == "citations_viewer")
+    #expect(match(datasetMCP)?.detail == "dataset_viewer")
+    let citationsDesc = ProcessDescriptor.describe(citationsMCP, in: ProcessTree([citationsMCP]), match: citationsMatch)
+    #expect(citationsDesc.commandSummary == "node …")
+}
+
 @Test func extractsNodePythonAndParentContext() {
     let parentApp = ProcessSnapshot(
         id: ProcessIdentity(pid: 1010, startMicros: 1), parentPID: 1,

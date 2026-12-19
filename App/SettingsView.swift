@@ -10,7 +10,14 @@ struct AppSettingsView: View {
     @AppStorage(BackgroundMode.storageKey) private var backgroundModeRaw = BackgroundMode.alwaysKeepRunning.rawValue
     @State private var status = SMAppService.mainApp.status
     @State private var error: String?
+    @State private var idleMinutesDraft: Int
+    @FocusState private var idleFieldFocused: Bool
     private var launchAtLogin: Bool { status == .enabled || status == .requiresApproval }
+
+    init(monitor: UnswapMonitor) {
+        self.monitor = monitor
+        _idleMinutesDraft = State(initialValue: monitor.idleMinutes)
+    }
 
     private var backgroundModeBinding: Binding<BackgroundMode> {
         Binding(
@@ -50,10 +57,20 @@ struct AppSettingsView: View {
                 LabeledContent("Idle threshold") {
                     HStack(spacing: 6) {
                         // Typed values are clamped to 15...180 by SettingsStore on save.
-                        TextField("Idle threshold", value: idleMinutesBinding, format: .number)
+                        TextField("Idle threshold", value: $idleMinutesDraft, format: .number)
                             .labelsHidden()
+                            .textFieldStyle(.roundedBorder)
                             .multilineTextAlignment(.trailing)
-                            .frame(width: 52)
+                            .frame(width: 58)
+                            .accessibilityIdentifier(UnswapAccessibilityID.settingsIdleThreshold)
+                            .focused($idleFieldFocused)
+                            .onSubmit(commitIdleMinutes)
+                            .onChange(of: idleFieldFocused) { _, focused in
+                                if !focused { commitIdleMinutes() }
+                            }
+                            .onChange(of: monitor.idleMinutes) { _, updated in
+                                idleMinutesDraft = updated
+                            }
                         Text("min")
                             .foregroundStyle(.secondary)
                         Stepper("Idle threshold", value: idleMinutesBinding, in: 15...180, step: 5)
@@ -70,6 +87,7 @@ struct AppSettingsView: View {
                     get: { monitor.autoCleanEnabled },
                     set: { monitor.setAutoClean($0) }
                 ))
+                .accessibilityIdentifier(UnswapAccessibilityID.settingsAutoCleanToggle)
             } header: {
                 Text("Automatic cleanup")
             } footer: {
@@ -116,13 +134,28 @@ struct AppSettingsView: View {
                 Task { await monitor.checkForUpdates() }
             }
             .disabled(monitor.updates.checkingManually)
+            .accessibilityIdentifier(UnswapAccessibilityID.settingsCheckForUpdates)
             if monitor.updates.checkingManually {
-                ProgressView().controlSize(.small)
+                ProgressView().controlSize(.small).motionActionTransition()
             }
             updateStatusView
+                .motionActionTransition()
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
+        .motionSpringAnimation(value: monitor.updates.checkingManually)
+        .motionSpringAnimation(value: monitor.updates.state)
+    }
+
+    private func commitIdleMinutes() {
+        let clamped = min(max(idleMinutesDraft, 15), 180)
+        idleMinutesDraft = clamped
+        guard clamped != monitor.idleMinutes else { return }
+        monitor.updateGuardian(
+            idleMinutes: clamped,
+            protectedTools: monitor.settings.protectedTools,
+            disabledRules: monitor.settings.disabledRules
+        )
     }
 
     private var idleMinutesBinding: Binding<Int> {
@@ -182,8 +215,14 @@ struct AppSettingsView: View {
         case .idle:
             EmptyView()
         case .upToDate:
-            Text("Unswap is up to date.")
-                .foregroundStyle(.secondary)
+            Label {
+                Text("Unswap is up to date.")
+            } icon: {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(UnswapTone.safe.color)
+                    .morphSymbol()
+            }
+            .foregroundStyle(.secondary)
         case .rateLimited:
             Text("GitHub rate limit reached. Try again later.")
                 .foregroundStyle(.secondary)

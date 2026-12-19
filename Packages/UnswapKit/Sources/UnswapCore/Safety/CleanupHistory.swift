@@ -148,8 +148,10 @@ public struct CleanupRecorder: Sendable {
 
         var entries: [CleanupHistoryEntry] = []
         entries.reserveCapacity(classified.count)
+        // One new daemon replaces one cleaned daemon: charge each respawn to a single entry of the batch.
+        var chargedRespawns: Set<ProcessIdentity> = []
         for item in classified {
-            let entry = buildEntry(for: item, context: context)
+            let entry = buildEntry(for: item, context: context, chargedRespawns: &chargedRespawns)
             try? await history.append(entry)
             entries.append(entry)
         }
@@ -166,7 +168,9 @@ public struct CleanupRecorder: Sendable {
         let delaySeconds: Int
     }
 
-    private func buildEntry(for parsed: ClassifiedResult, context: BatchRecordContext) -> CleanupHistoryEntry {
+    private func buildEntry(
+        for parsed: ClassifiedResult, context: BatchRecordContext, chargedRespawns: inout Set<ProcessIdentity>
+    ) -> CleanupHistoryEntry {
         let beforeMemoryBytes = context.beforeSnapshots.first { $0.id == parsed.identity }?.physFootprint
         var measurement: CleanupHistoryMeasurement?
         let exited = parsed.outcome == .exited || parsed.outcome == .alreadyExited
@@ -178,7 +182,7 @@ public struct CleanupRecorder: Sendable {
                 tool: parsed.tool,
                 settings: context.settings
             )
-            let excludedIDs = preExisting.union(context.batchTargetIDs).union([parsed.identity])
+            let excludedIDs = preExisting.union(context.batchTargetIDs).union([parsed.identity]).union(chargedRespawns)
             let respawnedMatches = afterSnapshots.filter { snapshot in
                 guard !excludedIDs.contains(snapshot.id) else { return false }
                 return registry.match(
@@ -187,6 +191,7 @@ public struct CleanupRecorder: Sendable {
                     disabled: context.settings.disabledRules
                 )?.match.tool == parsed.tool
             }
+            chargedRespawns.formUnion(respawnedMatches.map(\.id))
             let reclaimed: UInt64? = beforeMemoryBytes.map { before in
                 let respawnBytes = respawnedMatches.reduce(UInt64(0)) { $0 &+ $1.physFootprint }
                 return before > respawnBytes ? before - respawnBytes : 0

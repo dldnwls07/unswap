@@ -4,6 +4,8 @@ import SwiftUI
 import UnswapCore
 import UnswapSystem
 
+enum LiveSurface { case panel, mainWindow }
+
 @Observable
 final class UnswapMonitor {
     struct Sample: Identifiable {
@@ -13,6 +15,8 @@ final class UnswapMonitor {
 
     private let started = ContinuousClock().now
     private(set) var hardware = HardwareInfoReader.read()
+    /// Reread every poll: cache cleanup, emptying the Trash and builds all change free space.
+    private(set) var disk = HardwareInfoReader.readDiskInfo()
     private(set) var current: MemoryStats?
     private(set) var samples: [Sample] = []
     private(set) var failed = false
@@ -29,6 +33,7 @@ final class UnswapMonitor {
     private var historyWrites = 0
     private var clearingHistory = false
     private(set) var caches: [CacheEntryStatus]?
+    private(set) var isRefreshingCaches = false
     private(set) var cleaningCacheID: String?
     private(set) var lastCacheOutcome: CacheCleanupOutcome?
     let updates = AppUpdateMonitor()
@@ -40,7 +45,9 @@ final class UnswapMonitor {
     @ObservationIgnored private var polling: Task<Void, Never>?
     @ObservationIgnored private var historyTask: Task<Void, Never>?
     @ObservationIgnored private var cacheTask: Task<Void, Never>?
-    @ObservationIgnored private var panelVisible = false
+    @ObservationIgnored private var lastCacheScanAt: ContinuousClock.Instant?
+    /// Surfaces showing live data; any of them switches polling to 3 s.
+    @ObservationIgnored private var visibleSurfaces: Set<LiveSurface> = []
     @ObservationIgnored private var consecutiveProcessScanFailures = 0
     @ObservationIgnored private var autoCleanGate = AutoCleanGate()
 
@@ -55,10 +62,12 @@ final class UnswapMonitor {
         refreshCaches()
     }
 
-    func setPanelVisible(_ visible: Bool) {
-        guard visible != panelVisible else { return }
-        panelVisible = visible
-        startPolling()
+    func setVisible(_ visible: Bool, surface: LiveSurface) {
+        let wasVisible = !visibleSurfaces.isEmpty
+        if visible { visibleSurfaces.insert(surface) } else { visibleSurfaces.remove(surface) }
+        guard wasVisible != !visibleSurfaces.isEmpty else { return }
+        // Showing scans now; hiding only slows down, so closing the panel costs no extra scan.
+        startPolling(scanNow: visible)
     }
 
     /// Stops all polling. Resuming forgets activity history so the paused gap never counts as idle.
@@ -102,10 +111,11 @@ final class UnswapMonitor {
         autoCleanGate.reset()
     }
 
+    /// Keeps the current rows until the rescan replaces them: clearing them left a spinner while paused
+    /// and made every stepper click flash. Cleanup rereads settings before each SIGTERM anyway.
     private func applyGuardianSettings() {
         settings = settingsStore.current()
         autoCleanEnabled = settingsStore.autoCleanEnabled
-        processes = nil
         processScanFailed = false
         startPolling()
     }
@@ -160,6 +170,7 @@ final class UnswapMonitor {
         reloadHistory()
     }
 
+    func refreshHistory() { if historyWrites == 0, !clearingHistory { reloadHistory() } }
     private func reloadHistory() {
         historyTask?.cancel()
         let guardian = guardian
@@ -170,20 +181,21 @@ final class UnswapMonitor {
         }
     }
 
-    func dismissCleanupResult() {
-        lastCleanupResult = nil
-        lastBatchSummary = nil
-    }
+    func dismissCleanupResult() { lastCleanupResult = nil; lastBatchSummary = nil }
 
-    func refreshCaches() {
+    func refreshCaches(ifOlderThan maxAge: Duration? = nil) {
+        if let maxAge, caches != nil, let last = lastCacheScanAt, last.duration(to: ContinuousClock().now) < maxAge {
+            return
+        }
         cacheTask?.cancel()
+        isRefreshingCaches = true
         let scanner = cacheScanner
         cacheTask = Task { [weak self] in
-            let entries = await Task.detached(priority: .utility) {
-                await scanner.scan()
-            }.value
+            let entries = await Task.detached(priority: .utility) { await scanner.scan() }.value
             guard !Task.isCancelled else { return }
             self?.caches = entries
+            self?.lastCacheScanAt = ContinuousClock().now
+            self?.isRefreshingCaches = false
         }
     }
 
@@ -199,25 +211,18 @@ final class UnswapMonitor {
         refreshCaches()
     }
 
-    func dismissCacheOutcome() {
-        lastCacheOutcome = nil
-    }
+    func dismissCacheOutcome() { lastCacheOutcome = nil }
+    func checkForUpdates() async { await updates.checkNow() }
+    private func triggerDueUpdateCheckIfNeeded() { updates.checkIfDue() }
 
-    func checkForUpdates() async {
-        await updates.checkNow()
-    }
-
-    private func triggerDueUpdateCheckIfNeeded() {
-        updates.checkIfDue()
-    }
-
-    private func startPolling() {
+    private func startPolling(scanNow: Bool = true) {
         polling?.cancel()
         guard !isPaused else { return }
-        let interval: Duration = .seconds(panelVisible ? 3 : 30)
+        let interval: Duration = .seconds(visibleSurfaces.isEmpty ? 30 : 3)
         let guardian = guardian
         let reader = memoryReader
         polling = Task { [weak self] in
+            if !scanNow { do { try await Task.sleep(for: interval) } catch { return } }
             while let settings = self?.settings, !Task.isCancelled {
                 self?.triggerDueUpdateCheckIfNeeded()
                 await self?.pollMemory(using: reader)
@@ -232,6 +237,9 @@ final class UnswapMonitor {
             let stats = try await reader.read()
             guard !Task.isCancelled else { return }
             record(stats)
+            // Off the main actor: the important-usage capacity key can block on a system service.
+            let latestDisk = await Task.detached(priority: .utility) { HardwareInfoReader.readDiskInfo() }.value
+            if latestDisk != disk { disk = latestDisk }
         } catch {
             guard !Task.isCancelled else { return }
             failed = true
@@ -280,32 +288,39 @@ struct MemoryStatusView: View {
     var chartHeight: CGFloat = 72
 
     var body: some View {
-        if let stats = monitor.current {
-            VStack(alignment: .leading, spacing: 10) {
-                headerRow(for: stats)
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(bytes(stats.usedBytes)).font(.title2.weight(.semibold))
-                    Text("of \(bytes(stats.totalBytes))").foregroundStyle(.secondary)
+        Group {
+            if let stats = monitor.current {
+                VStack(alignment: .leading, spacing: 10) {
+                    headerRow(for: stats)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(bytes(stats.usedBytes))
+                            .font(.title2.weight(.semibold))
+                            .rollingNumber(value: stats.usedBytes)
+                        Text("of \(bytes(stats.totalBytes))")
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    .accessibilityElement(children: .combine)
+                    if monitor.samples.count > 1 { chart(for: stats) }
+                    if let breakdown = stats.breakdown, stats.totalBytes > 0 {
+                        MemoryBreakdownView(breakdown: breakdown, totalBytes: stats.totalBytes)
+                    }
+                    HStack {
+                        Text("Swap used")
+                        Spacer()
+                        Text(verbatim: bytes(stats.swapUsedBytes)).rollingNumber(value: stats.swapUsedBytes)
+                    }
+                    .font(.subheadline).foregroundStyle(.secondary)
+                    .accessibilityElement(children: .combine)
                 }
-                .monospacedDigit()
-                .accessibilityElement(children: .combine)
-                if monitor.samples.count > 1 {
-                    chart(for: stats)
-                }
-                if let breakdown = stats.breakdown, stats.totalBytes > 0 {
-                    MemoryBreakdownView(breakdown: breakdown, totalBytes: stats.totalBytes)
-                }
-                LabeledContent("Swap used", value: bytes(stats.swapUsedBytes))
-                    .font(.subheadline)
+            } else if monitor.failed {
+                Label("Memory information is unavailable", systemImage: "exclamationmark.circle")
                     .foregroundStyle(.secondary)
-                    .monospacedDigit()
+            } else {
+                MemoryStatusSkeleton(chartHeight: chartHeight)
             }
-        } else if monitor.failed {
-            Label("Memory information is unavailable", systemImage: "exclamationmark.circle")
-                .foregroundStyle(.secondary)
-        } else {
-            ProgressView("Reading memory…").controlSize(.small)
         }
+        .motionStateAnimation(value: monitor.current != nil)
     }
 
     private func headerRow(for stats: MemoryStats) -> some View {
@@ -318,11 +333,13 @@ struct MemoryStatusView: View {
                 Label(stats.pressure.title, systemImage: "circle.fill")
                     .foregroundStyle(Color(nsColor: stats.pressure.color))
                     .font(.subheadline.weight(.semibold))
+                    .motionStateAnimation(value: stats.pressure)
                 if let percent = stats.pressurePercent {
-                    Text(verbatim: "\(percent)%")
+                    // Labelled: a bare "24%" next to "Room available" read as 24% of memory free.
+                    Text("Pressure \(percent)%")
                         .foregroundStyle(.secondary)
                         .font(.subheadline)
-                        .monospacedDigit()
+                        .rollingNumber(value: percent)
                 }
             }
             .accessibilityElement(children: .ignore)
@@ -340,31 +357,30 @@ struct MemoryStatusView: View {
 
     private func chart(for stats: MemoryStats) -> some View {
         let accent = Color(nsColor: stats.pressure.color)
-        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-        return Chart(monitor.samples) { sample in
-            AreaMark(x: .value("Time", sample.id), y: .value("Memory usage", Double(sample.usedBytes)))
-                .foregroundStyle(
-                    LinearGradient(
+        let shape = UnswapTokens.Shape.card(UnswapTokens.Radius.chart)
+        return VStack(alignment: .trailing, spacing: 3) {
+            Chart(monitor.samples) { sample in
+                AreaMark(x: .value("Time", sample.id), y: .value("Memory usage", Double(sample.usedBytes)))
+                    .foregroundStyle(LinearGradient(
                         colors: [accent.opacity(0.26), accent.opacity(0.03)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-            LineMark(x: .value("Time", sample.id), y: .value("Memory usage", Double(sample.usedBytes)))
-                .foregroundStyle(accent)
-                .lineStyle(StrokeStyle(lineWidth: 1.75, lineCap: .round, lineJoin: .round))
+                        startPoint: .top, endPoint: .bottom
+                    ))
+                LineMark(x: .value("Time", sample.id), y: .value("Memory usage", Double(sample.usedBytes)))
+                    .foregroundStyle(accent)
+                    .lineStyle(StrokeStyle(lineWidth: 1.75, lineCap: .round, lineJoin: .round))
+            }
+            .chartXScale(domain: Self.xDomain(for: monitor.samples))
+            .chartYScale(domain: 0...Double(max(stats.totalBytes, 1)))
+            .chartXAxis(.hidden).chartYAxis(.hidden)
+            .chartPlotStyle { $0.frame(maxWidth: .infinity) }
+            .frame(maxWidth: .infinity).frame(height: chartHeight)
+            .background(.quaternary.opacity(0.22), in: shape).clipShape(shape)
+            .overlay(shape.strokeBorder(.primary.opacity(0.08), lineWidth: 0.5))
+            Text("Last 15 min").font(.caption2).foregroundStyle(.tertiary)
         }
-        .chartXScale(domain: Self.xDomain(for: monitor.samples))
-        .chartYScale(domain: 0...Double(max(stats.totalBytes, 1)))
-        .chartXAxis(.hidden)
-        .chartYAxis(.hidden)
-        .chartPlotStyle { $0.frame(maxWidth: .infinity) }
-        .frame(maxWidth: .infinity)
-        .frame(height: chartHeight)
-        .background(.quaternary.opacity(0.22), in: shape)
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(.primary.opacity(0.08), lineWidth: 0.5))
-        .accessibilityLabel("Memory usage over recent samples")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Memory usage over the last 15 minutes")
+        .accessibilityValue(Text("\(bytes(stats.usedBytes)) of \(bytes(stats.totalBytes))"))
     }
 
     private static func xDomain(for samples: [UnswapMonitor.Sample]) -> ClosedRange<Double> {

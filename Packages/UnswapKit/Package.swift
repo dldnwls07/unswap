@@ -18,6 +18,7 @@ let package = Package(
             dependencies: ["UnswapCore"],
             resources: [.copy("Fixtures")]
         ),
-        .testTarget(name: "UnswapSystemTests", dependencies: ["UnswapSystem"], exclude: ["Captures"])
+        .testTarget(name: "UnswapSystemTests", dependencies: ["UnswapSystem"], exclude: ["Captures"]),
+        .testTarget(name: "UnswapCLITests", dependencies: ["unswap-cli"])
     ]
 )

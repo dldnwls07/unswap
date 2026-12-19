@@ -1,0 +1,19 @@
+{
+  "fill" : {
+    "automatic-gradient" : "extended-srgb:0.05882,0.12549,0.09804,1.00000"
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "image-name" : "unswap-icon.png",
+          "name" : "unswap-icon"
+        }
+      ],
+      "name" : "Artwork"
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : "shared"
+  }
+}

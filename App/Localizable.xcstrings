@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ of %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / %@"
+          }
+        }
+      }
+    },
     "%@ safe to delete": {
       "localizations": {
         "ko": {
@@ -81,16 +91,6 @@
         }
       }
     },
-    "%lld meet cleanup criteria": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld개가 정리 기준을 충족합니다"
-          }
-        }
-      }
-    },
     "%lld min": {
       "localizations": {
         "ko": {
@@ -107,6 +107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 성능 코어"
+          }
+        }
+      }
+    },
+    "%lld ready to clean": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개 정리 가능"
           }
         }
       }
@@ -226,7 +236,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude 등 AI 앱이 외부 도구를 연결하기 위해 실행한 MCP(Model Context Protocol) 서버입니다."
+            "value": "AI 앱이 외부 도구를 연결하기 위해 실행한 MCP(Model Context Protocol) 서버입니다."
           }
         }
       }
@@ -447,6 +457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "다음 실행 시 자동 복구"
+          }
+        }
+      }
+    },
+    "Automatic cleanup": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자동 정리"
           }
         }
       }
@@ -891,12 +911,32 @@
         }
       }
     },
-    "Clean process": {
+    "Child processes": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "프로세스 정리"
+            "value": "자식 프로세스"
+          }
+        }
+      }
+    },
+    "Clean": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리"
+          }
+        }
+      }
+    },
+    "Clean idle Gradle and Kotlin daemons automatically": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유휴 Gradle·Kotlin 데몬을 자동으로 정리"
           }
         }
       }
@@ -907,6 +947,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "정리 가능 항목 정리 (%lld)"
+          }
+        }
+      }
+    },
+    "Cleaning…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리하는 중…"
           }
         }
       }
@@ -1071,12 +1121,12 @@
         }
       }
     },
-    "Confirm stop (SIGTERM)": {
+    "Confirm clean (SIGTERM)": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "종료 확인 (SIGTERM)"
+            "value": "정리 확인 (SIGTERM)"
           }
         }
       }
@@ -1087,6 +1137,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "유휴 상태를 뒷받침함"
+          }
+        }
+      }
+    },
+    "Copy PID": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PID 복사"
+          }
+        }
+      }
+    },
+    "Copy Path": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "경로 복사"
+          }
+        }
+      }
+    },
+    "Copy Working Folder": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "작업 폴더 복사"
           }
         }
       }
@@ -1491,12 +1571,12 @@
         }
       }
     },
-    "Failed to stop PID %lld.": {
+    "Failed to stop PID %@.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "PID %lld 종료에 실패했습니다."
+            "value": "PID %@ 종료에 실패했습니다."
           }
         }
       }
@@ -1861,6 +1941,16 @@
         }
       }
     },
+    "Last 15 min": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최근 15분"
+          }
+        }
+      }
+    },
     "Last modified": {
       "localizations": {
         "ko": {
@@ -1971,16 +2061,6 @@
         }
       }
     },
-    "Meets cleanup criteria": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "정리 기준 충족"
-          }
-        }
-      }
-    },
     "Memory": {
       "localizations": {
         "ko": {
@@ -2031,6 +2111,16 @@
         }
       }
     },
+    "Memory usage over the last 15 minutes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최근 15분 메모리 사용량"
+          }
+        }
+      }
+    },
     "Model identifier": {
       "localizations": {
         "ko": {
@@ -2061,12 +2151,12 @@
         }
       }
     },
-    "Moved %@ to Trash.": {
+    "Moved %@ to Trash. Empty the Trash to free the space.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@을(를) 휴지통으로 옮겼습니다."
+            "value": "%@을(를) 휴지통으로 옮겼습니다. 휴지통을 비우면 공간이 확보됩니다."
           }
         }
       }
@@ -2221,6 +2311,16 @@
         }
       }
     },
+    "No development processes match the current filter.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 필터와 일치하는 개발 프로세스가 없습니다."
+          }
+        }
+      }
+    },
     "No listening ports": {
       "localizations": {
         "ko": {
@@ -2237,6 +2337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "일치하는 캐시 없음"
+          }
+        }
+      }
+    },
+    "No matching processes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일치하는 프로세스 없음"
           }
         }
       }
@@ -2341,6 +2451,16 @@
         }
       }
     },
+    "Off by default. Only daemons that reach the idle threshold and pass the safety check right before stopping are cleaned. Protected tools are never touched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기본값은 꺼짐입니다. 유휴 기준에 도달하고 종료 직전 안전 검사를 통과한 데몬만 정리합니다. 보호한 도구는 건드리지 않습니다."
+          }
+        }
+      }
+    },
     "On": {
       "localizations": {
         "ko": {
@@ -2441,22 +2561,22 @@
         }
       }
     },
-    "PID %lld": {
+    "PID %@": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "PID %lld"
+            "value": "PID %@"
           }
         }
       }
     },
-    "PID %lld had already exited.": {
+    "PID %@ had already exited.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "PID %lld 프로세스가 이미 종료되었습니다."
+            "value": "PID %@ 프로세스가 이미 종료되었습니다."
           }
         }
       }
@@ -2577,6 +2697,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "포트"
+          }
+        }
+      }
+    },
+    "Pressure %lld%%": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "압력 %lld%%"
           }
         }
       }
@@ -2731,36 +2861,6 @@
         }
       }
     },
-    "Automatic cleanup": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "자동 정리"
-          }
-        }
-      }
-    },
-    "Clean idle Gradle and Kotlin daemons automatically": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "유휴 Gradle·Kotlin 데몬을 자동으로 정리"
-          }
-        }
-      }
-    },
-    "Off by default. Only daemons that reach the idle threshold and pass the safety check right before stopping are cleaned. Protected tools are never touched.": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "기본값은 꺼짐입니다. 유휴 기준에 도달하고 종료 직전 안전 검사를 통과한 데몬만 정리합니다. 보호한 도구는 건드리지 않습니다."
-          }
-        }
-      }
-    },
     "Protect Gradle": {
       "localizations": {
         "ko": {
@@ -2881,22 +2981,12 @@
         }
       }
     },
-    "Ready": {
+    "Ready to clean": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "정리 가능"
-          }
-        }
-      }
-    },
-    "Ready to stop safely": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "안전하게 종료할 수 있습니다"
           }
         }
       }
@@ -2917,6 +3007,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "새로고침"
+          }
+        }
+      }
+    },
+    "Refresh Caches": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시 새로고침"
           }
         }
       }
@@ -2986,7 +3086,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "재설정"
+            "value": "초기화"
           }
         }
       }
@@ -3121,6 +3221,16 @@
         }
       }
     },
+    "Saved": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장됨"
+          }
+        }
+      }
+    },
     "Scan delayed": {
       "localizations": {
         "ko": {
@@ -3171,7 +3281,7 @@
         }
       }
     },
-    "Select a process to inspect what it is doing and whether it is safe to stop.": {
+    "Select a process to inspect what it is doing and whether it is safe to clean.": {
       "localizations": {
         "ko": {
           "stringUnit": {
@@ -3197,6 +3307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "설정"
+          }
+        }
+      }
+    },
+    "Settings…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정…"
           }
         }
       }
@@ -3291,52 +3411,52 @@
         }
       }
     },
-    "Skipped PID %lld: activity resumed before stopping.": {
+    "Skipped PID %@: activity resumed before stopping.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "PID %lld 건너뜀: 종료 전 활동이 다시 감지되었습니다."
+            "value": "PID %@ 건너뜀: 종료 전 활동이 다시 감지되었습니다."
           }
         }
       }
     },
-    "Skipped PID %lld: process already exited.": {
+    "Skipped PID %@: process already exited.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "PID %lld 건너뜀: 프로세스가 이미 종료되었습니다."
+            "value": "PID %@ 건너뜀: 프로세스가 이미 종료되었습니다."
           }
         }
       }
     },
-    "Skipped PID %lld: process identity changed.": {
+    "Skipped PID %@: process identity changed.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "PID %lld 건너뜀: 프로세스 식별 정보가 변경되었습니다."
+            "value": "PID %@ 건너뜀: 프로세스 식별 정보가 변경되었습니다."
           }
         }
       }
     },
-    "Skipped PID %lld: restricted process.": {
+    "Skipped PID %@: restricted process.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "PID %lld 건너뜀: 제한된 프로세스입니다."
+            "value": "PID %@ 건너뜀: 제한된 프로세스입니다."
           }
         }
       }
     },
-    "Skipped PID %lld: tool or process is protected.": {
+    "Skipped PID %@: tool or process is protected.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "PID %lld 건너뜀: 보호된 도구 또는 프로세스입니다."
+            "value": "PID %@ 건너뜀: 보호된 도구 또는 프로세스입니다."
           }
         }
       }
@@ -3411,12 +3531,12 @@
         }
       }
     },
-    "Stopped PID %lld.": {
+    "Stopped PID %@.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "PID %lld 프로세스를 종료했습니다."
+            "value": "PID %@ 프로세스를 종료했습니다."
           }
         }
       }
@@ -3611,12 +3731,12 @@
         }
       }
     },
-    "Timed out waiting for PID %lld to stop (no force quit).": {
+    "Timed out waiting for PID %@ to stop (no force quit).": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "PID %lld 종료 대기 시간이 지났습니다 (강제 종료 안 함)."
+            "value": "PID %@ 종료 대기 시간이 지났습니다 (강제 종료 안 함)."
           }
         }
       }
@@ -3871,6 +3991,56 @@
         }
       }
     },
+    "View all %lld processes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세스 %lld개 모두 보기"
+          }
+        }
+      }
+    },
+    "View cleanup history": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 기록 보기"
+          }
+        }
+      }
+    },
+    "View developer caches": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개발자 캐시 보기"
+          }
+        }
+      }
+    },
+    "View development processes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개발 프로세스 보기"
+          }
+        }
+      }
+    },
+    "View memory": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리 보기"
+          }
+        }
+      }
+    },
     "Weekly": {
       "localizations": {
         "ko": {
@@ -3971,12 +4141,12 @@
         }
       }
     },
-    "You can stop it manually from this panel.": {
+    "You can clean it manually from this panel.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 패널에서 수동으로 종료할 수 있습니다."
+            "value": "이 패널에서 수동으로 정리할 수 있습니다."
           }
         }
       }

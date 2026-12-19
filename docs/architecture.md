@@ -117,6 +117,7 @@ docs/                        이 문서들
 | 디스크 I/O 기준선 | 분당 2MB | 잠정 |
 | 유휴 기준 | 60분 (설정 15분~3시간) | 확정 |
 | 깨어난 직후 보류 | 5분 | 확정 |
+| 재검증 최소 측정 구간 | 3초. 직전 스캔 뒤 더 짧으면 기다렸다가 잰다 | 확정 (2026-12-19) |
 | 종료 대기 · 재측정 | 10초 · 10초 뒤 | 잠정 |
 
 - 유휴 시간 = `now − idleSince`. `idleSince`는 첫 관측, 마지막 활동, 마지막 깨어남 중 가장 늦은 시각이다. 관측하지 못한 시간은 유휴로 치지 않는다. 잠자기에서 깨면 일시정지 재개처럼 유휴 시간이 0부터 다시 시작한다 (2026-12-19 변경).
@@ -182,7 +183,9 @@ SafeCandidate → Approved → Revalidated (PID + 시작 시각 · uid 일치, �
 
 ```txt
 unswap-cli scan --json [--raw] [--all] [--interval <sec>]
-unswap-cli explain <pid>
-unswap-cli watch                      (12~13주차 직접 사용 기록용, 미구현)
-unswap-cli clean <pid> [--dry-run]    (5주차, 미구현)
+unswap-cli explain <pid> [--interval <sec>]
+unswap-cli watch [--interval <sec>] [--count <n>] [--json]
+unswap-cli clean <pid> [--dry-run] [--interval <sec>]
+unswap-cli caches [--json | clean <id> [--dry-run]]
+unswap-cli --help | -h | --version | -v
 ```

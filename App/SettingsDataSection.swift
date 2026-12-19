@@ -30,27 +30,39 @@ struct SettingsDataSection: View {
         }
     }
 
+    private enum ExportState: Equatable { case idle, saving, saved }
+
     let monitor: UnswapMonitor
     let backgroundMode: BackgroundMode
     let launchAtLogin: Bool
     let resetSettings: () throws -> Void
     @State private var confirmation: Action?
-    @State private var saving = false
+    @State private var exportState: ExportState = .idle
+    @State private var resetTask: Task<Void, Never>?
     @State private var error: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Section("Data") {
             LabeledContent("Export diagnostic report") {
-                Button("Save") { Task { await saveReport() } }
-                    .disabled(saving)
+                Button {
+                    Task { await saveReport() }
+                } label: {
+                    exportLabel
+                }
+                .disabled(exportState == .saving)
+                .motionSpringAnimation(value: exportState)
+                .accessibilityIdentifier(UnswapAccessibilityID.settingsExportDiagnostics)
             }
             LabeledContent("Clear cleanup history") {
                 Button("Clear") { confirmation = .clearHistory }
                     .disabled(!monitor.canClearHistory)
+                    .accessibilityIdentifier(UnswapAccessibilityID.settingsClearHistory)
             }
             LabeledContent("Reset settings") {
                 Button("Reset") { confirmation = .resetSettings }
                     .disabled(monitor.updates.checkingManually)
+                    .accessibilityIdentifier(UnswapAccessibilityID.settingsResetSettings)
             }
         }
         .alert(confirmation?.title ?? "", isPresented: Binding(
@@ -70,6 +82,32 @@ struct SettingsDataSection: View {
         } message: {
             Text(verbatim: error ?? "")
         }
+        .onDisappear { resetTask?.cancel() }
+    }
+
+    @ViewBuilder
+    private var exportLabel: some View {
+        switch exportState {
+        case .idle:
+            Label("Save", systemImage: "square.and.arrow.down")
+                .morphSymbol()
+                .motionActionTransition()
+        case .saving:
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Save")
+            }
+            .motionActionTransition()
+        case .saved:
+            Label {
+                Text("Saved")
+            } icon: {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(UnswapTone.safe.color)
+                    .morphSymbol()
+            }
+            .motionActionTransition()
+        }
     }
 
     private func confirm(_ action: Action) async {
@@ -84,9 +122,9 @@ struct SettingsDataSection: View {
     }
 
     private func saveReport() async {
-        guard !saving else { return }
-        saving = true
-        defer { saving = false }
+        guard exportState != .saving else { return }
+        resetTask?.cancel()
+        withAnimation(UnswapMotion.spring(reduceMotion: reduceMotion)) { exportState = .saving }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.json]
         panel.nameFieldStringValue = "unswap-diagnostic.json"
@@ -96,18 +134,32 @@ struct SettingsDataSection: View {
         } else {
             response = await panel.begin()
         }
-        guard response == .OK, let url = panel.url else { return }
+        guard response == .OK, let url = panel.url else {
+            withAnimation(UnswapMotion.spring(reduceMotion: reduceMotion)) { exportState = .idle }
+            return
+        }
 
         let report = DiagnosticReport(
-            appVersion: AppUpdateMonitor.version, settings: monitor.settings, updateCadence: monitor.updates.cadence,
-            launchAtLogin: launchAtLogin, backgroundMode: backgroundMode.rawValue
+            appVersion: AppUpdateMonitor.version,
+            settings: monitor.settings,
+            autoCleanEnabled: monitor.autoCleanEnabled,
+            updateCadence: monitor.updates.cadence,
+            launchAtLogin: launchAtLogin,
+            backgroundMode: backgroundMode.rawValue
         )
         do {
             let data = try await report.collect()
             try await Task.detached(priority: .userInitiated) {
                 try data.write(to: url, options: .atomic)
             }.value
+            withAnimation(UnswapMotion.spring(reduceMotion: reduceMotion)) { exportState = .saved }
+            resetTask = Task {
+                do { try await Task.sleep(for: .seconds(1.8)) } catch { return }
+                guard !Task.isCancelled else { return }
+                withAnimation(UnswapMotion.spring(reduceMotion: reduceMotion)) { exportState = .idle }
+            }
         } catch {
+            withAnimation(UnswapMotion.spring(reduceMotion: reduceMotion)) { exportState = .idle }
             self.error = error.localizedDescription
         }
     }

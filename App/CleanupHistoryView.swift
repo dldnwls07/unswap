@@ -1,21 +1,29 @@
+import AppKit
 import SwiftUI
 import UnswapCore
 
 /// Displays recorded cleanup attempts, reclaimed memory measurements, and respawn status.
 struct CleanupHistoryView: View {
     let monitor: UnswapMonitor
+    @Environment(\.calendar) private var calendar
 
     var body: some View {
-        if monitor.history.isEmpty {
-            ContentUnavailableView(
-                "No cleanup history yet",
-                systemImage: "clock.arrow.circlepath",
-                description: Text("Completed and skipped cleanups will appear here.")
-            )
-        } else {
-            List(Array(monitor.history.enumerated()), id: \.offset) { _, entry in
-                historyRow(for: entry)
+        Group {
+            if monitor.history.isEmpty {
+                ContentUnavailableView(
+                    "No cleanup history yet",
+                    systemImage: "clock.arrow.circlepath",
+                    description: Text("Completed and skipped cleanups will appear here.")
+                )
+            } else {
+                List(monitor.history) { entry in
+                    historyRow(for: entry)
+                }
             }
+        }
+        .onAppear { monitor.refreshHistory() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            monitor.refreshHistory()
         }
     }
 
@@ -25,17 +33,12 @@ struct CleanupHistoryView: View {
                 HStack(spacing: 6) {
                     Text(entry.tool.displayName)
                         .fontWeight(.semibold)
-                    Text("PID \(Int(entry.pid))")
+                    Text("PID \(String(entry.pid))")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                     if entry.respawned {
-                        Text("Respawned")
-                            .font(.caption2.weight(.medium))
-                            .foregroundStyle(.orange)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 1)
-                            .background(.orange.opacity(0.14), in: Capsule())
+                        StatusPill("Respawned", tone: .caution, compact: true)
                     }
                 }
                 HStack(spacing: 6) {
@@ -43,11 +46,8 @@ struct CleanupHistoryView: View {
                         .foregroundStyle(outcomeColor(for: entry.outcome))
                     Text("·")
                         .foregroundStyle(.secondary)
-                    Text(
-                        Date(timeIntervalSince1970: TimeInterval(entry.recordedAtEpochSeconds)),
-                        format: .dateTime.month().day().hour().minute()
-                    )
-                    .foregroundStyle(.secondary)
+                    recordedDateText(for: entry.recordedAtEpochSeconds)
+                        .foregroundStyle(.secondary)
                 }
                 .font(.caption)
             }
@@ -62,6 +62,14 @@ struct CleanupHistoryView: View {
         .padding(.vertical, 2)
     }
 
+    private func recordedDateText(for epochSeconds: Int64) -> Text {
+        let date = Date(timeIntervalSince1970: TimeInterval(epochSeconds))
+        if calendar.isDate(date, equalTo: .now, toGranularity: .year) {
+            return Text(date, format: .dateTime.month().day().hour().minute())
+        }
+        return Text(date, format: .dateTime.year().month().day().hour().minute())
+    }
+
     private func outcomeTitle(for outcome: CleanupHistoryOutcome) -> LocalizedStringKey {
         switch outcome {
         case .exited: "Stopped"
@@ -74,10 +82,10 @@ struct CleanupHistoryView: View {
 
     private func outcomeColor(for outcome: CleanupHistoryOutcome) -> Color {
         switch outcome {
-        case .exited, .alreadyExited: .green
-        case .timedOut: .orange
-        case .skipped: .secondary
-        case .failed: .red
+        case .exited, .alreadyExited: UnswapTone.safe.color
+        case .timedOut: UnswapTone.caution.color
+        case .skipped: UnswapTone.neutral.color
+        case .failed: UnswapTone.critical.color
         }
     }
 }

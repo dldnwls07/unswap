@@ -56,6 +56,9 @@ func explain(_ process: ProcessSnapshot, diagnosis: ProcessDiagnosis?) {
     if let diagnosis {
         let role = diagnosis.match.role.map { " (\($0.rawValue))" } ?? ""
         print("Rule match: \(diagnosis.match.tool.rawValue)\(role)")
+        if let detail = diagnosis.match.detail, !detail.isEmpty {
+            print("Detail: \(detail)")
+        }
         print("Version: \(versionSupport(diagnosis))")
         for item in diagnosis.evidence {
             print("- \(describe(item))")

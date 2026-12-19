@@ -121,7 +121,7 @@ struct OnboardingView: View {
             }
         }
         .padding(14)
-        .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(.quaternary.opacity(0.4), in: UnswapTokens.Shape.card(UnswapTokens.Radius.group))
     }
 
     private var noticesSection: some View {
@@ -153,6 +153,8 @@ struct OnboardingView: View {
                 onboardingCompleted = true
                 dismiss()
             }
+            .unswapControlButtonStyle()
+            .accessibilityIdentifier(UnswapAccessibilityID.onboardingSkip)
             Button("Get Started") {
                 if selectedIdleMinutes != monitor.idleMinutes {
                     monitor.updateGuardian(
@@ -164,8 +166,9 @@ struct OnboardingView: View {
                 onboardingCompleted = true
                 dismiss()
             }
-            .buttonStyle(.borderedProminent)
+            .unswapProminentButtonStyle()
             .keyboardShortcut(.defaultAction)
+            .accessibilityIdentifier(UnswapAccessibilityID.onboardingGetStarted)
         }
     }
 }

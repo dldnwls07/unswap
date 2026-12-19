@@ -5,7 +5,7 @@
 **지금 쓰고 있는 맥의 메모리 여유 공간을 되찾으세요.**  
 *(Get your headroom back on the Mac you actually have.)*
 
-> **상태:** 프리릴리스 · **Gate 0** (v0.1 개발 중 — Process Guardian, 수동 정리와 선택형(opt-in) 자동 정리, 미서명 ad-hoc 빌드)
+> **상태:** **v0.1.0** — Process Guardian, 허용 목록 기반 개발자 캐시 정리, 유휴 Gradle/Kotlin 데몬 수동 및 선택형(opt-in) 자동 정리, 미서명 ad-hoc 빌드
 
 <!-- TODO: GIF -->
 
@@ -16,9 +16,10 @@ Unswap은 Apple Silicon 맥(`macOS 15+`, `arm64` 전용)을 위한 가벼운 메
 ## 하는 일 / 하지 않는 일
 
 ### 하는 일
-- RAM과 스왑을 점유 중인 개발 프로세스를 감지합니다. (Gradle 8/9, Kotlin 2.x 데몬은 안전 수동 정리 지원, Node/Python/MCP 프로세스는 감지 전용)
-- 프로세스 식별 정보, 메모리 점유량, 안전성 판단 결과를 명확히 보여 주어 사용자가 직접 정리 여부를 결정하도록 합니다.
-- 가벼운 메뉴 막대 UI와 `unswap-cli` 진단 명령(`unswap-cli scan --json`)을 제공합니다.
+- RAM과 스왑을 점유 중인 개발 프로세스를 감지합니다. (Gradle 8/9, Kotlin 2.x 데몬은 안전 수동 / 선택형 자동 정리 지원, Node/Python/MCP 프로세스는 감지 전용)
+- 허용 목록에 등록된 개발자 캐시를 스캔하고, 승인한 항목만 macOS 휴지통으로 안전하게 이동해 언제든 복원할 수 있습니다.
+- 프로세스 식별 정보, 메모리 점유량, 안전 판정 근거, 정리 기록(History), 하드웨어 대시보드와 단축키(`Cmd+1`–`5`, `Cmd+R`, `Cmd+,`)를 제공합니다.
+- 가벼운 메뉴 막대 UI와 `unswap-cli` 명령(`scan`, `explain`, `clean`, `caches`, `watch`, `--help`, `--version`)을 제공합니다.
 
 ### 하지 않는 일
 - **직접 켜지 않으면 자동으로 프로세스를 종료하지 않습니다** — 자동 정리는 기본적으로 꺼져 있습니다. 설정에서 켜면 유휴 Gradle·Kotlin 데몬만, 수동 버튼과 같은 종료 직전 안전 검사를 통과한 경우에 정리합니다. 보호한 도구는 건드리지 않습니다. Node·Python·MCP는 탐지 전용이고 디스크 캐시는 항상 승인이 필요합니다.
@@ -99,11 +100,13 @@ v0.1은 **미서명(ad-hoc 서명)** 빌드로 배포됩니다. 아래 세 가�
 릴리스 아카이브와 체크섬 파일을 내려받아 검증한 뒤 실행합니다:
 
 ```sh
-curl -fLO https://github.com/dldnwls07/unswap/releases/download/<version>/<archive>.zip
-curl -fLO https://github.com/dldnwls07/unswap/releases/download/<version>/<archive>.zip.sha256
-shasum -a 256 -c <archive>.zip.sha256
-unzip <archive>.zip
+curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.1.0/Unswap-v0.1.0-macos-arm64.zip
+curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.1.0/Unswap-v0.1.0-macos-arm64.zip.sha256
+shasum -a 256 -c Unswap-v0.1.0-macos-arm64.zip.sha256
+unzip Unswap-v0.1.0-macos-arm64.zip
 ```
+
+CLI 아카이브를 내려받으려면 `Unswap-v0.1.0-macos-arm64.zip`을 `unswap-cli-v0.1.0-macos-arm64.zip`으로 바꾸세요.
 
 ### 방법 3: 브라우저 다운로드 + "확인 없이 열기 (Open Anyway)"
 v0.1 빌드는 Apple 공증(Notarization)이 적용되지 않아 브라우저로 내려받으면 macOS Gatekeeper 경고가 표시됩니다:

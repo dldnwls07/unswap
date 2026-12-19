@@ -4,7 +4,7 @@
 
 **Get your headroom back on the Mac you actually have.**
 
-> **Status:** Pre-release · **Gate 0** (v0.1 in active development — Process Guardian, manual cleanup plus opt-in automatic cleanup of idle Gradle/Kotlin daemons, unsigned ad-hoc builds)
+> **Status:** **v0.1.0** — Process Guardian, allow-listed developer caches, manual & opt-in automatic cleanup of idle Gradle/Kotlin daemons, unsigned ad-hoc builds
 
 <!-- TODO: GIF -->
 
@@ -15,9 +15,10 @@ Unswap is a lightweight Apple Silicon macOS menu bar app (`macOS 15+`, `arm64` o
 ## What Unswap Does & Does Not Do
 
 ### What it does
-- Detects resident development processes consuming RAM and swap (Gradle 8/9 and Kotlin 2.x daemons for safe manual cleanup; Node, Python, and MCP processes in detect-only mode).
-- Surfaces clear process identity, memory footprint, and safety assessments so you decide what to stop.
-- Provides a lightweight menu bar interface and `unswap-cli` diagnostics (`unswap-cli scan --json`).
+- Detects resident development processes consuming RAM and swap (Gradle 8/9 and Kotlin 2.x daemons for safe manual or opt-in automatic cleanup; Node, Python, and MCP processes in detect-only mode).
+- Scans allow-listed developer caches and moves approved items to macOS Trash so they can be restored anytime.
+- Surfaces clear process identity, memory footprint, safety verdicts, Cleanup History, and a hardware Dashboard with keyboard shortcuts (`Cmd+1`–`5`, `Cmd+R`, `Cmd+,`).
+- Provides a lightweight menu bar interface and `unswap-cli` commands (`scan`, `explain`, `clean`, `caches`, `watch`, `--help`, `--version`).
 
 ### What it does NOT do
 - **Never kills processes automatically unless you turn it on** — automatic cleanup is off by default. When enabled in Settings, it only stops idle Gradle/Kotlin daemons that pass the same pre-termination safety check as the manual button; protected tools are never touched. Node/Python/MCP are detect-only and disk caches always need your approval.
@@ -98,11 +99,13 @@ Follow [Build from Source](#build-from-source) to compile `unswap-cli` (or the a
 Download the release archive and verify its checksum before running:
 
 ```sh
-curl -fLO https://github.com/dldnwls07/unswap/releases/download/<version>/<archive>.zip
-curl -fLO https://github.com/dldnwls07/unswap/releases/download/<version>/<archive>.zip.sha256
-shasum -a 256 -c <archive>.zip.sha256
-unzip <archive>.zip
+curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.1.0/Unswap-v0.1.0-macos-arm64.zip
+curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.1.0/Unswap-v0.1.0-macos-arm64.zip.sha256
+shasum -a 256 -c Unswap-v0.1.0-macos-arm64.zip.sha256
+unzip Unswap-v0.1.0-macos-arm64.zip
 ```
+
+For the CLI archive, replace `Unswap-v0.1.0-macos-arm64.zip` with `unswap-cli-v0.1.0-macos-arm64.zip`.
 
 ### Option 3: Browser download + "Open Anyway"
 Because v0.1 builds are not Apple-notarized yet, macOS Gatekeeper will warn on first launch when downloaded via a browser:

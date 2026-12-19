@@ -10,6 +10,12 @@ struct DashboardView: View {
     let onOpenMemory: () -> Void
     let onOpenHistory: () -> Void
 
+    private static let cacheFormatter: ByteCountFormatter = {
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        return formatter
+    }()
+
     private static let diskFormatter: ByteCountFormatter = {
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
@@ -26,6 +32,12 @@ struct DashboardView: View {
 
     var body: some View {
         Form {
+            if monitor.isPaused {
+                Section {
+                    PausedScanBanner { monitor.setPaused(false) }
+                        .motionBannerTransition()
+                }
+            }
             Section {
                 processesRow
                 cachesRow
@@ -51,7 +63,9 @@ struct DashboardView: View {
             }
         }
         .formStyle(.grouped)
+        .motionSpringAnimation(value: monitor.isPaused)
         .navigationTitle("Dashboard")
+        .onAppear { monitor.refreshHistory() }
     }
 
     private var heroHeader: some View {
@@ -106,12 +120,15 @@ struct DashboardView: View {
                         Text("\(guardianBytes(stats.usedBytes)) used · Swap \(guardianBytes(stats.swapUsedBytes))")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                            .rollingNumber(trigger: "\(stats.usedBytes)-\(stats.swapUsedBytes)")
                     }
                 }
                 .multilineTextAlignment(.trailing)
                 Button("View", action: onOpenMemory)
                     .buttonStyle(.link)
+                    .accessibilityLabel("View memory")
             }
+            .accessibilityElement(children: .contain)
         }
     }
 
@@ -122,7 +139,9 @@ struct DashboardView: View {
                     .multilineTextAlignment(.trailing)
                 Button("View", action: onOpenProcesses)
                     .buttonStyle(.link)
+                    .accessibilityLabel("View development processes")
             }
+            .accessibilityElement(children: .contain)
         }
     }
 
@@ -131,19 +150,19 @@ struct DashboardView: View {
         if let rows = monitor.processes {
             let readyCount = rows.filter(\.ready).count
             VStack(alignment: .trailing, spacing: 2) {
-                Text("\(rows.count) detected")
+                Text("\(rows.count) detected").rollingNumber(value: rows.count)
                 if readyCount > 0 {
-                    Text("\(readyCount) meet cleanup criteria")
+                    Text("\(readyCount) ready to clean")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .rollingNumber(value: readyCount)
                 }
             }
         } else if monitor.processScanFailed {
             Text("Process information is unavailable")
                 .foregroundStyle(.secondary)
         } else {
-            Text("Scanning development processes…")
-                .foregroundStyle(.secondary)
+            DashboardValueSkeleton(width: 96, label: "Scanning development processes…")
         }
     }
 
@@ -156,16 +175,18 @@ struct DashboardView: View {
                             .foregroundStyle(.secondary)
                     } else {
                         let totalBytes = entries.reduce(UInt64(0)) { $0 &+ $1.sizeBytes }
-                        let sizeText = Self.diskFormatter.string(fromByteCount: Int64(clamping: totalBytes))
+                        let sizeText = Self.cacheFormatter.string(fromByteCount: Int64(clamping: totalBytes))
                         Text("\(entries.count) caches · \(sizeText)")
+                            .rollingNumber(trigger: "\(entries.count)-\(totalBytes)")
                     }
                 } else {
-                    Text("Scanning developer caches…")
-                        .foregroundStyle(.secondary)
+                    DashboardValueSkeleton(width: 112, label: "Scanning developer caches…")
                 }
                 Button("View", action: onOpenCaches)
                     .buttonStyle(.link)
+                    .accessibilityLabel("View developer caches")
             }
+            .accessibilityElement(children: .contain)
         }
     }
 
@@ -182,9 +203,12 @@ struct DashboardView: View {
                     }
                 }
                 .foregroundStyle(count == 0 ? .secondary : .primary)
+                .rollingNumber(trigger: "\(count)-\(totalReclaimed)")
                 Button("View", action: onOpenHistory)
                     .buttonStyle(.link)
+                    .accessibilityLabel("View cleanup history")
             }
+            .accessibilityElement(children: .contain)
         }
     }
 
@@ -192,15 +216,16 @@ struct DashboardView: View {
         LabeledContent("Disk") {
             VStack(alignment: .trailing, spacing: 2) {
                 let totalText = Self.diskFormatter.string(
-                    fromByteCount: Int64(clamping: monitor.hardware.diskTotalBytes)
+                    fromByteCount: Int64(clamping: monitor.disk.totalBytes)
                 )
                 let availText = Self.diskFormatter.string(
-                    fromByteCount: Int64(clamping: monitor.hardware.diskAvailableBytes)
+                    fromByteCount: Int64(clamping: monitor.disk.availableBytes)
                 )
-                Text(verbatim: "\(monitor.hardware.diskName) (\(totalText))")
+                Text(verbatim: monitor.disk.name)
                 Text("\(availText) available of \(totalText)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .rollingNumber(value: monitor.disk.availableBytes)
             }
             .multilineTextAlignment(.trailing)
         }
@@ -225,8 +250,10 @@ struct DashboardView: View {
             }
         }
     }
+}
 
-    private func uptimeText(_ duration: HardwareSummary.UptimeDuration) -> some View {
+private extension DashboardView {
+    func uptimeText(_ duration: HardwareSummary.UptimeDuration) -> some View {
         Group {
             if duration.days > 0 {
                 Text("\(duration.days)d \(duration.hours)h")
@@ -236,10 +263,10 @@ struct DashboardView: View {
                 Text("\(duration.minutes)m")
             }
         }
-        .monospacedDigit()
+        .rollingNumber(trigger: duration)
     }
 
-    private func coreTierLabel(_ tier: HardwareSummary.CoreTier) -> LocalizedStringKey {
+    func coreTierLabel(_ tier: HardwareSummary.CoreTier) -> LocalizedStringKey {
         switch tier.name.lowercased() {
         case "performance":
             "\(tier.count) performance cores"

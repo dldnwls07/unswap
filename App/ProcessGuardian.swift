@@ -12,7 +12,9 @@ struct GuardianProcess: Identifiable, Sendable {
     let evidence: [Evidence]
     let canCleanVersion: Bool
     let canCleanManually: Bool
-    let memoryBytes: UInt64
+    /// Includes folded child processes; see `GuardianScanner.foldingLaunchedChildren`.
+    var memoryBytes: UInt64
+    var childCount = 0
     let listeningPorts: [UInt16]
     let inboundConnections: Int
     let establishedConnections: Int
@@ -75,7 +77,7 @@ struct GuardianProcess: Identifiable, Sendable {
         case .active: "In use"
         case .observing: "Observing"
         case .idle: "Idle"
-        case .safeToClean: "Meets cleanup criteria"
+        case .safeToClean: "Ready to clean"
         }
     }
 
@@ -156,7 +158,37 @@ actor GuardianScanner {
             )
         }
         latestMatches = matchesByID
-        return rows.sorted(by: sortOrder)
+        return Self.foldingLaunchedChildren(rows, tree: tree).sorted(by: sortOrder)
+    }
+
+    /// A detect-only server and what it launched (`npm exec` wrapper → server → helper) show as one row:
+    /// the topmost keeps its title and its own Core state, and adds the children's memory and count.
+    /// Gradle and Kotlin rows are cleanup targets and never fold.
+    private static func foldingLaunchedChildren(_ rows: [GuardianProcess], tree: ProcessTree) -> [GuardianProcess] {
+        let detectOnly = Dictionary(
+            rows.filter { !$0.cleanupTool }.map { ($0.id.pid, $0) }, uniquingKeysWith: { first, _ in first })
+        func top(of pid: PID) -> PID {
+            var current = pid
+            for _ in 0..<32 {  // ppid chains are short; the bound only guards a corrupt snapshot.
+                guard let parent = tree.processes[current]?.parentPID, parent != current,
+                      detectOnly[parent] != nil else { break }
+                current = parent
+            }
+            return current
+        }
+        var children: [PID: [GuardianProcess]] = [:]
+        for row in detectOnly.values where top(of: row.id.pid) != row.id.pid {
+            children[top(of: row.id.pid), default: []].append(row)
+        }
+        return rows.compactMap { row in
+            guard !row.cleanupTool else { return row }
+            guard top(of: row.id.pid) == row.id.pid else { return nil }
+            guard let launched = children[row.id.pid] else { return row }
+            var folded = row
+            folded.memoryBytes = launched.reduce(row.memoryBytes) { $0 &+ $1.memoryBytes }
+            folded.childCount = launched.count
+            return folded
+        }
     }
 
     func resetActivity() {
@@ -222,33 +254,6 @@ actor GuardianScanner {
     }
 }
 
-enum ProcessFilter: String, CaseIterable, Identifiable {
-    case all
-    case ready
-    case cleanup
-    case detectOnly
-
-    var id: Self { self }
-
-    var title: LocalizedStringKey {
-        switch self {
-        case .all: "All"
-        case .ready: "Ready"
-        case .cleanup: "Cleanup tools"
-        case .detectOnly: "Detection only"
-        }
-    }
-
-    func includes(_ process: GuardianProcess) -> Bool {
-        switch self {
-        case .all: true
-        case .ready: process.ready
-        case .cleanup: process.cleanupTool
-        case .detectOnly: !process.cleanupTool
-        }
-    }
-}
-
 struct GuardianProcessList: View {
     let monitor: UnswapMonitor
     @Binding var selected: ProcessIdentity?
@@ -273,34 +278,38 @@ struct GuardianProcessList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if monitor.scanDelayed {
-                HStack(spacing: 6) {
-                    Image(systemName: "exclamationmark.triangle")
-                    Text("Scan delayed")
+            if monitor.isPaused {
+                banner {
+                    PausedScanBanner { monitor.setPaused(false) }.padding(.horizontal, 14).padding(.vertical, 8)
                 }
-                .font(.caption)
-                .foregroundStyle(.orange)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 6)
-                Divider()
             }
+            if monitor.scanDelayed { banner { ScanDelayedBanner() } }
             if monitor.lastCleanupResult != nil || monitor.lastBatchSummary != nil {
-                GuardianCleanupBanner(
-                    singleResult: monitor.lastCleanupResult,
-                    batchSummary: monitor.lastBatchSummary
-                ) { monitor.dismissCleanupResult() }
-                Divider()
+                banner {
+                    GuardianCleanupBanner(
+                        singleResult: monitor.lastCleanupResult, batchSummary: monitor.lastBatchSummary
+                    ) { monitor.dismissCleanupResult() }
+                }
             }
             contentView
+                .motionStateAnimation(value: monitor.processes != nil)
         }
+        .motionSpringAnimation(value: monitor.isPaused)
+        .motionSpringAnimation(value: monitor.scanDelayed)
+        .motionSpringAnimation(value: monitor.lastCleanupResult != nil || monitor.lastBatchSummary != nil)
         .searchable(text: $searchText, prompt: "Filter processes")
         .toolbar {
             if readyCount > 0 {
                 ToolbarItem(placement: .automatic) {
-                    Button("Clean ready (\(readyCount))") {
-                        Task { await monitor.cleanAllReady() }
+                    if monitor.cleaningBatch {
+                        StoppingIndicator()
+                    } else {
+                        Button("Clean ready (\(readyCount))") {
+                            Task { await monitor.cleanAllReady() }
+                        }
+                        .disabled(!monitor.canClean)
+                        .accessibilityIdentifier(UnswapAccessibilityID.processesCleanReady)
                     }
-                    .disabled(!monitor.canClean)
                 }
             }
             ToolbarItem(placement: .automatic) {
@@ -310,6 +319,7 @@ struct GuardianProcessList: View {
                     }
                 }
                 .pickerStyle(.menu)
+                .accessibilityIdentifier(UnswapAccessibilityID.processesFilter)
             }
             ToolbarItem(placement: .automatic) {
                 Button {
@@ -318,12 +328,17 @@ struct GuardianProcessList: View {
                     Label("Toggle Inspector", systemImage: "sidebar.right")
                 }
                 .help("Toggle Inspector")
+                .accessibilityIdentifier(UnswapAccessibilityID.processesToggleInspector)
             }
         }
         .inspector(isPresented: $showInspector) {
             GuardianInspectorPane(monitor: monitor, process: selectedProcess, armedIdentity: $armedIdentity)
                 .inspectorColumnWidth(min: 260, ideal: 310, max: 380)
         }
+        .onAppear { syncSelection() }
+        .onChange(of: filteredRows.map(\.id)) { _, _ in syncSelection() }
+        .onChange(of: filter) { _, _ in syncSelection() }
+        .onChange(of: searchText) { _, _ in syncSelection() }
         .onChange(of: selected) { _, newValue in
             armedIdentity = nil
             if newValue != nil { showInspector = true }
@@ -333,14 +348,48 @@ struct GuardianProcessList: View {
         }
     }
 
+    private func banner<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(spacing: 0) { content(); Divider() }.motionBannerTransition()
+    }
+
+    private func syncSelection() {
+        let visible = filteredRows
+        if let selected, visible.contains(where: { $0.id == selected }) {
+            return
+        }
+        armedIdentity = nil
+        selected = visible.first?.id
+    }
+
+    @ViewBuilder
+    private var emptyFilteredView: some View {
+        if searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            ContentUnavailableView {
+                Label("No matching processes", systemImage: "line.3.horizontal.decrease.circle")
+            } description: {
+                Text("No development processes match the current filter.")
+            } actions: {
+                if filter != .all {
+                    Button("Show All") { filter = .all }
+                }
+            }
+        } else {
+            ContentUnavailableView.search(text: searchText)
+        }
+    }
+
     @ViewBuilder
     private var contentView: some View {
         if let rows = monitor.processes, !rows.isEmpty {
             if filteredRows.isEmpty {
-                ContentUnavailableView.search(text: searchText)
+                emptyFilteredView
             } else {
                 List(filteredRows, selection: $selected) { process in
-                    GuardianProcessRow(process: process).tag(process.id)
+                    GuardianProcessRow(process: process)
+                        .tag(process.id)
+                        .contextMenu {
+                            ProcessRowContextMenu(monitor: monitor, process: process)
+                        }
                 }
             }
         } else {

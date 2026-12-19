@@ -12,6 +12,7 @@ Before changing anything, read the spec documents in `docs/` (mirrored from the 
 
 - [`docs/github-rules.md`](docs/github-rules.md) — branch names, Conventional Commits, PR, release, labels, security settings
 - [`docs/architecture.md`](docs/architecture.md) — invariants, flow, version pins, module layout, judgment model, rules, cleanup design
+- [`docs/design-system.md`](docs/design-system.md) — UI design tokens, Calm Design rules, macOS 26+ Liquid Glass policy, and accessibility identifiers
 - [`docs/gate0-results.md`](docs/gate0-results.md) — real measurements that override the original plan where they differ
 
 Work loop (mandatory, see `docs/github-rules.md` §5-1):

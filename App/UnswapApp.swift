@@ -36,6 +36,8 @@ struct UnswapApp: App {
                 pressurePercent: monitor.current?.pressurePercent
             )
             .opacity(monitor.isPaused ? 0.4 : 1)
+            .motionStateAnimation(value: monitor.isPaused)
+            .accessibilityIdentifier(UnswapAccessibilityID.menuBarLabel)
             // Finder can reopen the app before either window appears.
             .onAppear { bindDelegate() }
         }
@@ -47,15 +49,35 @@ struct UnswapApp: App {
             } detail: {
                 detailContent
             }
+            .frame(minWidth: 760, minHeight: 480)
             .firstRunOnboardingSheet(monitor: monitor)
+            .reportsLiveSurface(.mainWindow, to: monitor)
         }
         .defaultSize(width: 820, height: 500)
         .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { show(.settings) }
+                    .keyboardShortcut(",", modifiers: .command)
+            }
             CommandGroup(replacing: .appTermination) {
                 Button(backgroundMode.keepsRunningOnQuitShortcut ? "Close Window" : "Quit Unswap") {
                     appDelegate.handleQuitShortcut()
                 }
                 .keyboardShortcut("q", modifiers: .command)
+                if backgroundMode.keepsRunningOnQuitShortcut {
+                    Button("Quit Unswap") { appDelegate.quitExplicitly() }
+                        .keyboardShortcut("q", modifiers: [.command, .option])
+                }
+            }
+            CommandGroup(after: .toolbar) {
+                Button("Refresh Caches") { monitor.refreshCaches() }
+                    .keyboardShortcut("r", modifiers: .command)
+                Divider()
+                Button("Dashboard") { show(.dashboard) }.keyboardShortcut("1", modifiers: .command)
+                Button("Development processes") { show(.processes) }.keyboardShortcut("2", modifiers: .command)
+                Button("Caches") { show(.caches) }.keyboardShortcut("3", modifiers: .command)
+                Button("History") { show(.history) }.keyboardShortcut("4", modifiers: .command)
+                Button("Memory") { show(.memory) }.keyboardShortcut("5", modifiers: .command)
             }
         }
     }
@@ -65,7 +87,7 @@ struct UnswapApp: App {
             HStack {
                 Text("Unswap").font(.headline)
                 Spacer()
-                HStack(spacing: 12) {
+                GlassControlGroup(spacing: 10, horizontalPadding: 10, verticalPadding: 4) {
                     BackgroundModePopoverButton(selection: backgroundModeBinding, arrowEdge: .bottom)
                     Button {
                         show(.dashboard)
@@ -77,6 +99,7 @@ struct UnswapApp: App {
                     }
                     .help("Open Unswap")
                     .keyboardShortcut("o", modifiers: .command)
+                    .accessibilityIdentifier(UnswapAccessibilityID.menuBarOpenMain)
 
                     Divider()
                         .frame(height: 12)
@@ -90,81 +113,50 @@ struct UnswapApp: App {
                             .contentShape(Rectangle())
                     }
                     .help("Quit Unswap")
+                    .accessibilityIdentifier(UnswapAccessibilityID.menuBarQuit)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(IconControlButtonStyle())
                 .foregroundStyle(.secondary)
             }
-            if monitor.isPaused { pausedBanner }
+            if monitor.isPaused { pausedBanner.motionBannerTransition() }
             MemoryStatusView(monitor: monitor)
             Divider()
             guardianSummary
         }
         .padding(14)
         .frame(width: 340)
-        .onAppear { monitor.setPanelVisible(true) }
-        .onDisappear { monitor.setPanelVisible(false) }
+        .motionSpringAnimation(value: monitor.isPaused)
+        .onAppear { monitor.setVisible(true, surface: .panel) }
+        .onDisappear { monitor.setVisible(false, surface: .panel) }
     }
 
     private var sidebarView: some View {
         List(selection: $page) {
             Label("Dashboard", systemImage: "square.grid.2x2")
                 .tag(AppPage.dashboard)
+                .accessibilityIdentifier(UnswapAccessibilityID.sidebarDashboard)
             Label("Development processes", systemImage: "list.bullet.rectangle")
                 .badge(readyCount)
                 .tag(AppPage.processes)
+                .accessibilityIdentifier(UnswapAccessibilityID.sidebarProcesses)
             Label("Caches", systemImage: "internaldrive")
                 .tag(AppPage.caches)
+                .accessibilityIdentifier(UnswapAccessibilityID.sidebarCaches)
             Label("History", systemImage: "clock.arrow.circlepath")
                 .tag(AppPage.history)
+                .accessibilityIdentifier(UnswapAccessibilityID.sidebarHistory)
             Label("Memory", systemImage: "memorychip")
                 .tag(AppPage.memory)
+                .accessibilityIdentifier(UnswapAccessibilityID.sidebarMemory)
             Label("Settings", systemImage: "gearshape")
                 .tag(AppPage.settings)
+                .accessibilityIdentifier(UnswapAccessibilityID.sidebarSettings)
         }
         .listStyle(.sidebar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             sidebarBottomBar
         }
         .navigationSplitViewColumnWidth(min: 170, ideal: 195, max: 225)
-    }
-
-    private var sidebarBottomBar: some View {
-        VStack(spacing: 0) {
-            Divider()
-            HStack(spacing: 14) {
-                Button {
-                    page = .settings
-                } label: {
-                    Label("Settings", systemImage: "gearshape")
-                        .labelStyle(.iconOnly)
-                }
-                .help("Settings")
-
-                Button {
-                    NSWorkspace.shared.open(bugReportURL)
-                } label: {
-                    Label("Report a Bug", systemImage: "ladybug")
-                        .labelStyle(.iconOnly)
-                }
-                .help("Report a Bug")
-
-                pauseButton
-
-                Spacer()
-
-                Button {
-                    appDelegate.quitExplicitly()
-                } label: {
-                    Label("Quit Unswap", systemImage: "power")
-                        .labelStyle(.iconOnly)
-                }
-                .help("Quit Unswap")
-            }
-            .buttonStyle(.borderless)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-        }
     }
 
     @ViewBuilder
@@ -199,60 +191,6 @@ struct UnswapApp: App {
         }
     }
 
-    private var guardianSummary: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Development processes").font(.headline)
-                Spacer()
-                if let count = monitor.processes?.count, count > 0 {
-                    Text(verbatim: "\(count)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-            }
-            if monitor.scanDelayed {
-                Label("Scan delayed", systemImage: "exclamationmark.triangle")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
-            }
-            if monitor.lastCleanupResult != nil || monitor.lastBatchSummary != nil {
-                GuardianCleanupBanner(
-                    singleResult: monitor.lastCleanupResult,
-                    batchSummary: monitor.lastBatchSummary,
-                    compact: true
-                ) { monitor.dismissCleanupResult() }
-            }
-            if let rows = monitor.processes, !rows.isEmpty {
-                if readyCount > 0 {
-                    HStack {
-                        Text("\(readyCount) meet cleanup criteria")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Button("Clean ready (\(readyCount))") {
-                            Task { await monitor.cleanAllReady() }
-                        }
-                        .buttonStyle(.link)
-                        .font(.caption)
-                        .disabled(!monitor.canClean)
-                    }
-                }
-                ForEach(rows.prefix(4)) { row in
-                    Button {
-                        selectedProcess = row.id
-                        show(.processes)
-                    } label: {
-                        GuardianProcessRow(process: row, compact: true)
-                    }
-                    .buttonStyle(.plain)
-                }
-            } else {
-                GuardianEmptyState(failed: monitor.processScanFailed, loaded: monitor.processes != nil)
-            }
-        }
-    }
-
     private func bindDelegate() {
         appDelegate.openMainWindow = { show(.dashboard) }
     }
@@ -268,31 +206,142 @@ struct UnswapApp: App {
 }
 
 extension UnswapApp {
+    private var sidebarBottomBar: some View {
+        SidebarFooterBar {
+            Button {
+                page = .settings
+            } label: {
+                Label("Settings", systemImage: "gearshape")
+                    .labelStyle(.iconOnly)
+            }
+            .help("Settings")
+            .accessibilityIdentifier(UnswapAccessibilityID.sidebarFooterSettings)
+
+            Button {
+                NSWorkspace.shared.open(bugReportURL)
+            } label: {
+                Label("Report a Bug", systemImage: "ladybug")
+                    .labelStyle(.iconOnly)
+            }
+            .help("Report a Bug")
+            .accessibilityIdentifier(UnswapAccessibilityID.sidebarFooterBugReport)
+
+            pauseButton
+
+            Spacer()
+
+            Button {
+                appDelegate.quitExplicitly()
+            } label: {
+                Label("Quit Unswap", systemImage: "power")
+                    .labelStyle(.iconOnly)
+            }
+            .help("Quit Unswap")
+            .accessibilityIdentifier(UnswapAccessibilityID.sidebarFooterQuit)
+        }
+    }
+
+    private var guardianSummary: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Development processes").font(.headline)
+                Spacer()
+                if let count = monitor.processes?.count, count > 0 {
+                    Text(verbatim: "\(count)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .rollingNumber(value: count)
+                }
+            }
+            if monitor.scanDelayed {
+                ScanDelayedBanner(compact: true).motionBannerTransition()
+            }
+            if monitor.lastCleanupResult != nil || monitor.lastBatchSummary != nil {
+                GuardianCleanupBanner(
+                    singleResult: monitor.lastCleanupResult,
+                    batchSummary: monitor.lastBatchSummary,
+                    compact: true
+                ) { monitor.dismissCleanupResult() }
+                .motionBannerTransition()
+            }
+            if let rows = monitor.processes, !rows.isEmpty {
+                if readyCount > 0 {
+                    HStack {
+                        Text("\(readyCount) ready to clean")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .rollingNumber(value: readyCount)
+                        Spacer()
+                        if monitor.cleaningBatch {
+                            StoppingIndicator().font(.caption).motionActionTransition()
+                        } else {
+                            Button("Clean ready (\(readyCount))") {
+                                Task { await monitor.cleanAllReady() }
+                            }
+                            .unswapControlButtonStyle()
+                            .controlSize(.small)
+                            .font(.caption)
+                            .disabled(!monitor.canClean)
+                            .accessibilityIdentifier(UnswapAccessibilityID.menuBarCleanReady)
+                        }
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .calmSurface(tone: .safe)
+                    .motionBannerTransition()
+                }
+                ForEach(rows.prefix(4)) { row in
+                    Button {
+                        selectedProcess = row.id
+                        show(.processes)
+                    } label: {
+                        GuardianProcessRow(process: row, compact: true)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 4)
+                    }
+                    .buttonStyle(InteractiveRowButtonStyle(cornerRadius: 8))
+                }
+                if rows.count > 4 {
+                    Button("View all \(rows.count) processes") {
+                        show(.processes)
+                    }
+                    .buttonStyle(.link)
+                    .font(.caption)
+                }
+            } else {
+                GuardianEmptyState(failed: monitor.processScanFailed, loaded: monitor.processes != nil, compact: true)
+            }
+        }
+        .motionSpringAnimation(value: readyCount > 0)
+        .motionSpringAnimation(value: monitor.scanDelayed)
+        .motionSpringAnimation(value: monitor.lastCleanupResult != nil || monitor.lastBatchSummary != nil)
+        .motionStateAnimation(value: monitor.processes != nil)
+    }
+
     private var pauseButton: some View {
         Button {
             monitor.setPaused(!monitor.isPaused)
         } label: {
-            if monitor.isPaused {
-                Label("Resume Scanning", systemImage: "play.fill")
-                    .labelStyle(.iconOnly)
-            } else {
-                Label("Pause Scanning", systemImage: "pause.fill")
-                    .labelStyle(.iconOnly)
-            }
+            Label(
+                monitor.isPaused ? "Resume Scanning" : "Pause Scanning",
+                systemImage: monitor.isPaused ? "play.fill" : "pause.fill"
+            )
+            .labelStyle(.iconOnly)
+            .morphSymbol()
         }
+        .motionStateAnimation(value: monitor.isPaused)
         .help(monitor.isPaused ? "Resume Scanning" : "Pause Scanning")
+        .accessibilityIdentifier(UnswapAccessibilityID.sidebarFooterPauseToggle)
     }
 
     private var pausedBanner: some View {
-        HStack {
-            Label("Scanning paused", systemImage: "pause.circle")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Spacer()
-            Button("Resume") { monitor.setPaused(false) }
-                .buttonStyle(.link)
-                .font(.caption)
+        PausedScanBanner(resumeAccessibilityID: UnswapAccessibilityID.menuBarResume) {
+            monitor.setPaused(false)
         }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .calmSurface(tone: .caution)
+        .accessibilityIdentifier(UnswapAccessibilityID.menuBarPausedBanner)
     }
 
     /// Opens the bug template prefilled with version info only; never process, path, or serial data.
@@ -320,4 +369,23 @@ private enum AppPage: Hashable {
     case history
     case memory
     case settings
+}
+
+/// Counts a window as live only while it is active, so a main window left behind other apps polls at 30 s.
+private struct LiveSurfaceReporter: ViewModifier {
+    @Environment(\.appearsActive) private var appearsActive
+    let monitor: UnswapMonitor
+    let surface: LiveSurface
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: appearsActive, initial: true) { _, active in monitor.setVisible(active, surface: surface) }
+            .onDisappear { monitor.setVisible(false, surface: surface) }
+    }
+}
+
+extension View {
+    func reportsLiveSurface(_ surface: LiveSurface, to monitor: UnswapMonitor) -> some View {
+        modifier(LiveSurfaceReporter(monitor: monitor, surface: surface))
+    }
 }
