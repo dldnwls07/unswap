@@ -43,6 +43,11 @@ import Testing
         #expect(CommandError.usage("scan").description == "Usage: unswap-cli scan")
     }
 
+    @Test func unavailablePIDNamesBothPossibleCauses() {
+        #expect(CommandError.unavailable(999_999).description
+            == "PID 999999 is not running or belongs to another user.")
+    }
+
     @Test func intervalAcceptsUpToHalfTheQuietGapAndRejectsLonger() throws {
         #expect(try ScanOptions(["--interval", "60"]).interval == 60)
         for value in ["60.5", "120", "99999", "inf"] {

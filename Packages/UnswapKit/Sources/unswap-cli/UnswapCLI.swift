@@ -95,7 +95,8 @@ enum CommandError: Error, Equatable, CustomStringConvertible {
                 UnswapCLI.usageText
             }
         case .unavailable(let pid):
-            "PID \(pid) is unavailable to the current user."
+            // Unswap only reads the current user's processes, so it cannot tell which of the two applies.
+            "PID \(pid) is not running or belongs to another user."
         }
     }
 }
