@@ -46,20 +46,27 @@ private struct ConstantSource: ProcessSource {
     #expect(engine.latestEvidence.isEmpty)
 }
 
-@Test func wakeHoldsSafeForFiveMinutes() {
+@Test func sleepRestartsIdleTimeAndHoldsManualCleanupAfterWake() {
     var engine = Engine()
     let daemon = gradleDaemon()
     for sec in stride(from: 0.0, through: 600, by: 30) { _ = run(&engine, daemon, at: reading(sec)) }
+    #expect(run(&engine, daemon, at: reading(630)) == .idle(idleFor: .seconds(630), candidate: true))
     // Sleep for two hours: continuous jumps, suspending barely moves.
-    var awake = 630.0, cont = 600.0 + 7200
-    let held = run(&engine, daemon, at: reading(cont, awake: awake))
-    #expect(held == .observing || held.isIdleOrSafe)
-    #expect(!held.isSafe)
-    while cont < 7800 + 300 {
+    let wake = 630.0 + 7200
+    var awake = 660.0, cont = wake
+    #expect(run(&engine, daemon, at: reading(cont, awake: awake)) == .observing)
+    while cont < wake + 3570 {
         cont += 30; awake += 30
         let state = run(&engine, daemon, at: reading(cont, awake: awake))
-        #expect(cont - 7800 >= 300 ? state.isSafe : !state.isSafe, "at +\(cont - 7800)s after wake: \(state)")
+        let sinceWake = cont - wake
+        // Neither the 2h of sleep nor the 10 idle minutes before it count: idle restarts at wake.
+        if sinceWake >= 90 {
+            #expect(state == .idle(idleFor: .seconds(sinceWake), candidate: true), "at +\(sinceWake)s: \(state)")
+        }
+        #expect((engine.manualCandidates[daemon.id] != nil) == (sinceWake >= 300), "manual at +\(sinceWake)s")
     }
+    cont += 30; awake += 30
+    #expect(run(&engine, daemon, at: reading(cont, awake: awake)).isSafe)
 }
 
 @Test func gapsDoNotCountAsQuiet() {
