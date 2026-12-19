@@ -44,6 +44,7 @@ public struct CleanupExecutor: Sendable {
     public let registry: RuleRegistry
     public let policy: IdlePolicy
     public let ownPID: PID
+    public let sleeper: @Sendable (Duration) async throws -> Void
 
     public init(
         source: any ProcessSource,
@@ -51,7 +52,8 @@ public struct CleanupExecutor: Sendable {
         time: any TimeSource,
         registry: RuleRegistry = .standard,
         policy: IdlePolicy = IdlePolicy(),
-        ownPID: PID
+        ownPID: PID,
+        sleeper: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.source = source
         self.terminator = terminator
@@ -59,6 +61,7 @@ public struct CleanupExecutor: Sendable {
         self.registry = registry
         self.policy = policy
         self.ownPID = ownPID
+        self.sleeper = sleeper
     }
 
     public func execute(
@@ -106,6 +109,7 @@ public struct CleanupExecutor: Sendable {
         if let earlySkip = preScanRejection(for: candidate, settings: settings) {
             return .skipped(candidate.identity, candidate.tool, earlySkip)
         }
+        await widenRateWindow(since: baselineTime)
 
         let snapshots: [ProcessSnapshot]
         do {
@@ -244,6 +248,13 @@ public struct CleanupExecutor: Sendable {
             Evidence(.cpuRate, pointsToIdle: cpu < policy.cpuPercent, value: cpu),
             Evidence(.diskIORate, pointsToIdle: disk < policy.diskBytesPerMinute, value: disk)
         ]
+    }
+
+    /// A click or auto batch right after a scan leaves a window of milliseconds; wait until it is long enough.
+    private func widenRateWindow(since baselineTime: TimeReading?) async {
+        guard let baselineTime else { return }
+        let window = time.now().suspending - baselineTime.suspending
+        if window < policy.minRateWindow { try? await sleeper(policy.minRateWindow - window) }
     }
 
     private func planOrder(_ plan: CleanupPlan) -> Int {

@@ -11,6 +11,9 @@ public struct IdlePolicy: Hashable, Sendable {
     public var quietSamples = 3
     /// Intervals longer than this never count as quiet (activity in them still counts).
     public var maxGap: Duration = .seconds(120)
+    /// Shortest window revalidation measures rates over. Gate 0 measured idle CPU at 3s samples;
+    /// a few milliseconds of JVM housekeeping would read as activity over a shorter window.
+    public var minRateWindow: Duration = .seconds(3)
     /// continuous − suspending growing by at least this between samples means the Mac slept.
     public var sleepDetection: Duration = .seconds(5)
     /// No SafeCandidate this long after wake.

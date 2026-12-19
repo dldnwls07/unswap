@@ -347,3 +347,33 @@ private func makeSafeCandidate(
     #expect(evidence.contains { $0.code == .relatedToolActive })
     #expect(terminator.calls.isEmpty)
 }
+
+@Test func revalidationWaitsForAMinimumRateWindow() async throws {
+    let daemon = gradleDaemon()
+    let candidate = try #require(makeSafeCandidate(for: daemon))
+    // 2 ms of JVM housekeeping, 50 ms after the scan: 4% of a core if measured over that window.
+    let source = MutableProcessSource([gradleDaemon(cpu: .milliseconds(2))])
+    let clock = FakeTimeSource(reading(3700.05))
+    let waited = Mutex<[Duration]>([])
+    let terminator = SpyTerminator()
+    let executor = CleanupExecutor(
+        source: source, terminator: terminator, time: clock, ownPID: 9999,
+        sleeper: { duration in
+            waited.withLock { $0.append(duration) }
+            clock.set(reading(3700.05 + duration / .seconds(1)))
+        }
+    )
+    let result = await executor.execute(
+        candidate, baseline: daemon, baselineTime: reading(3700), settings: CoreSettings()
+    )
+    #expect(result == .exited(daemon.id, .gradle))
+    let slept = try #require(waited.withLock { $0 }.first)
+    #expect(abs(slept / .milliseconds(1) - 2950) < 1, "slept \(slept)")
+    #expect(waited.withLock { $0 }.count == 1)
+
+    // A window that is already long enough is measured as is.
+    waited.withLock { $0 = [] }
+    clock.set(reading(3710))
+    _ = await executor.execute(candidate, baseline: daemon, baselineTime: reading(3700), settings: CoreSettings())
+    #expect(waited.withLock { $0 }.isEmpty)
+}
