@@ -243,7 +243,8 @@ final class UnswapMonitor {
             let stats = try await reader.read()
             guard !Task.isCancelled else { return }
             record(stats)
-            let latestDisk = HardwareInfoReader.readDiskInfo()
+            // Off the main actor: the important-usage capacity key can block on a system service.
+            let latestDisk = await Task.detached(priority: .utility) { HardwareInfoReader.readDiskInfo() }.value
             if latestDisk != disk { disk = latestDisk }
         } catch {
             guard !Task.isCancelled else { return }

@@ -8,8 +8,8 @@ struct GuardianProcess: Identifiable, Sendable {
     let id: ProcessIdentity
     let match: ToolMatch
     let descriptor: ProcessDescriptor
-    var state: ProcessState
-    var evidence: [Evidence]
+    let state: ProcessState
+    let evidence: [Evidence]
     let canCleanVersion: Bool
     let canCleanManually: Bool
     /// Includes folded child processes; see `GuardianScanner.foldingLaunchedChildren`.
@@ -162,7 +162,7 @@ actor GuardianScanner {
     }
 
     /// A detect-only server and what it launched (`npm exec` wrapper → server → helper) show as one row:
-    /// the topmost keeps its title, adds the children's memory, and takes an active child's state.
+    /// the topmost keeps its title and its own Core state, and adds the children's memory and count.
     /// Gradle and Kotlin rows are cleanup targets and never fold.
     private static func foldingLaunchedChildren(_ rows: [GuardianProcess], tree: ProcessTree) -> [GuardianProcess] {
         let detectOnly = Dictionary(
@@ -187,10 +187,6 @@ actor GuardianScanner {
             var folded = row
             folded.memoryBytes = launched.reduce(row.memoryBytes) { $0 &+ $1.memoryBytes }
             folded.childCount = launched.count
-            if !row.isActive, let active = launched.first(where: \.isActive) {
-                folded.state = active.state
-                folded.evidence = active.evidence
-            }
             return folded
         }
     }
