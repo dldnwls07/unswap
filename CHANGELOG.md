@@ -18,5 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - `SettingsStore` now falls back to `UserDefaults.standard` when the current process bundle identifier matches the Unswap suite.
+- A disabled Gradle rule no longer hides a building Gradle daemon from the Kotlin daemon's judgment and revalidation.
+- Sleep no longer counts as idle time: idle time restarts when the Mac wakes, as it does after a pause.
+- Revalidation measures CPU and disk rates over at least 3 seconds, so automatic cleanup no longer skips idle daemons over millisecond windows.
+- Protecting a tool during a batch cleanup now spares the rest of that batch.
+- Automatic cleanup only signals newly ready daemons, not earlier SIGTERM survivors.
+- A running Kotlin compile daemon blocks Gradle cache cleanup.
+- Inline `node -e`/`-p` source no longer appears as a process title.
 - `unswap-cli watch` line-buffers stdout so a log redirected to a file keeps every event when the process is stopped with `SIGTERM`.
 - Transient scan failures preserve the last valid process list and surface a delayed-scan warning after 3 consecutive failures instead of clearing the UI.
