@@ -21,12 +21,23 @@ import Testing
         }
     }
 
+    @Test(arguments: [["scan", "--help"], ["explain", "42", "-h"], ["caches", "clean", "--help"]])
+    func subcommandHelpParsesToHelpCommand(args: [String]) throws {
+        #expect(try CLICommand.parse(args[...]) == .help)
+    }
+
     @Test func scanOptionsParseValidFlagsAndRejectInvalidOnes() throws {
         let parsed = try CLICommand.parse(["scan", "--json", "--raw", "--all", "--interval", "0.5"])
         #expect(parsed == .scan(ScanOptions(["--json", "--raw", "--all", "--interval", "0.5"])!))
+        guard case .scan(let plain) = try CLICommand.parse(["scan"]) else {
+            Issue.record("expected .scan")
+            return
+        }
+        #expect(!plain.json)
 
         let invalid: [[String]] = [
-            ["scan"],
+            ["scan", "--raw"],
+            ["scan", "--all", "--interval", "1"],
             ["scan", "--json", "--interval", "0"],
             ["scan", "--json", "--interval", "-1"],
             ["scan", "--json", "--interval", "nan"],
@@ -34,7 +45,7 @@ import Testing
             ["scan", "--json", "--unknown"]
         ]
         for args in invalid {
-            #expect(throws: CommandError.usage("scan --json [--raw] [--all] [--interval <sec>]")) {
+            #expect(throws: CommandError.usage("scan [--json [--raw] [--all]] [--interval <sec>]")) {
                 _ = try CLICommand.parse(args[...])
             }
         }

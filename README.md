@@ -138,7 +138,7 @@ Protected credential, auth, and ML model cache paths (`.npmrc`, `.netrc`, `.pypi
 ## CLI (`unswap-cli`)
 
 ```sh
-unswap-cli scan --json [--raw] [--all] [--interval <sec>]
+unswap-cli scan [--json [--raw] [--all]] [--interval <sec>]
 unswap-cli explain <pid> [--interval <sec>]
 unswap-cli clean <pid> [--dry-run] [--interval <sec>]
 unswap-cli caches [--json]
@@ -149,7 +149,7 @@ unswap-cli --help | -h | --version | -v
 
 | Command | Description |
 | --- | --- |
-| `scan --json` | Emit current-UID process diagnostics as JSON (`--raw`, `--all`, `--interval <sec>`). |
+| `scan` | List detected development processes with tool, memory, and state. `--json` emits the full diagnostics instead (`--raw`, `--all`). |
 | `explain <pid>` | Print rule match, identity, and safety evidence for a single PID. |
 | `clean <pid>` | Run the full revalidated `SIGTERM` pipeline for a safe candidate (`--dry-run` previews without signaling). |
 | `caches` | List discovered allow-listed developer caches (`--json` for structured output), or move one to Trash with `caches clean <id> [--dry-run]`. |

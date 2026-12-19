@@ -4,13 +4,13 @@ import UnswapCore
 import UnswapSystem
 
 struct ScanOptions: Equatable {
+    var json = false
     var raw = false
     var all = false
     var interval = 3.0
 
     init?(_ arguments: ArraySlice<String>) {
         var arguments = arguments.makeIterator()
-        var json = false
         while let option = arguments.next() {
             switch option {
             case "--json": json = true
@@ -23,7 +23,8 @@ struct ScanOptions: Equatable {
             default: return nil
             }
         }
-        guard json else { return nil }
+        // --raw and --all only shape the JSON output.
+        guard json || !(raw || all) else { return nil }
     }
 }
 
@@ -90,11 +91,13 @@ enum CLICommand: Equatable {
             throw CommandError.unknownCommand(nil)
         }
         let rest = arguments.dropFirst()
-        if ["--help", "-h", "help"].contains(first) { return .help }
+        if ["--help", "-h", "help"].contains(first) || rest.contains("--help") || rest.contains("-h") {
+            return .help
+        }
         if ["--version", "-v"].contains(first) { return .version }
         switch first {
         case "scan":
-            return .scan(try unwrap(ScanOptions(rest), usage: "scan --json [--raw] [--all] [--interval <sec>]"))
+            return .scan(try unwrap(ScanOptions(rest), usage: "scan [--json [--raw] [--all]] [--interval <sec>]"))
         case "explain":
             return .explain(try unwrap(ExplainOptions(rest), usage: "explain <pid> [--interval <sec>]"))
         case "clean":
@@ -125,7 +128,7 @@ enum UnswapCLI {
     static let version = "0.1.0"
     static let usageText = """
     Usage:
-      unswap-cli scan --json [--raw] [--all] [--interval <sec>]
+      unswap-cli scan [--json [--raw] [--all]] [--interval <sec>]
       unswap-cli explain <pid> [--interval <sec>]
       unswap-cli clean <pid> [--dry-run] [--interval <sec>]
       unswap-cli caches [--json]
