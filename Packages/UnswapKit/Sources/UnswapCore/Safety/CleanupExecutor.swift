@@ -218,12 +218,9 @@ public struct CleanupExecutor: Sendable {
     private func detectActiveTools(in context: RevalidationContext) -> Set<ToolID> {
         let ruleContext = RuleContext(tree: context.tree)
         var activeTools: Set<ToolID> = []
+        // Disabled rules still count here, as in Engine: a busy Gradle daemon blocks Kotlin either way.
         for process in context.snapshots {
-            guard let (rule, _) = registry.match(
-                process, in: context.tree, disabled: context.settings.disabledRules
-            ) else {
-                continue
-            }
+            guard let (rule, _) = registry.match(process, in: context.tree) else { continue }
             let evidence = rateEvidence(for: process, in: context) + rule.evidence(for: process, ctx: ruleContext)
             if evidence.contains(where: { !$0.pointsToIdle }) {
                 activeTools.insert(rule.id)

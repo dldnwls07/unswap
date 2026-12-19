@@ -32,8 +32,10 @@ public struct Engine: Sendable {
     ) -> [ProcessIdentity: ProcessState] {
         let tree = ProcessTree(snapshots)
         tracker.advance(to: now)
+        // Disabled rules are still identified and tracked: a disabled Gradle daemon that is building
+        // must keep the Kotlin daemon active. They are only left out of judgment.
         let matched = snapshots.compactMap { process in
-            registry.match(process, in: tree, disabled: settings.disabledRules).map { (process, $0.rule, $0.match) }
+            registry.match(process, in: tree).map { (process, $0.rule, $0.match) }
         }
         let tracker = self.tracker
         func evidence(_ activeTools: Set<ToolID>) -> [[Evidence]] {
@@ -52,8 +54,9 @@ public struct Engine: Sendable {
         var nextManual: [ProcessIdentity: SafeCandidate] = [:]
         latestEvidence.removeAll(keepingCapacity: true)
         for ((process, rule, match), evidence) in zip(matched, finalEvidence) {
-            latestEvidence[process.id] = evidence
             let activity = self.tracker.record(process, evidence: evidence)
+            guard !settings.disabledRules.contains(rule.id) else { continue }
+            latestEvidence[process.id] = evidence
             states[process.id] = validator.judge(process, matched: (rule, match), evidence: evidence,
                                                  activity: activity, settings: settings)
             if let manual = validator.manualCandidate(

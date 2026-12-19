@@ -320,3 +320,30 @@ private func makeSafeCandidate(
     }
     #expect(terminator.calls.isEmpty)
 }
+
+@Test func disabledGradleRuleStillKeepsKotlinActiveDuringABuild() async throws {
+    let building = gradleDaemon(pid: 4101, start: 1, inbound: 1)
+    let kotlin = kotlinDaemon(pid: 4150, start: 2)
+    let settings = CoreSettings(idleThreshold: .seconds(15 * 60), disabledRules: [.gradle])
+
+    var engine = Engine()
+    for sec in stride(from: 0.0, through: 1200, by: 30) {
+        let states = engine.evaluate([building, kotlin], at: reading(sec), settings: settings)
+        #expect(states[building.id] == .unknown, "a disabled rule is never judged")
+        #expect(states[kotlin.id]?.isActive == true, "Kotlin must stay active while Gradle builds, at \(sec)s")
+    }
+    #expect(engine.manualCandidates.isEmpty)
+
+    // Revalidation agrees: a Kotlin candidate is skipped while the disabled Gradle daemon has a client.
+    let candidate = try #require(makeSafeCandidate(for: kotlin))
+    let terminator = SpyTerminator()
+    let result = await CleanupExecutor(
+        source: MutableProcessSource([building, kotlin]), terminator: terminator,
+        time: FakeTimeSource(reading(3700)), ownPID: 9999
+    ).execute(candidate, settings: settings)
+    guard case .skipped(_, .kotlinDaemon, .becameActive(let evidence)) = result else {
+        Issue.record("expected Kotlin to be blocked by the busy Gradle daemon, got \(result)"); return
+    }
+    #expect(evidence.contains { $0.code == .relatedToolActive })
+    #expect(terminator.calls.isEmpty)
+}
