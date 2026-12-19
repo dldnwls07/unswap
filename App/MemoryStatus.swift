@@ -109,10 +109,11 @@ final class UnswapMonitor {
         autoCleanGate.reset()
     }
 
+    /// Keeps the current rows until the rescan replaces them: clearing them left a spinner while paused
+    /// and made every stepper click flash. Cleanup rereads settings before each SIGTERM anyway.
     private func applyGuardianSettings() {
         settings = settingsStore.current()
         autoCleanEnabled = settingsStore.autoCleanEnabled
-        processes = nil
         processScanFailed = false
         startPolling()
     }
