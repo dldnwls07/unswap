@@ -115,7 +115,7 @@ final class UnswapMonitor {
         cleaningIdentity = identity
         polling?.cancel()
         let cleanSettings = settings
-        let outcome = await guardian.clean(identity: identity, settings: cleanSettings)
+        let outcome = await guardian.clean(identity: identity, settings: settingsStore)
         lastBatchSummary = nil
         lastCleanupResult = outcome.result
         cleaningIdentity = nil
@@ -128,7 +128,7 @@ final class UnswapMonitor {
         cleaningBatch = true
         polling?.cancel()
         let cleanSettings = settings
-        let outcome = await guardian.cleanAllReady(settings: cleanSettings)
+        let outcome = await guardian.cleanAllReady(settings: settingsStore)
         lastCleanupResult = nil
         lastBatchSummary = outcome.results.isEmpty ? nil : BatchCleanupSummary(results: outcome.results)
         cleaningBatch = false

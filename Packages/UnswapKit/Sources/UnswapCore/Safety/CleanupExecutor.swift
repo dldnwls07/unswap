@@ -68,7 +68,7 @@ public struct CleanupExecutor: Sendable {
         _ candidate: SafeCandidate,
         baseline: ProcessSnapshot? = nil,
         baselineTime: TimeReading? = nil,
-        settings: CoreSettings
+        settings: some SettingsSource
     ) async -> CleanupResult {
         let baselines = baseline.map { [candidate.identity: $0] } ?? [:]
         return await execute(candidate, baselines: baselines, baselineTime: baselineTime, settings: settings)
@@ -78,7 +78,7 @@ public struct CleanupExecutor: Sendable {
         _ candidates: [SafeCandidate],
         baselines: [ProcessIdentity: ProcessSnapshot] = [:],
         baselineTime: TimeReading? = nil,
-        settings: CoreSettings
+        settings: some SettingsSource
     ) async -> [CleanupResult] {
         var seen: Set<ProcessIdentity> = []
         let unique = candidates.filter { seen.insert($0.identity).inserted }
@@ -104,12 +104,14 @@ public struct CleanupExecutor: Sendable {
         _ candidate: SafeCandidate,
         baselines: [ProcessIdentity: ProcessSnapshot],
         baselineTime: TimeReading? = nil,
-        settings: CoreSettings
+        settings: some SettingsSource
     ) async -> CleanupResult {
+        await widenRateWindow(since: baselineTime)
+        // Read now, not when a batch started: protecting a tool during Gradle's grace must spare Kotlin.
+        let settings = settings.current()
         if let earlySkip = preScanRejection(for: candidate, settings: settings) {
             return .skipped(candidate.identity, candidate.tool, earlySkip)
         }
-        await widenRateWindow(since: baselineTime)
 
         let snapshots: [ProcessSnapshot]
         do {

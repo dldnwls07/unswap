@@ -377,3 +377,22 @@ private func makeSafeCandidate(
     _ = await executor.execute(candidate, baseline: daemon, baselineTime: reading(3700), settings: CoreSettings())
     #expect(waited.withLock { $0 }.isEmpty)
 }
+
+@Test func protectingAToolDuringABatchSparesTheRestOfTheBatch() async throws {
+    let gradle = gradleDaemon(pid: 4101, start: 1)
+    let kotlin = kotlinDaemon(pid: 4150, start: 2)
+    let gradleCandidate = try #require(makeSafeCandidate(for: gradle))
+    let kotlinCandidate = try #require(makeSafeCandidate(for: kotlin))
+    let settings = MutableSettings()
+    // The user protects Kotlin while Gradle is still inside its SIGTERM grace.
+    let terminator = SpyTerminator { target, _ in
+        if target.tool == .gradle { settings.set(CoreSettings(protectedTools: [.kotlinDaemon])) }
+        return .exited
+    }
+    let results = await CleanupExecutor(
+        source: MutableProcessSource([gradle, kotlin]), terminator: terminator,
+        time: FakeTimeSource(reading(3700)), ownPID: 9999
+    ).executeBatch([kotlinCandidate, gradleCandidate], settings: settings)
+    #expect(results == [.exited(gradle.id, .gradle), .skipped(kotlin.id, .kotlinDaemon, .protected)])
+    #expect(terminator.calls.map(\.target.tool) == [.gradle])
+}

@@ -166,7 +166,7 @@ actor GuardianScanner {
     }
 
     func clean(
-        identity: ProcessIdentity, settings: CoreSettings
+        identity: ProcessIdentity, settings: some SettingsSource
     ) async -> (result: CleanupResult, beforeSnapshots: [ProcessSnapshot]) {
         guard let candidate = latestCandidates[identity] ?? latestManualCandidates[identity] else {
             return (.skipped(identity, latestMatches[identity]?.tool ?? .gradle, .identityChanged), latestSnapshotList)
@@ -181,7 +181,9 @@ actor GuardianScanner {
         return (result, snapshotsBefore)
     }
 
-    func cleanAllReady(settings: CoreSettings) async -> (results: [CleanupResult], beforeSnapshots: [ProcessSnapshot]) {
+    func cleanAllReady(
+        settings: some SettingsSource
+    ) async -> (results: [CleanupResult], beforeSnapshots: [ProcessSnapshot]) {
         let candidates = Array(latestCandidates.values)
         guard !candidates.isEmpty else { return ([], latestSnapshotList) }
         let executor = CleanupExecutor(
