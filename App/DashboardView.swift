@@ -126,6 +126,7 @@ struct DashboardView: View {
                 .multilineTextAlignment(.trailing)
                 Button("View", action: onOpenMemory)
                     .buttonStyle(.link)
+                    .fixedSize(horizontal: true, vertical: false)
                     .accessibilityLabel("View memory")
             }
             .accessibilityElement(children: .contain)
@@ -139,6 +140,7 @@ struct DashboardView: View {
                     .multilineTextAlignment(.trailing)
                 Button("View", action: onOpenProcesses)
                     .buttonStyle(.link)
+                    .fixedSize(horizontal: true, vertical: false)
                     .accessibilityLabel("View development processes")
             }
             .accessibilityElement(children: .contain)
@@ -177,6 +179,8 @@ struct DashboardView: View {
                         let totalBytes = entries.reduce(UInt64(0)) { $0 &+ $1.sizeBytes }
                         let sizeText = Self.cacheFormatter.string(fromByteCount: Int64(clamping: totalBytes))
                         Text("\(entries.count) caches · \(sizeText)")
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                             .rollingNumber(trigger: "\(entries.count)-\(totalBytes)")
                     }
                 } else {
@@ -184,6 +188,7 @@ struct DashboardView: View {
                 }
                 Button("View", action: onOpenCaches)
                     .buttonStyle(.link)
+                    .fixedSize(horizontal: true, vertical: false)
                     .accessibilityLabel("View developer caches")
             }
             .accessibilityElement(children: .contain)
@@ -202,12 +207,16 @@ struct DashboardView: View {
                         Text("\(count) records")
                     }
                 }
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .foregroundStyle(count == 0 ? .secondary : .primary)
                 .rollingNumber(trigger: "\(count)-\(totalReclaimed)")
                 Button("View", action: onOpenHistory)
                     .buttonStyle(.link)
+                    .fixedSize(horizontal: true, vertical: false)
                     .accessibilityLabel("View cleanup history")
             }
+            .fixedSize(horizontal: true, vertical: false)
             .accessibilityElement(children: .contain)
         }
     }

@@ -49,11 +49,11 @@ struct UnswapApp: App {
             } detail: {
                 detailContent
             }
-            .frame(minWidth: 760, minHeight: 480)
+            .frame(minWidth: 780, minHeight: 480)
             .firstRunOnboardingSheet(monitor: monitor)
             .reportsLiveSurface(.mainWindow, to: monitor)
         }
-        .defaultSize(width: 820, height: 500)
+        .defaultSize(width: 880, height: 500)
         .commands {
             CommandGroup(replacing: .appSettings) {
                 Button("Settings…") { show(.settings) }
@@ -156,7 +156,7 @@ struct UnswapApp: App {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             sidebarBottomBar
         }
-        .navigationSplitViewColumnWidth(min: 170, ideal: 195, max: 225)
+        .navigationSplitViewColumnWidth(min: 230, ideal: 240, max: 265)
     }
 
     @ViewBuilder
