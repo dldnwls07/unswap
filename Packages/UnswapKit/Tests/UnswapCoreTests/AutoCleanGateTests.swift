@@ -6,7 +6,7 @@ struct AutoCleanGateTests {
     private let second = ProcessIdentity(pid: 200, startMicros: 2)
 
     private func offer(_ gate: inout AutoCleanGate, _ ready: [ProcessIdentity]) -> Bool {
-        gate.shouldClean(ready: ready)
+        !gate.freshIdentities(ready: ready).isEmpty
     }
 
     @Test func nothingReadyNeverCleans() {
@@ -26,6 +26,13 @@ struct AutoCleanGateTests {
         #expect(offer(&gate, [first]))
         #expect(offer(&gate, [first, second]))
         #expect(!offer(&gate, [first, second]))
+    }
+
+    @Test func onlyNewlyReadyIdentitiesAreReturned() {
+        var gate = AutoCleanGate()
+        #expect(gate.freshIdentities(ready: [first]) == [first])
+        // The survivor stays ready; the batch for the new daemon must not include it.
+        #expect(gate.freshIdentities(ready: [first, second]) == [second])
     }
 
     @Test func reusedPidWithNewStartTimeCountsAsNew() {

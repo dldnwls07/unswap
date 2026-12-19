@@ -10,7 +10,7 @@ private func readyIdentities(_ states: [PID: ProcessState]) -> [ProcessIdentity]
 
 private func offers(_ steps: [[PID: ProcessState]]) -> [Bool] {
     var gate = AutoCleanGate()
-    return steps.map { gate.shouldClean(ready: readyIdentities($0)) }
+    return steps.map { !gate.freshIdentities(ready: readyIdentities($0)).isEmpty }
 }
 
 @Test func idleGradleFixtureTriggersAutoCleanExactlyOnce() async throws {

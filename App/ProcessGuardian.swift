@@ -182,9 +182,9 @@ actor GuardianScanner {
     }
 
     func cleanAllReady(
-        settings: some SettingsSource
+        settings: some SettingsSource, only identities: Set<ProcessIdentity>? = nil
     ) async -> (results: [CleanupResult], beforeSnapshots: [ProcessSnapshot]) {
-        let candidates = Array(latestCandidates.values)
+        let candidates = latestCandidates.values.filter { identities?.contains($0.identity) ?? true }
         guard !candidates.isEmpty else { return ([], latestSnapshotList) }
         let executor = CleanupExecutor(
             source: source, terminator: SignalTerminator(), time: time, registry: engine.registry, ownPID: getpid()
