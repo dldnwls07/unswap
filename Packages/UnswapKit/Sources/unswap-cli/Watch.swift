@@ -47,6 +47,8 @@ private struct WatchEvent: Encodable {
 }
 
 func runWatch(_ options: WatchOptions) async throws {
+    // Redirected stdout is fully buffered; flush each event so a SIGTERM'd watch keeps its log.
+    setvbuf(stdout, nil, _IOLBF, 0)
     let source = LibprocSource()
     let time = SystemTimeSource()
     let settings = SettingsStore().current()

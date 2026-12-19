@@ -18,4 +18,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - `SettingsStore` now falls back to `UserDefaults.standard` when the current process bundle identifier matches the Unswap suite.
+- `unswap-cli watch` line-buffers stdout so a log redirected to a file keeps every event when the process is stopped with `SIGTERM`.
 - Transient scan failures preserve the last valid process list and surface a delayed-scan warning after 3 consecutive failures instead of clearing the UI.
