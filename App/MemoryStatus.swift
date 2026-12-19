@@ -4,6 +4,10 @@ import SwiftUI
 import UnswapCore
 import UnswapSystem
 
+enum LiveSurface {
+    case panel, mainWindow
+}
+
 @Observable
 final class UnswapMonitor {
     struct Sample: Identifiable {
@@ -40,7 +44,8 @@ final class UnswapMonitor {
     @ObservationIgnored private var polling: Task<Void, Never>?
     @ObservationIgnored private var historyTask: Task<Void, Never>?
     @ObservationIgnored private var cacheTask: Task<Void, Never>?
-    @ObservationIgnored private var panelVisible = false
+    /// Surfaces showing live data; any of them switches polling to 3 s.
+    @ObservationIgnored private var visibleSurfaces: Set<LiveSurface> = []
     @ObservationIgnored private var consecutiveProcessScanFailures = 0
     @ObservationIgnored private var autoCleanGate = AutoCleanGate()
 
@@ -55,10 +60,12 @@ final class UnswapMonitor {
         refreshCaches()
     }
 
-    func setPanelVisible(_ visible: Bool) {
-        guard visible != panelVisible else { return }
-        panelVisible = visible
-        startPolling()
+    func setVisible(_ visible: Bool, surface: LiveSurface) {
+        let wasVisible = !visibleSurfaces.isEmpty
+        if visible { visibleSurfaces.insert(surface) } else { visibleSurfaces.remove(surface) }
+        guard wasVisible != !visibleSurfaces.isEmpty else { return }
+        // Showing scans now; hiding only slows down, so closing the panel costs no extra scan.
+        startPolling(scanNow: visible)
     }
 
     /// Stops all polling. Resuming forgets activity history so the paused gap never counts as idle.
@@ -211,13 +218,14 @@ final class UnswapMonitor {
         updates.checkIfDue()
     }
 
-    private func startPolling() {
+    private func startPolling(scanNow: Bool = true) {
         polling?.cancel()
         guard !isPaused else { return }
-        let interval: Duration = .seconds(panelVisible ? 3 : 30)
+        let interval: Duration = .seconds(visibleSurfaces.isEmpty ? 30 : 3)
         let guardian = guardian
         let reader = memoryReader
         polling = Task { [weak self] in
+            if !scanNow { do { try await Task.sleep(for: interval) } catch { return } }
             while let settings = self?.settings, !Task.isCancelled {
                 self?.triggerDueUpdateCheckIfNeeded()
                 await self?.pollMemory(using: reader)

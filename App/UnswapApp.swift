@@ -48,6 +48,7 @@ struct UnswapApp: App {
                 detailContent
             }
             .firstRunOnboardingSheet(monitor: monitor)
+            .reportsLiveSurface(.mainWindow, to: monitor)
         }
         .defaultSize(width: 820, height: 500)
         .commands {
@@ -101,8 +102,8 @@ struct UnswapApp: App {
         }
         .padding(14)
         .frame(width: 340)
-        .onAppear { monitor.setPanelVisible(true) }
-        .onDisappear { monitor.setPanelVisible(false) }
+        .onAppear { monitor.setVisible(true, surface: .panel) }
+        .onDisappear { monitor.setVisible(false, surface: .panel) }
     }
 
     private var sidebarView: some View {
@@ -320,4 +321,23 @@ private enum AppPage: Hashable {
     case history
     case memory
     case settings
+}
+
+/// Counts a window as live only while it is active, so a main window left behind other apps polls at 30 s.
+private struct LiveSurfaceReporter: ViewModifier {
+    @Environment(\.appearsActive) private var appearsActive
+    let monitor: UnswapMonitor
+    let surface: LiveSurface
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: appearsActive, initial: true) { _, active in monitor.setVisible(active, surface: surface) }
+            .onDisappear { monitor.setVisible(false, surface: surface) }
+    }
+}
+
+extension View {
+    func reportsLiveSurface(_ surface: LiveSurface, to monitor: UnswapMonitor) -> some View {
+        modifier(LiveSurfaceReporter(monitor: monitor, surface: surface))
+    }
 }
