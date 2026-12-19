@@ -227,7 +227,7 @@ struct UnswapApp: App {
             if let rows = monitor.processes, !rows.isEmpty {
                 if readyCount > 0 {
                     HStack {
-                        Text("\(readyCount) meet cleanup criteria")
+                        Text("\(readyCount) ready to clean")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         Spacer()

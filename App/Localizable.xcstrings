@@ -81,16 +81,6 @@
         }
       }
     },
-    "%lld meet cleanup criteria": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld개가 정리 기준을 충족합니다"
-          }
-        }
-      }
-    },
     "%lld min": {
       "localizations": {
         "ko": {
@@ -107,6 +97,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 성능 코어"
+          }
+        }
+      }
+    },
+    "%lld ready to clean": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개 정리 가능"
           }
         }
       }
@@ -691,6 +691,36 @@
         }
       }
     },
+    "Clean": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리"
+          }
+        }
+      }
+    },
+    "Cleaning…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리하는 중…"
+          }
+        }
+      }
+    },
+    "Confirm clean (SIGTERM)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 확인 (SIGTERM)"
+          }
+        }
+      }
+    },
     "CPU activity": {
       "localizations": {
         "ko": {
@@ -901,16 +931,6 @@
         }
       }
     },
-    "Clean process": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "프로세스 정리"
-          }
-        }
-      }
-    },
     "Clean ready (%lld)": {
       "localizations": {
         "ko": {
@@ -1077,16 +1097,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "휴지통 이동 확인"
-          }
-        }
-      }
-    },
-    "Confirm stop (SIGTERM)": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "종료 확인 (SIGTERM)"
           }
         }
       }
@@ -1977,16 +1987,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "로컬 아티팩트 포함 가능"
-          }
-        }
-      }
-    },
-    "Meets cleanup criteria": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "정리 기준 충족"
           }
         }
       }
@@ -2901,22 +2901,12 @@
         }
       }
     },
-    "Ready": {
+    "Ready to clean": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "정리 가능"
-          }
-        }
-      }
-    },
-    "Ready to stop safely": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "안전하게 종료할 수 있습니다"
           }
         }
       }
@@ -3191,7 +3181,7 @@
         }
       }
     },
-    "Select a process to inspect what it is doing and whether it is safe to stop.": {
+    "Select a process to inspect what it is doing and whether it is safe to clean.": {
       "localizations": {
         "ko": {
           "stringUnit": {
@@ -3487,16 +3477,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "서버를 종료하면 이를 실행한 AI 앱에서 연결된 도구를 사용할 수 없게 될 수 있습니다."
-          }
-        }
-      }
-    },
-    "Stopping…": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "중지하는 중…"
           }
         }
       }
@@ -4001,12 +3981,12 @@
         }
       }
     },
-    "You can stop it manually from this panel.": {
+    "You can clean it manually from this panel.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 패널에서 수동으로 종료할 수 있습니다."
+            "value": "이 패널에서 수동으로 정리할 수 있습니다."
           }
         }
       }

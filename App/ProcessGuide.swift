@@ -109,7 +109,7 @@ private enum ProcessVerdict: Hashable {
     func headline(for process: GuardianProcess, idleThresholdMinutes: Int) -> LocalizedStringKey {
         switch self {
         case .safeToClean:
-            "Ready to stop safely"
+            "Ready to clean"
         case .idle:
             if let idle = process.idleDuration, idle < .seconds(idleThresholdMinutes * 60) {
                 "Idle, below the cleanup threshold of \(idleThresholdMinutes) min."
@@ -153,7 +153,7 @@ private enum ProcessVerdict: Hashable {
             "Unswap checks for activity again before sending SIGTERM."
         case .idle:
             if process.canCleanManually {
-                "You can stop it manually from this panel."
+                "You can clean it manually from this panel."
             } else {
                 "Unswap is waiting for another assessment before allowing cleanup."
             }

@@ -133,7 +133,7 @@ struct DashboardView: View {
             VStack(alignment: .trailing, spacing: 2) {
                 Text("\(rows.count) detected")
                 if readyCount > 0 {
-                    Text("\(readyCount) meet cleanup criteria")
+                    Text("\(readyCount) ready to clean")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

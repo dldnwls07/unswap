@@ -25,7 +25,7 @@ struct GuardianInspectorPane: View {
             ContentUnavailableView(
                 "No Process Selected",
                 systemImage: "list.bullet.rectangle",
-                description: Text("Select a process to inspect what it is doing and whether it is safe to stop.")
+                description: Text("Select a process to inspect what it is doing and whether it is safe to clean.")
             )
         }
     }
@@ -93,7 +93,7 @@ struct GuardianInspectorPane: View {
             } else if process.canCleanManually {
                 if armedIdentity == process.id {
                     HStack(spacing: 8) {
-                        Button("Confirm stop (SIGTERM)", role: .destructive) {
+                        Button("Confirm clean (SIGTERM)", role: .destructive) {
                             armedIdentity = nil
                             Task { await monitor.clean(identity: process.id) }
                         }
@@ -103,7 +103,7 @@ struct GuardianInspectorPane: View {
                         Button("Cancel") { armedIdentity = nil }
                     }
                 } else {
-                    Button("Clean process") { armedIdentity = process.id }
+                    Button("Clean") { armedIdentity = process.id }
                         .disabled(!monitor.canClean)
                 }
             }
@@ -322,7 +322,7 @@ struct StoppingIndicator: View {
     var body: some View {
         HStack(spacing: 6) {
             ProgressView().controlSize(.small)
-            Text("Stopping…")
+            Text("Cleaning…")
         }
         .foregroundStyle(.secondary)
     }

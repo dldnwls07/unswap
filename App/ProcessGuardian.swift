@@ -77,7 +77,7 @@ struct GuardianProcess: Identifiable, Sendable {
         case .active: "In use"
         case .observing: "Observing"
         case .idle: "Idle"
-        case .safeToClean: "Meets cleanup criteria"
+        case .safeToClean: "Ready to clean"
         }
     }
 
@@ -265,7 +265,7 @@ enum ProcessFilter: String, CaseIterable, Identifiable {
     var title: LocalizedStringKey {
         switch self {
         case .all: "All"
-        case .ready: "Ready"
+        case .ready: "Ready to clean"
         case .cleanup: "Cleanup tools"
         case .detectOnly: "Detection only"
         }
