@@ -22,23 +22,23 @@
 Unswap is a lightweight Apple Silicon macOS menu bar app (`macOS 15+`, `arm64` only) and CLI (`unswap-cli`) that detects forgotten development processes and runaway caches/temp files, and helps you clean them safely without guesswork.
 
 <p align="center">
-  <img src="docs/images/caches-ko.png" alt="Unswap Developer Caches and Safety Inspector" width="820" />
+  <img src="docs/images/caches-en.png" alt="Unswap Developer Caches and Safety Inspector" width="820" />
 </p>
 
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/images/dashboard-ko.png" alt="Unswap Hardware Dashboard" width="100%" /><br />
+      <img src="docs/images/dashboard-en.png" alt="Unswap Hardware Dashboard" width="100%" /><br />
       <sub><strong>Dashboard</strong> — Hardware overview, active daemons, caches, and reclaimed RAM</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/images/memory-ko.png" alt="Unswap Memory Pressure and Breakdown" width="100%" /><br />
+      <img src="docs/images/memory-en.png" alt="Unswap Memory Pressure and Breakdown" width="100%" /><br />
       <sub><strong>Memory</strong> — 15-minute pressure trend, swap usage, and category breakdown</sub>
     </td>
   </tr>
 </table>
 
-<p align="center"><sub>Unswap natively supports both English and Korean (shown in Korean dark mode).</sub></p>
+<p align="center"><sub>Unswap natively supports both English and Korean.</sub></p>
 
 ---
 
