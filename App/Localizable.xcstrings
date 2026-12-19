@@ -681,6 +681,16 @@
         }
       }
     },
+    "Child processes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자식 프로세스"
+          }
+        }
+      }
+    },
     "CPU activity": {
       "localizations": {
         "ko": {

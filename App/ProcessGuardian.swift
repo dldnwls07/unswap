@@ -8,11 +8,13 @@ struct GuardianProcess: Identifiable, Sendable {
     let id: ProcessIdentity
     let match: ToolMatch
     let descriptor: ProcessDescriptor
-    let state: ProcessState
-    let evidence: [Evidence]
+    var state: ProcessState
+    var evidence: [Evidence]
     let canCleanVersion: Bool
     let canCleanManually: Bool
-    let memoryBytes: UInt64
+    /// Includes folded child processes; see `GuardianScanner.foldingLaunchedChildren`.
+    var memoryBytes: UInt64
+    var childCount = 0
     let listeningPorts: [UInt16]
     let inboundConnections: Int
     let establishedConnections: Int
@@ -156,7 +158,41 @@ actor GuardianScanner {
             )
         }
         latestMatches = matchesByID
-        return rows.sorted(by: sortOrder)
+        return Self.foldingLaunchedChildren(rows, tree: tree).sorted(by: sortOrder)
+    }
+
+    /// A detect-only server and what it launched (`npm exec` wrapper → server → helper) show as one row:
+    /// the topmost keeps its title, adds the children's memory, and takes an active child's state.
+    /// Gradle and Kotlin rows are cleanup targets and never fold.
+    private static func foldingLaunchedChildren(_ rows: [GuardianProcess], tree: ProcessTree) -> [GuardianProcess] {
+        let detectOnly = Dictionary(
+            rows.filter { !$0.cleanupTool }.map { ($0.id.pid, $0) }, uniquingKeysWith: { first, _ in first })
+        func top(of pid: PID) -> PID {
+            var current = pid
+            for _ in 0..<32 {  // ppid chains are short; the bound only guards a corrupt snapshot.
+                guard let parent = tree.processes[current]?.parentPID, parent != current,
+                      detectOnly[parent] != nil else { break }
+                current = parent
+            }
+            return current
+        }
+        var children: [PID: [GuardianProcess]] = [:]
+        for row in detectOnly.values where top(of: row.id.pid) != row.id.pid {
+            children[top(of: row.id.pid), default: []].append(row)
+        }
+        return rows.compactMap { row in
+            guard !row.cleanupTool else { return row }
+            guard top(of: row.id.pid) == row.id.pid else { return nil }
+            guard let launched = children[row.id.pid] else { return row }
+            var folded = row
+            folded.memoryBytes = launched.reduce(row.memoryBytes) { $0 &+ $1.memoryBytes }
+            folded.childCount = launched.count
+            if !row.isActive, let active = launched.first(where: \.isActive) {
+                folded.state = active.state
+                folded.evidence = active.evidence
+            }
+            return folded
+        }
     }
 
     func resetActivity() {

@@ -53,6 +53,9 @@ struct GuardianInspectorPane: View {
             }
             LabeledContent("PID") { Text(verbatim: "\(Int(process.id.pid))").monospacedDigit() }
             LabeledContent("Memory") { Text(verbatim: guardianBytes(process.memoryBytes)).monospacedDigit() }
+            if process.childCount > 0 {
+                LabeledContent("Child processes") { Text(verbatim: "\(process.childCount)").monospacedDigit() }
+            }
             if let idle = process.idleDuration {
                 let minutes = max(0, Int(idle / .seconds(60)))
                 LabeledContent("Idle time") { Text("\(minutes) min").monospacedDigit() }
