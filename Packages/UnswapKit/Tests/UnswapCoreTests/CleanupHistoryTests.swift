@@ -245,3 +245,18 @@ private func sizedGradle(
     let stored = try await store.recent(limit: 10)
     #expect(stored.count == 3)
 }
+
+@Test func oneRespawnIsChargedToOneEntryOfABatch() async throws {
+    let cleaned = (1...3).map { sizedGradle(pid: 4100 + PID($0), start: UInt64($0), footprint: 500_000_000) }
+    let newDaemon = sizedGradle(pid: 4999, start: 999, footprint: 150_000_000)
+    let recorder = CleanupRecorder(
+        source: SequenceProcessSource([newDaemon]), time: FakeTimeSource(reading(500)),
+        history: StubHistoryStore(), sleeper: { _ in }
+    )
+    let entries = await recorder.measureAndRecordBatch(
+        results: cleaned.map { .exited($0.id, .gradle) }, beforeSnapshots: cleaned, settings: CoreSettings()
+    )
+    // The next build started one daemon: one row is respawned, the others keep their full reclaim.
+    #expect(entries.map(\.respawned) == [true, false, false])
+    #expect(entries.map(\.reclaimedMemoryBytes) == [350_000_000, 500_000_000, 500_000_000])
+}
