@@ -8,7 +8,7 @@ struct CleanOptions: Equatable {
     let dryRun: Bool
     let interval: Double
 
-    init?(_ arguments: ArraySlice<String>) {
+    init(_ arguments: ArraySlice<String>) throws(ArgumentError) {
         var iterator = arguments.makeIterator()
         var parsedPID: PID?
         var isDryRun = false
@@ -19,17 +19,13 @@ struct CleanOptions: Equatable {
             case "--dry-run":
                 isDryRun = true
             case "--interval":
-                guard let value = iterator.next().flatMap(Double.init),
-                      value.isFinite, value > 0, value < Double(Int64.max) else { return nil }
-                sampleInterval = value
+                sampleInterval = try parseInterval(iterator.next())
             default:
-                guard parsedPID == nil, !option.hasPrefix("-"),
-                      let value = PID(option), value > 0 else { return nil }
-                parsedPID = value
+                parsedPID = try parsePID(option, current: parsedPID)
             }
         }
 
-        guard let pid = parsedPID else { return nil }
+        guard let pid = parsedPID else { throw ArgumentError(reason: "Missing <pid>.") }
         self.pid = pid
         self.dryRun = isDryRun
         self.interval = sampleInterval

@@ -7,21 +7,21 @@ struct WatchOptions: Equatable {
     var count: Int?
     var json = false
 
-    init?(_ arguments: ArraySlice<String>) {
+    init(_ arguments: ArraySlice<String>) throws(ArgumentError) {
         var iterator = arguments.makeIterator()
         while let option = iterator.next() {
             switch option {
             case "--json":
                 json = true
             case "--interval":
-                guard let value = iterator.next().flatMap(Double.init),
-                      value.isFinite, value > 0, value < Double(Int64.max) else { return nil }
-                interval = value
+                interval = try parseInterval(iterator.next())
             case "--count":
-                guard let value = iterator.next().flatMap(Int.init), value > 0 else { return nil }
+                guard let value = iterator.next().flatMap(Int.init), value > 0 else {
+                    throw ArgumentError(reason: "--count must be a whole number greater than 0.")
+                }
                 count = value
             default:
-                return nil
+                throw .unexpected(option)
             }
         }
     }
