@@ -152,3 +152,17 @@ private func match(_ process: ProcessSnapshot) -> ToolMatch? {
     let descriptor = ProcessDescriptor.describe(process, in: ProcessTree([process]), match: tool)
     #expect(descriptor.commandSummary == "node …")
 }
+
+@Test func inlineNodeSourceNeverBecomesTheProcessTitle() throws {
+    let inline = "process.argv=[];require(process.env.SYNTHETIC_SECRET)"
+    let invocations = [
+        ["node", "-e", inline], ["node", "--eval", inline], ["node", "-p", inline], ["node", "--eval=" + inline],
+        ["node", "-pe", inline], ["node", "--print", inline]
+    ]
+    for argv in invocations {
+        let process = snap("/opt/homebrew/bin/node", argv)
+        let tool = try #require(match(process))
+        let descriptor = ProcessDescriptor.describe(process, in: ProcessTree([process]), match: tool)
+        #expect(descriptor.detail?.contains("SYNTHETIC_SECRET") != true, "\(argv[1]): \(descriptor.detail ?? "nil")")
+    }
+}

@@ -11,6 +11,9 @@ public struct IdlePolicy: Hashable, Sendable {
     public var quietSamples = 3
     /// Intervals longer than this never count as quiet (activity in them still counts).
     public var maxGap: Duration = .seconds(120)
+    /// Shortest window revalidation measures rates over. Gate 0 measured idle CPU at 3s samples;
+    /// a few milliseconds of JVM housekeeping would read as activity over a shorter window.
+    public var minRateWindow: Duration = .seconds(3)
     /// continuous − suspending growing by at least this between samples means the Mac slept.
     public var sleepDetection: Duration = .seconds(5)
     /// No SafeCandidate this long after wake.
@@ -29,8 +32,8 @@ public enum Activity: Hashable, Sendable {
 
 public struct ActivityTracker: Sendable {
     struct Entry: Sendable {
-        let observedSince: Duration
-        var lastActiveAt: Duration?
+        /// Latest of first observation, last activity and last wake. Sleep never counts as idle.
+        var idleSince: Duration
         var lastReading: TimeReading
         var cpuTime: Duration
         var diskIOBytes: UInt64
@@ -74,11 +77,14 @@ public struct ActivityTracker: Sendable {
         guard let now else { preconditionFailure("advance(to:) before record") }
         let isActive = evidence.contains { !$0.pointsToIdle }
         var entry = entries[process.id] ?? Entry(
-            observedSince: now.continuous, lastReading: now,
+            idleSince: now.continuous, lastReading: now,
             cpuTime: process.cpuTime, diskIOBytes: process.diskIOBytes)
+        let sleptSinceLastSample = (now.continuous - entry.lastReading.continuous)
+            - (now.suspending - entry.lastReading.suspending) >= policy.sleepDetection
 
-        if isActive {
-            entry.lastActiveAt = now.continuous
+        if isActive || sleptSinceLastSample {
+            // Like resuming from pause: idle restarts from now and needs a fresh quiet window.
+            entry.idleSince = now.continuous
             entry.quiet = .zero
             entry.quietSamples = 0
         } else if now.continuous > entry.lastReading.continuous,
@@ -93,9 +99,8 @@ public struct ActivityTracker: Sendable {
 
         if isActive { return .active }
         guard entry.quiet >= policy.quietWindow, entry.quietSamples >= policy.quietSamples else { return .observing }
-        let since = max(entry.lastActiveAt ?? entry.observedSince, entry.observedSince)
         let held = wokeAt.map { now.continuous - $0 < policy.wakeHold } ?? false
-        return .quiet(idleFor: now.continuous - since, wakeHold: held)
+        return .quiet(idleFor: now.continuous - entry.idleSince, wakeHold: held)
     }
 
     /// Forget identities that are gone; a reused PID is a new identity anyway.

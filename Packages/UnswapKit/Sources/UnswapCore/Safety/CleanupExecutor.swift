@@ -44,6 +44,7 @@ public struct CleanupExecutor: Sendable {
     public let registry: RuleRegistry
     public let policy: IdlePolicy
     public let ownPID: PID
+    public let sleeper: @Sendable (Duration) async throws -> Void
 
     public init(
         source: any ProcessSource,
@@ -51,7 +52,8 @@ public struct CleanupExecutor: Sendable {
         time: any TimeSource,
         registry: RuleRegistry = .standard,
         policy: IdlePolicy = IdlePolicy(),
-        ownPID: PID
+        ownPID: PID,
+        sleeper: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.source = source
         self.terminator = terminator
@@ -59,13 +61,14 @@ public struct CleanupExecutor: Sendable {
         self.registry = registry
         self.policy = policy
         self.ownPID = ownPID
+        self.sleeper = sleeper
     }
 
     public func execute(
         _ candidate: SafeCandidate,
         baseline: ProcessSnapshot? = nil,
         baselineTime: TimeReading? = nil,
-        settings: CoreSettings
+        settings: some SettingsSource
     ) async -> CleanupResult {
         let baselines = baseline.map { [candidate.identity: $0] } ?? [:]
         return await execute(candidate, baselines: baselines, baselineTime: baselineTime, settings: settings)
@@ -75,7 +78,7 @@ public struct CleanupExecutor: Sendable {
         _ candidates: [SafeCandidate],
         baselines: [ProcessIdentity: ProcessSnapshot] = [:],
         baselineTime: TimeReading? = nil,
-        settings: CoreSettings
+        settings: some SettingsSource
     ) async -> [CleanupResult] {
         var seen: Set<ProcessIdentity> = []
         let unique = candidates.filter { seen.insert($0.identity).inserted }
@@ -101,8 +104,11 @@ public struct CleanupExecutor: Sendable {
         _ candidate: SafeCandidate,
         baselines: [ProcessIdentity: ProcessSnapshot],
         baselineTime: TimeReading? = nil,
-        settings: CoreSettings
+        settings: some SettingsSource
     ) async -> CleanupResult {
+        await widenRateWindow(since: baselineTime)
+        // Read now, not when a batch started: protecting a tool during Gradle's grace must spare Kotlin.
+        let settings = settings.current()
         if let earlySkip = preScanRejection(for: candidate, settings: settings) {
             return .skipped(candidate.identity, candidate.tool, earlySkip)
         }
@@ -218,12 +224,9 @@ public struct CleanupExecutor: Sendable {
     private func detectActiveTools(in context: RevalidationContext) -> Set<ToolID> {
         let ruleContext = RuleContext(tree: context.tree)
         var activeTools: Set<ToolID> = []
+        // Disabled rules still count here, as in Engine: a busy Gradle daemon blocks Kotlin either way.
         for process in context.snapshots {
-            guard let (rule, _) = registry.match(
-                process, in: context.tree, disabled: context.settings.disabledRules
-            ) else {
-                continue
-            }
+            guard let (rule, _) = registry.match(process, in: context.tree) else { continue }
             let evidence = rateEvidence(for: process, in: context) + rule.evidence(for: process, ctx: ruleContext)
             if evidence.contains(where: { !$0.pointsToIdle }) {
                 activeTools.insert(rule.id)
@@ -247,6 +250,13 @@ public struct CleanupExecutor: Sendable {
             Evidence(.cpuRate, pointsToIdle: cpu < policy.cpuPercent, value: cpu),
             Evidence(.diskIORate, pointsToIdle: disk < policy.diskBytesPerMinute, value: disk)
         ]
+    }
+
+    /// A click or auto batch right after a scan leaves a window of milliseconds; wait until it is long enough.
+    private func widenRateWindow(since baselineTime: TimeReading?) async {
+        guard let baselineTime else { return }
+        let window = time.now().suspending - baselineTime.suspending
+        if window < policy.minRateWindow { try? await sleeper(policy.minRateWindow - window) }
     }
 
     private func planOrder(_ plan: CleanupPlan) -> Int {

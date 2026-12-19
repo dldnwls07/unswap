@@ -320,3 +320,79 @@ private func makeSafeCandidate(
     }
     #expect(terminator.calls.isEmpty)
 }
+
+@Test func disabledGradleRuleStillKeepsKotlinActiveDuringABuild() async throws {
+    let building = gradleDaemon(pid: 4101, start: 1, inbound: 1)
+    let kotlin = kotlinDaemon(pid: 4150, start: 2)
+    let settings = CoreSettings(idleThreshold: .seconds(15 * 60), disabledRules: [.gradle])
+
+    var engine = Engine()
+    for sec in stride(from: 0.0, through: 1200, by: 30) {
+        let states = engine.evaluate([building, kotlin], at: reading(sec), settings: settings)
+        #expect(states[building.id] == .unknown, "a disabled rule is never judged")
+        #expect(states[kotlin.id]?.isActive == true, "Kotlin must stay active while Gradle builds, at \(sec)s")
+    }
+    #expect(engine.manualCandidates.isEmpty)
+
+    // Revalidation agrees: a Kotlin candidate is skipped while the disabled Gradle daemon has a client.
+    let candidate = try #require(makeSafeCandidate(for: kotlin))
+    let terminator = SpyTerminator()
+    let result = await CleanupExecutor(
+        source: MutableProcessSource([building, kotlin]), terminator: terminator,
+        time: FakeTimeSource(reading(3700)), ownPID: 9999
+    ).execute(candidate, settings: settings)
+    guard case .skipped(_, .kotlinDaemon, .becameActive(let evidence)) = result else {
+        Issue.record("expected Kotlin to be blocked by the busy Gradle daemon, got \(result)"); return
+    }
+    #expect(evidence.contains { $0.code == .relatedToolActive })
+    #expect(terminator.calls.isEmpty)
+}
+
+@Test func revalidationWaitsForAMinimumRateWindow() async throws {
+    let daemon = gradleDaemon()
+    let candidate = try #require(makeSafeCandidate(for: daemon))
+    // 2 ms of JVM housekeeping, 50 ms after the scan: 4% of a core if measured over that window.
+    let source = MutableProcessSource([gradleDaemon(cpu: .milliseconds(2))])
+    let clock = FakeTimeSource(reading(3700.05))
+    let waited = Mutex<[Duration]>([])
+    let terminator = SpyTerminator()
+    let executor = CleanupExecutor(
+        source: source, terminator: terminator, time: clock, ownPID: 9999,
+        sleeper: { duration in
+            waited.withLock { $0.append(duration) }
+            clock.set(reading(3700.05 + duration / .seconds(1)))
+        }
+    )
+    let result = await executor.execute(
+        candidate, baseline: daemon, baselineTime: reading(3700), settings: CoreSettings()
+    )
+    #expect(result == .exited(daemon.id, .gradle))
+    let slept = try #require(waited.withLock { $0 }.first)
+    #expect(abs(slept / .milliseconds(1) - 2950) < 1, "slept \(slept)")
+    #expect(waited.withLock { $0 }.count == 1)
+
+    // A window that is already long enough is measured as is.
+    waited.withLock { $0 = [] }
+    clock.set(reading(3710))
+    _ = await executor.execute(candidate, baseline: daemon, baselineTime: reading(3700), settings: CoreSettings())
+    #expect(waited.withLock { $0 }.isEmpty)
+}
+
+@Test func protectingAToolDuringABatchSparesTheRestOfTheBatch() async throws {
+    let gradle = gradleDaemon(pid: 4101, start: 1)
+    let kotlin = kotlinDaemon(pid: 4150, start: 2)
+    let gradleCandidate = try #require(makeSafeCandidate(for: gradle))
+    let kotlinCandidate = try #require(makeSafeCandidate(for: kotlin))
+    let settings = MutableSettings()
+    // The user protects Kotlin while Gradle is still inside its SIGTERM grace.
+    let terminator = SpyTerminator { target, _ in
+        if target.tool == .gradle { settings.set(CoreSettings(protectedTools: [.kotlinDaemon])) }
+        return .exited
+    }
+    let results = await CleanupExecutor(
+        source: MutableProcessSource([gradle, kotlin]), terminator: terminator,
+        time: FakeTimeSource(reading(3700)), ownPID: 9999
+    ).executeBatch([kotlinCandidate, gradleCandidate], settings: settings)
+    #expect(results == [.exited(gradle.id, .gradle), .skipped(kotlin.id, .kotlinDaemon, .protected)])
+    #expect(terminator.calls.map(\.target.tool) == [.gradle])
+}

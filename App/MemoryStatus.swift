@@ -115,7 +115,7 @@ final class UnswapMonitor {
         cleaningIdentity = identity
         polling?.cancel()
         let cleanSettings = settings
-        let outcome = await guardian.clean(identity: identity, settings: cleanSettings)
+        let outcome = await guardian.clean(identity: identity, settings: settingsStore)
         lastBatchSummary = nil
         lastCleanupResult = outcome.result
         cleaningIdentity = nil
@@ -123,12 +123,14 @@ final class UnswapMonitor {
         recordHistory([outcome.result], before: outcome.beforeSnapshots, settings: cleanSettings)
     }
 
-    func cleanAllReady() async {
-        guard canClean else { return }
+    /// `only` limits an automatic batch to the identities the gate just offered.
+    func cleanAllReady(only identities: Set<ProcessIdentity>? = nil) async {
+        // An automatic batch queued before the toggle was turned off must not run.
+        guard canClean, identities == nil || autoCleanEnabled else { return }
         cleaningBatch = true
         polling?.cancel()
         let cleanSettings = settings
-        let outcome = await guardian.cleanAllReady(settings: cleanSettings)
+        let outcome = await guardian.cleanAllReady(settings: settingsStore, only: identities)
         lastCleanupResult = nil
         lastBatchSummary = outcome.results.isEmpty ? nil : BatchCleanupSummary(results: outcome.results)
         cleaningBatch = false
@@ -247,10 +249,10 @@ final class UnswapMonitor {
             scanDelayed = false
             // Same batch path as the "Clean ready" button, so every target is revalidated right before SIGTERM.
             // A separate Task: cleanAllReady cancels this polling task, and cancellation must not reach the executor.
-            // The gate offers each ready daemon once, so one that survives SIGTERM is not re-signaled every poll.
-            if autoCleanEnabled, canClean,
-               autoCleanGate.shouldClean(ready: rows.filter { $0.ready && $0.cleanupTool }.map(\.id)) {
-                Task { await cleanAllReady() }
+            // The gate offers each ready daemon once, so one that survives SIGTERM is not re-signaled.
+            if autoCleanEnabled, canClean {
+                let fresh = autoCleanGate.freshIdentities(ready: rows.filter { $0.ready && $0.cleanupTool }.map(\.id))
+                if !fresh.isEmpty { Task { await cleanAllReady(only: fresh) } }
             }
         } catch {
             guard !Task.isCancelled else { return }

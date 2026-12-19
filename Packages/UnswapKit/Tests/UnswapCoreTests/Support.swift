@@ -8,6 +8,12 @@ func reading(_ continuous: Double, awake: Double? = nil) -> TimeReading {
                 suspending: .seconds(awake ?? continuous))
 }
 
+final class MutableSettings: SettingsSource {
+    private let value = Mutex(CoreSettings())
+    func current() -> CoreSettings { value.withLock { $0 } }
+    func set(_ settings: CoreSettings) { value.withLock { $0 = settings } }
+}
+
 final class FakeTimeSource: TimeSource {
     private let current: Mutex<TimeReading>
     init(_ start: TimeReading = reading(0)) { current = Mutex(start) }

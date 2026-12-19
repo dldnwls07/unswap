@@ -171,9 +171,18 @@ public struct ProcessDescriptor: Hashable, Sendable {
     }
 
     private static func firstScriptToken(in arguments: [String]) -> String? {
-        arguments.dropFirst().first { token in
-            !token.isEmpty && !token.hasPrefix("-")
+        for token in arguments.dropFirst() {
+            // `node -e <source>` has no script: the next token is inline code and may carry secrets.
+            // Short flags cluster (`-pe`); Node has no other short flag spelled with e or p.
+            let isShortCluster = token.hasPrefix("-") && !token.hasPrefix("--")
+            if (isShortCluster && token.dropFirst().contains { $0 == "e" || $0 == "p" })
+                || ["--eval", "--print"].contains(token)
+                || token.hasPrefix("--eval=") || token.hasPrefix("--print=") {
+                return nil
+            }
+            if !token.isEmpty, !token.hasPrefix("-") { return token }
         }
+        return nil
     }
 
     private static func extractNodePackage(from path: String) -> String? {
