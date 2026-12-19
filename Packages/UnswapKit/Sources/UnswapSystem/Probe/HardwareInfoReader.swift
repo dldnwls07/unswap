@@ -196,7 +196,8 @@ public enum HardwareInfoReader: Sendable {
         return "\(version.majorVersion).\(version.minorVersion)"
     }
 
-    private static func readDiskInfo() -> HardwareSummary.Disk {
+    /// Boot volume capacity alone, cheap enough to reread on every poll.
+    public static func readDiskInfo() -> HardwareSummary.Disk {
         let rootURL = URL(fileURLWithPath: "/")
         let keys: Set<URLResourceKey> = [
             .volumeNameKey,

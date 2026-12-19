@@ -2061,12 +2061,12 @@
         }
       }
     },
-    "Moved %@ to Trash.": {
+    "Moved %@ to Trash. Empty the Trash to free the space.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@을(를) 휴지통으로 옮겼습니다."
+            "value": "%@을(를) 휴지통으로 옮겼습니다. 휴지통을 비우면 공간이 확보됩니다."
           }
         }
       }

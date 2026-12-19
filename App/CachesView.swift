@@ -183,7 +183,7 @@ struct CachesView: View {
         switch outcome {
         case .cleaned(let root, let trashed):
             let title = String(localized: root.guide.title)
-            return trashed ? "Moved \(title) to Trash." : "Removed \(title)."
+            return trashed ? "Moved \(title) to Trash. Empty the Trash to free the space." : "Removed \(title)."
         case .refused(let reason):
             return reason.displayMessage
         case .failed:

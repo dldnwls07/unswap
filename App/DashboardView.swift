@@ -192,12 +192,12 @@ struct DashboardView: View {
         LabeledContent("Disk") {
             VStack(alignment: .trailing, spacing: 2) {
                 let totalText = Self.diskFormatter.string(
-                    fromByteCount: Int64(clamping: monitor.hardware.diskTotalBytes)
+                    fromByteCount: Int64(clamping: monitor.disk.totalBytes)
                 )
                 let availText = Self.diskFormatter.string(
-                    fromByteCount: Int64(clamping: monitor.hardware.diskAvailableBytes)
+                    fromByteCount: Int64(clamping: monitor.disk.availableBytes)
                 )
-                Text(verbatim: "\(monitor.hardware.diskName) (\(totalText))")
+                Text(verbatim: "\(monitor.disk.name) (\(totalText))")
                 Text("\(availText) available of \(totalText)")
                     .font(.caption)
                     .foregroundStyle(.secondary)

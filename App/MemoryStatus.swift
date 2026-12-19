@@ -17,6 +17,8 @@ final class UnswapMonitor {
 
     private let started = ContinuousClock().now
     private(set) var hardware = HardwareInfoReader.read()
+    /// Reread every poll: cache cleanup, emptying the Trash and builds all change free space.
+    private(set) var disk = HardwareInfoReader.readDiskInfo()
     private(set) var current: MemoryStats?
     private(set) var samples: [Sample] = []
     private(set) var failed = false
@@ -241,6 +243,8 @@ final class UnswapMonitor {
             let stats = try await reader.read()
             guard !Task.isCancelled else { return }
             record(stats)
+            let latestDisk = HardwareInfoReader.readDiskInfo()
+            if latestDisk != disk { disk = latestDisk }
         } catch {
             guard !Task.isCancelled else { return }
             failed = true
