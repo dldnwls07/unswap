@@ -259,8 +259,10 @@ public enum DevToolCacheCatalog {
         ".cache/wandb"
     ]
 
+    /// The Kotlin daemon loads compiler jars from `~/.gradle/caches` on demand, so it blocks cleanup too.
     public static let gradleProcessMarkers: [String] = [
         "GradleDaemon",
+        "KotlinCompileDaemon",
         "GradleWrapperMain",
         "GradleWorkerMain",
         "org.gradle.launcher.GradleMain"

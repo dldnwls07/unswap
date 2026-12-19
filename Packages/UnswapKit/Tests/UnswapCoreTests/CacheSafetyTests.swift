@@ -216,6 +216,13 @@ private let testHome = "/Users/dev"
     #expect(DevToolCacheCatalog.gradleOwnerState(from: nil) == .unknown("process list unavailable"))
     #expect(DevToolCacheCatalog.gradleOwnerState(from: [gradleDaemon()]) == .present("pid 4101 (GradleDaemon)"))
     #expect(DevToolCacheCatalog.gradleOwnerState(from: []) == .absent)
+    let kotlinOnly = ProcessSnapshot(
+        id: ProcessIdentity(pid: 4150, startMicros: 2), parentPID: 1, executablePath: "/usr/bin/java",
+        arguments: ["java", "-cp", "/c/kotlin-daemon-embeddable-2.1.0.jar",
+                    "org.jetbrains.kotlin.daemon.KotlinCompileDaemon"],
+        cpuTime: .zero, diskIOBytes: 0, physFootprint: 0, listeningPorts: [],
+        establishedConnections: 0, inboundConnections: 0)
+    #expect(DevToolCacheCatalog.gradleOwnerState(from: [kotlinOnly]) == .present("pid 4150 (KotlinCompileDaemon)"))
 }
 
 @Test func catalogClassifiesSafetyAndRecoveryMetadata() {
