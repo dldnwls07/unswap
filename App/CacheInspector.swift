@@ -63,11 +63,11 @@ struct CacheInspectorPane: View {
 
         let metrics = HStack(spacing: 6) {
             Text(verbatim: cacheBytes(entry.sizeBytes))
-                .rollingNumber(value: entry.sizeBytes)
+                .monospacedDigit()
             Text(verbatim: "·")
                 .accessibilityHidden(true)
             Text("^[\(entry.fileCount) file](inflect: true)")
-                .rollingNumber(value: entry.fileCount)
+                .monospacedDigit()
         }
 
         return VStack(alignment: .leading, spacing: 6) {
@@ -198,7 +198,7 @@ private extension CacheInspectorPane {
             }
             LabeledContent("Files") {
                 Text(verbatim: formattedCount)
-                    .rollingNumber(value: entry.fileCount)
+                    .monospacedDigit()
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text("Path").font(.caption).foregroundStyle(.secondary)

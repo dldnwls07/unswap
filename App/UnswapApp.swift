@@ -248,7 +248,7 @@ extension UnswapApp {
                     Text(verbatim: "\(count)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .rollingNumber(value: count)
+                        .monospacedDigit()
                 }
             }
             if monitor.scanDelayed {
@@ -268,7 +268,7 @@ extension UnswapApp {
                         Text("\(readyCount) ready to clean")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                            .rollingNumber(value: readyCount)
+                            .monospacedDigit()
                         Spacer()
                         if monitor.cleaningBatch {
                             StoppingIndicator().font(.caption).motionActionTransition()

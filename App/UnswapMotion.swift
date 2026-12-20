@@ -164,30 +164,6 @@ private struct MorphSymbolModifier: ViewModifier {
     }
 }
 
-private struct RollingIntegerModifier<Number: BinaryInteger>: ViewModifier {
-    let value: Number
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        content
-            .monospacedDigit()
-            .contentTransition(reduceMotion ? .identity : .numericText(value: Double(value)))
-            .animation(UnswapMotion.state(reduceMotion: reduceMotion), value: value)
-    }
-}
-
-private struct RollingTriggerModifier<Value: Equatable>: ViewModifier {
-    let trigger: Value
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        content
-            .monospacedDigit()
-            .contentTransition(reduceMotion ? .identity : .numericText())
-            .animation(UnswapMotion.state(reduceMotion: reduceMotion), value: trigger)
-    }
-}
-
 extension View {
     func motionStateAnimation<V: Equatable>(value: V) -> some View {
         modifier(MotionStateModifier(value: value))
@@ -216,13 +192,5 @@ extension View {
         } else {
             matchedGeometryEffect(id: id, in: namespace)
         }
-    }
-
-    func rollingNumber<N: BinaryInteger>(value: N) -> some View {
-        modifier(RollingIntegerModifier(value: value))
-    }
-
-    func rollingNumber<V: Equatable>(trigger: V) -> some View {
-        modifier(RollingTriggerModifier(trigger: trigger))
     }
 }

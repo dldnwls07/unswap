@@ -64,8 +64,10 @@ Unswap은 개발자가 작업 흐름을 방해받지 않고 메모리·캐시 �
 | `UnswapMotion.state` / `.motionStateAnimation(value:)` | `.smooth(duration: 0.24)` | `.easeInOut(duration: 0.12)` |
 | `UnswapMotion.spring` / `snappySpring` | `.spring(duration: 0.30, bounce: 0.14)` / `.snappy(duration: 0.24, extraBounce: 0.08)` | `.easeInOut(duration: 0.12)` |
 | `UnswapMotion.bannerTransition` / `.motionBannerTransition()` | 상단 이동 + 투명도 비대칭 전환 | `.opacity` |
-| `.morphSymbol()` / `.rollingNumber(...)` / `.motionMatchedGeometry(...)` | SF Symbol 치환 · 숫자 롤링 · 선택 요소 이동 | `.identity` / 공간 이동 생략 |
+| `.morphSymbol()` / `.motionMatchedGeometry(...)` | SF Symbol 치환 · 선택 요소 이동 | `.identity` / 공간 이동 생략 |
 | `SkeletonBlock` 및 화면별 스켈레톤 | Core Animation 투명도 맥동 (`0.30`↔`0.72`) | 정적 `0.45` |
+
+자주 바뀌는 숫자는 `.monospacedDigit()`로 폭만 고정하고 전환 애니메이션을 붙이지 않는다. `contentTransition(.numericText)`의 중간 프레임은 CPU로 그려져 CoreGraphics 글리프 캐시에 쌓이고 해제되지 않는다 (2026-12-20 측정: 30분에 약 140MB).
 
 ## 4. 공통 컴포넌트 (`App/DesignComponents.swift`)
 

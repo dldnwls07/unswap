@@ -160,14 +160,14 @@ struct CachesView: View {
             HStack(spacing: 8) {
                 Text("\(entries.count) caches · \(totalText)")
                     .font(.subheadline.weight(.semibold))
-                    .rollingNumber(trigger: "\(entries.count)-\(totalBytes)")
+                    .monospacedDigit()
                 Text(verbatim: "·")
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
                 Text("\(safeText) safe to delete")
                     .font(.subheadline)
                     .foregroundStyle(CacheVerdict.safe.tint)
-                    .rollingNumber(value: safeBytes)
+                    .monospacedDigit()
                 Spacer()
             }
             Text("Only regenerable developer caches are listed. Items move to Trash so they can be restored.")
@@ -236,7 +236,7 @@ private struct CacheEntryRow: View {
                     Text(verbatim: cacheBytes(entry.sizeBytes))
                         .fontWeight(.medium)
                         .foregroundStyle(.secondary)
-                        .rollingNumber(value: entry.sizeBytes)
+                        .monospacedDigit()
                 }
                 subtitleLine
                 Text(verbatim: entry.displayPath)
