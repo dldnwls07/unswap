@@ -326,3 +326,13 @@ private let testHome = "/Users/dev"
     #expect(fileSystem.trashedPaths.isEmpty)
     #expect(fileSystem.removedPaths.isEmpty)
 }
+
+@Test func checkOutcomesFollowTheSinkOrder() {
+    let order = CacheSafetyCheck.allCases
+    #expect(order.map { $0.outcome(for: nil) } == [.passed, .passed, .passed, .passed])
+    // Excluded by the user fails the allow-list step; the folder and Gradle checks never ran.
+    #expect(order.map { $0.outcome(for: .excludedByUser) } == [.passed, .failed, .notChecked, .notChecked])
+    #expect(order.map { $0.outcome(for: .symlinkInPath) } == [.passed, .passed, .failed, .notChecked])
+    #expect(order.map { $0.outcome(for: .ownerActive("pid 1")) } == [.passed, .passed, .passed, .failed])
+    #expect(order.map { $0.outcome(for: .sensitivePathProtected) } == [.failed, .notChecked, .notChecked, .notChecked])
+}

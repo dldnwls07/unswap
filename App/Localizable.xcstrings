@@ -321,16 +321,6 @@
         }
       }
     },
-    "Active Gradle process detected": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "실행 중인 Gradle 프로세스 감지됨"
-          }
-        }
-      }
-    },
     "Ad-hoc builds update manually. Verify the SHA-256 checksum after downloading.": {
       "localizations": {
         "ko": {
@@ -591,16 +581,6 @@
         }
       }
     },
-    "Blocked by path safety check": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "경로 안전 검사에 의해 차단됨"
-          }
-        }
-      }
-    },
     "Blocked: Gradle process is active": {
       "localizations": {
         "ko": {
@@ -627,16 +607,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "차단됨: 설정에서 제외됨"
-          }
-        }
-      }
-    },
-    "Blocked: outside allow-listed caches": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "차단됨: 허용된 캐시 목록 외부"
           }
         }
       }
@@ -737,16 +707,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "CPU 활동이 기준보다 낮음"
-          }
-        }
-      }
-    },
-    "Cache folder not found on disk": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "디스크에서 캐시 폴더를 찾을 수 없음"
           }
         }
       }
@@ -2377,6 +2337,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "지원하는 개발 프로세스를 찾지 못했습니다"
+          }
+        }
+      }
+    },
+    "Not checked: Gradle status": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인 안 함: Gradle 상태"
+          }
+        }
+      }
+    },
+    "Not checked: allow-listed path": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인 안 함: 허용 경로"
+          }
+        }
+      }
+    },
+    "Not checked: real folder": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인 안 함: 실제 폴더"
           }
         }
       }
