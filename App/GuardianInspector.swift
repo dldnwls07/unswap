@@ -106,12 +106,12 @@ struct GuardianInspectorPane: View {
                 }
             }
             LabeledContent("PID") { Text(verbatim: "\(Int(process.id.pid))").monospacedDigit() }
-            LabeledContent("Memory") {
+            LabeledContent(process.childCount > 0 ? "Total memory" : "Memory") {
                 Text(verbatim: guardianBytes(process.memoryBytes)).rollingNumber(value: process.memoryBytes)
             }
             if process.childCount > 0 {
-                LabeledContent("Child processes") {
-                    Text(verbatim: "\(process.childCount)").rollingNumber(value: process.childCount)
+                LabeledContent("Processes") {
+                    Text(verbatim: "\(process.processCount)").rollingNumber(value: process.processCount)
                 }
             }
             if let idle = process.idleDuration {
@@ -320,6 +320,10 @@ struct GuardianProcessRow: View {
             if !compact, let project = process.distinctProjectName {
                 Text("·")
                 Text(verbatim: project)
+            }
+            if process.childCount > 0 {
+                Text("·")
+                Text("\(process.processCount) processes")
             }
             Text("·")
             Text(process.status)

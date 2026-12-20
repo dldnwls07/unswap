@@ -15,6 +15,8 @@ struct GuardianProcess: Identifiable, Sendable {
     /// Includes folded child processes; see `GuardianScanner.foldingLaunchedChildren`.
     var memoryBytes: UInt64
     var childCount = 0
+    /// This row plus its folded children; the CLI lists each one separately.
+    var processCount: Int { childCount + 1 }
     let listeningPorts: [UInt16]
     let inboundConnections: Int
     let establishedConnections: Int

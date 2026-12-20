@@ -111,6 +111,26 @@
         }
       }
     },
+    "%lld processes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세스 %lld개"
+          }
+        }
+      }
+    },
+    "%lld processes in total": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세스 총 %lld개"
+          }
+        }
+      }
+    },
     "%lld ready to clean": {
       "localizations": {
         "ko": {
@@ -907,16 +927,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "활성 빌드와 클라이언트 연결을 확인한 뒤 안전한 SIGTERM 정리만 허용합니다."
-          }
-        }
-      }
-    },
-    "Child processes": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "자식 프로세스"
           }
         }
       }
@@ -2731,6 +2741,16 @@
         }
       }
     },
+    "Processes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세스"
+          }
+        }
+      }
+    },
     "Processor": {
       "localizations": {
         "ko": {
@@ -3777,6 +3797,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "필요할 때 도구가 자동으로 다시 만들며, 휴지통으로 이동되어 복구할 수 있습니다."
+          }
+        }
+      }
+    },
+    "Total memory": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "총 메모리"
           }
         }
       }
