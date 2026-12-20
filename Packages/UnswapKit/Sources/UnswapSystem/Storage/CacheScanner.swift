@@ -116,8 +116,10 @@ public struct CacheScanner: Sendable {
     }
 
     /// Revalidates live state (including live Gradle owner probe) and cleans one allow-listed cache root.
+    /// `dryRun` runs every check and reports `.wouldClean` instead of moving anything.
     public func clean(
         rootID: String,
+        dryRun: Bool = false,
         roots: [DevToolCacheRoot] = DevToolCacheCatalog.roots
     ) async -> CacheCleanupOutcome {
         guard let root = roots.first(where: { $0.id == rootID }) else {
@@ -134,7 +136,8 @@ public struct CacheScanner: Sendable {
             excludedPaths: excludedPaths,
             gradleOwnerProbe: gradleOwnerProbe
         )
-        return await sink.clean(path: "\(normalizedHome)/\(root.relativePath)")
+        let path = "\(normalizedHome)/\(root.relativePath)"
+        return dryRun ? await sink.dryRun(path: path) : await sink.clean(path: path)
     }
 
     private static func shouldMeasure(eligibility: CacheCleanupOutcome) -> Bool {

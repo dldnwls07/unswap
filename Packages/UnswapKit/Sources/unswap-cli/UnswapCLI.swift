@@ -55,27 +55,40 @@ struct ScanOptions: Equatable {
     }
 }
 
+struct PIDCommand {
+    let pid: PID
+    let interval: Double
+    /// The boolean flags that were given.
+    let flags: Set<String>
+}
+
+/// `<pid> [--interval <sec>]` plus the boolean `flags` a command accepts.
+func parsePIDCommand(_ arguments: ArraySlice<String>, flags: Set<String> = []) throws(ArgumentError) -> PIDCommand {
+    var iterator = arguments.makeIterator()
+    var parsedPID: PID?
+    var interval = 3.0
+    var given: Set<String> = []
+    while let option = iterator.next() {
+        if option == "--interval" {
+            interval = try parseInterval(iterator.next())
+        } else if flags.contains(option) {
+            given.insert(option)
+        } else {
+            parsedPID = try parsePID(option, current: parsedPID)
+        }
+    }
+    guard let pid = parsedPID else { throw ArgumentError(reason: "Missing <pid>.") }
+    return PIDCommand(pid: pid, interval: interval, flags: given)
+}
+
 struct ExplainOptions: Equatable {
     let pid: PID
     let interval: Double
 
     init(_ arguments: ArraySlice<String>) throws(ArgumentError) {
-        var iterator = arguments.makeIterator()
-        var parsedPID: PID?
-        var sampleInterval = 3.0
-
-        while let option = iterator.next() {
-            switch option {
-            case "--interval":
-                sampleInterval = try parseInterval(iterator.next())
-            default:
-                parsedPID = try parsePID(option, current: parsedPID)
-            }
-        }
-
-        guard let pid = parsedPID else { throw ArgumentError(reason: "Missing <pid>.") }
-        self.pid = pid
-        self.interval = sampleInterval
+        let parsed = try parsePIDCommand(arguments)
+        pid = parsed.pid
+        interval = parsed.interval
     }
 }
 

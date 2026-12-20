@@ -54,16 +54,16 @@ Unswap은 개발자가 작업 흐름을 방해받지 않고 메모리·캐시 �
 | `panel` | 16 | | |
 | `sheet` | 24 | | |
 
-### 모션 (`UnswapTokens.Motion` · `App/UnswapMotion.swift` · `App/MotionSkeletons.swift`)
+### 모션 (`App/UnswapMotion.swift` · `App/MotionSkeletons.swift`)
 
-`UnswapTokens.Motion`은 `UnswapMotion`으로 위임하며, 모든 모션과 스켈레톤은 `accessibilityReduceMotion`을 존중한다.
+모든 모션과 스켈레톤은 `accessibilityReduceMotion`을 존중한다.
 
 | 헬퍼 | 기본 동작 | Reduce Motion 활성 시 |
 | --- | --- | --- |
 | `UnswapMotion.press` / `hover` | `.easeOut(duration: 0.12)` / `0.16` | `nil` (즉시 전환) |
-| `stateChange` / `.calmAnimation(value:)` / `.motionStateAnimation(value:)` | `.smooth(duration: 0.24)` | `.easeInOut(duration: 0.12)` |
+| `UnswapMotion.state` / `.motionStateAnimation(value:)` | `.smooth(duration: 0.24)` | `.easeInOut(duration: 0.12)` |
 | `UnswapMotion.spring` / `snappySpring` | `.spring(duration: 0.30, bounce: 0.14)` / `.snappy(duration: 0.24, extraBounce: 0.08)` | `.easeInOut(duration: 0.12)` |
-| `bannerTransition` / `.calmBannerTransition()` / `.motionBannerTransition()` | 상단 이동 + 투명도 비대칭 전환 | `.opacity` |
+| `UnswapMotion.bannerTransition` / `.motionBannerTransition()` | 상단 이동 + 투명도 비대칭 전환 | `.opacity` |
 | `.morphSymbol()` / `.rollingNumber(...)` / `.motionMatchedGeometry(...)` | SF Symbol 치환 · 숫자 롤링 · 선택 요소 이동 | `.identity` / 공간 이동 생략 |
 | `SkeletonBlock` 및 화면별 스켈레톤 | Core Animation 투명도 맥동 (`0.30`↔`0.72`) | 정적 `0.45` |
 
@@ -74,7 +74,7 @@ Unswap은 개발자가 작업 흐름을 방해받지 않고 메모리·캐시 �
 | `StatusPill` | 시맨틱 톤 캡슐 배지 (`compact: true`는 목록용 `.caption2`, `false`는 인스펙터 헤더용 `.caption`) |
 | `VerdictCallout` | 인스펙터 판정 콜아웃 (`calloutFill` + 0.5pt `borderTint` + 선택적 `accessibilityID`) |
 | `.calmSurface(tone:cornerRadius:)` | 팝오버·패널 내부 인라인 배너용 비(非)글래스 틴트 표면 (`calloutFill` + 0.5pt `borderTint`, glass-on-glass 방지) |
-| `.calmAnimation(value:)` / `.calmBannerTransition()` | Reduce Motion을 존중하는 상태 전환·배너 트랜지션 (§3 모션 참조) |
+| `InspectorItem` | 인스펙터 설명 행 (아이콘 + 굵은 제목 + 보조 본문, 한 요소로 읽힘) |
 | `GlassControlGroup` | macOS 26+: `.glassEffect(.regular, in: Capsule())` / macOS 15: 평면 `HStack` |
 | `SidebarFooterBar` | macOS 26+: 플로팅 `GlassControlGroup` / macOS 15: 상단 `Divider` + 패딩 `HStack` |
 | `.unswapControlButtonStyle()` | macOS 26+: `.buttonStyle(.glass)` / macOS 15: `.buttonStyle(.bordered)` |
@@ -152,7 +152,7 @@ UI 자동화, 접근성 검증, AI 에이전트 조작 시 텍스트 대신 아�
 - [ ] 새 색·곡률·간격은 `UnswapTokens` / `UnswapTone`을 재사용했는가?
 - [ ] 새 상태 배지·판정 콜아웃은 `StatusPill` / `VerdictCallout`을 썼는가?
 - [ ] Liquid Glass는 `App/DesignComponents.swift` 헬퍼만 경유하며 본문 콘텐츠에 쓰지 않았는가?
-- [ ] 상태 전환 애니메이션에 `calmAnimation` / `calmBannerTransition`을 써서 Reduce Motion을 존중하는가?
+- [ ] 상태 전환 애니메이션에 `motionStateAnimation` / `motionBannerTransition`을 써서 Reduce Motion을 존중하는가?
 - [ ] 새 인터랙티브 컨트롤에 `UnswapAccessibilityID`를 부여하고 이 문서의 표를 갱신했는가?
 - [ ] 새 사용자 노출 문구를 `App/Localizable.xcstrings`에 추가했는가?
 

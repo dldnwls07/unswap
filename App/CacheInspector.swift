@@ -11,12 +11,6 @@ struct CacheInspectorPane: View {
     @Namespace private var actionNamespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let sizeFormatter: ByteCountFormatter = {
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        return formatter
-    }()
-
     private static let countFormatter: NumberFormatter = {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
@@ -68,7 +62,7 @@ struct CacheInspectorPane: View {
         .motionStateAnimation(value: entry.verdict)
 
         let metrics = HStack(spacing: 6) {
-            Text(verbatim: Self.sizeFormatter.string(fromByteCount: Int64(clamping: entry.sizeBytes)))
+            Text(verbatim: cacheBytes(entry.sizeBytes))
                 .rollingNumber(value: entry.sizeBytes)
             Text(verbatim: "·")
                 .accessibilityHidden(true)
@@ -128,54 +122,31 @@ struct CacheInspectorPane: View {
     private func impactSection(for entry: CacheEntryStatus) -> some View {
         let guide = entry.guide
         return VStack(alignment: .leading, spacing: 10) {
-            impactItem(
+            InspectorItem(
                 title: "What is inside",
                 body: Text(guide.summary),
                 symbol: "doc.text",
                 tint: .secondary
             )
-            impactItem(
+            InspectorItem(
                 title: "Stays untouched",
                 body: Text(guide.whatStaysSafe),
                 symbol: "checkmark.circle",
                 tint: CacheVerdict.safe.tint
             )
-            impactItem(
+            InspectorItem(
                 title: "After deleting",
                 body: Text(guide.afterDeleting),
                 symbol: entry.root.safetyLevel == .caution ? "exclamationmark.circle" : "arrow.clockwise",
                 tint: entry.root.safetyLevel == .caution ? CacheVerdict.caution.tint : .secondary
             )
-            impactItem(
+            InspectorItem(
                 title: "Trash recovery",
                 body: Text("Moved to macOS Trash instead of permanent deletion, so you can restore it anytime."),
                 symbol: "trash",
                 tint: .secondary
             )
         }
-    }
-
-    private func impactItem(
-        title: LocalizedStringKey,
-        body: Text,
-        symbol: String,
-        tint: Color
-    ) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: symbol)
-                .foregroundStyle(tint)
-                .frame(width: 16)
-                .padding(.top, 1)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.caption.weight(.semibold))
-                body
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 
     /// Shows Core's check outcomes in its order: checks after the one that failed never ran.

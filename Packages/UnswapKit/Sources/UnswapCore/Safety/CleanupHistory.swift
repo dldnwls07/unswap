@@ -9,6 +9,32 @@ public enum CleanupHistoryOutcome: String, Codable, Hashable, Sendable {
     case failed
 }
 
+extension CleanupResult {
+    public var identity: ProcessIdentity {
+        switch self {
+        case .exited(let id, _), .alreadyExited(let id, _), .timedOut(let id, _), .skipped(let id, _, _),
+             .failed(let id, _, _): id
+        }
+    }
+
+    public var tool: ToolID {
+        switch self {
+        case .exited(_, let tool), .alreadyExited(_, let tool), .timedOut(_, let tool), .skipped(_, let tool, _),
+             .failed(_, let tool, _): tool
+        }
+    }
+
+    public var outcome: CleanupHistoryOutcome {
+        switch self {
+        case .exited: .exited
+        case .alreadyExited: .alreadyExited
+        case .timedOut: .timedOut
+        case .skipped: .skipped
+        case .failed: .failed
+        }
+    }
+}
+
 /// Privacy-safe identity metadata for a process targeted by cleanup.
 public struct CleanupHistoryProcess: Codable, Hashable, Sendable {
     public let pid: PID
@@ -272,19 +298,11 @@ public struct CleanupRecorder: Sendable {
     }
 
     private func classifyResult(_ result: CleanupResult) -> ClassifiedResult {
-        switch result {
-        case .exited(let identity, let tool):
-            return ClassifiedResult(identity: identity, tool: tool, outcome: .exited, skipReasonCode: nil)
-        case .alreadyExited(let identity, let tool):
-            return ClassifiedResult(identity: identity, tool: tool, outcome: .alreadyExited, skipReasonCode: nil)
-        case .timedOut(let identity, let tool):
-            return ClassifiedResult(identity: identity, tool: tool, outcome: .timedOut, skipReasonCode: nil)
-        case .skipped(let identity, let tool, let reason):
-            let code = skipCode(for: reason)
-            return ClassifiedResult(identity: identity, tool: tool, outcome: .skipped, skipReasonCode: code)
-        case .failed(let identity, let tool, _):
-            return ClassifiedResult(identity: identity, tool: tool, outcome: .failed, skipReasonCode: nil)
-        }
+        var code: String?
+        if case .skipped(_, _, let reason) = result { code = skipCode(for: reason) }
+        return ClassifiedResult(
+            identity: result.identity, tool: result.tool, outcome: result.outcome, skipReasonCode: code
+        )
     }
 
     private func skipCode(for reason: SkipReason) -> String {

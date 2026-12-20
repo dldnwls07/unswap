@@ -58,8 +58,7 @@ struct GuardianProcess: Identifiable, Sendable {
 
     var redactedWorkingDirectory: String? {
         guard let workingDirectory, !workingDirectory.isEmpty else { return nil }
-        let home = NSHomeDirectory()
-        return home == "/" ? workingDirectory : workingDirectory.replacingOccurrences(of: home, with: "~")
+        return redactedHome(workingDirectory)
     }
 
     var toolSystemImage: String {

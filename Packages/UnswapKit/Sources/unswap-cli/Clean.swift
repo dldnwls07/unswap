@@ -9,26 +9,10 @@ struct CleanOptions: Equatable {
     let interval: Double
 
     init(_ arguments: ArraySlice<String>) throws(ArgumentError) {
-        var iterator = arguments.makeIterator()
-        var parsedPID: PID?
-        var isDryRun = false
-        var sampleInterval = 3.0
-
-        while let option = iterator.next() {
-            switch option {
-            case "--dry-run":
-                isDryRun = true
-            case "--interval":
-                sampleInterval = try parseInterval(iterator.next())
-            default:
-                parsedPID = try parsePID(option, current: parsedPID)
-            }
-        }
-
-        guard let pid = parsedPID else { throw ArgumentError(reason: "Missing <pid>.") }
-        self.pid = pid
-        self.dryRun = isDryRun
-        self.interval = sampleInterval
+        let parsed = try parsePIDCommand(arguments, flags: ["--dry-run"])
+        pid = parsed.pid
+        interval = parsed.interval
+        dryRun = parsed.flags.contains("--dry-run")
     }
 }
 

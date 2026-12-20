@@ -64,16 +64,6 @@ struct VerdictCallout<Content: View>: View {
 }
 
 extension View {
-    /// Applies Unswap's restrained state transition animation while respecting Reduce Motion.
-    func calmAnimation<V: Equatable>(value: V) -> some View {
-        motionStateAnimation(value: value)
-    }
-
-    /// Applies Unswap's calm banner entrance/exit transition while respecting Reduce Motion.
-    func calmBannerTransition() -> some View {
-        motionBannerTransition()
-    }
-
     /// Applies a calm, non-glass tinted surface for inline banners inside panels and popovers.
     func calmSurface(
         tone: UnswapTone = .neutral,
@@ -154,4 +144,45 @@ struct SidebarFooterBar<Content: View>: View {
             }
         }
     }
+}
+
+/// A titled explanation line with a leading symbol, used by the process and cache inspectors.
+struct InspectorItem: View {
+    let title: LocalizedStringKey
+    let detail: Text
+    let symbol: String
+    let tint: Color
+
+    init(title: LocalizedStringKey, body: Text, symbol: String, tint: Color) {
+        self.title = title
+        self.detail = body
+        self.symbol = symbol
+        self.tint = tint
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: symbol)
+                .foregroundStyle(tint)
+                .frame(width: 16)
+                .padding(.top, 1)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.caption.weight(.semibold))
+                detail.font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Byte formatting
+
+func guardianBytes(_ bytes: UInt64) -> String {
+    ByteCountFormatter.string(fromByteCount: Int64(clamping: bytes), countStyle: .memory)
+}
+
+/// Disk sizes (caches): decimal units, as Finder shows them.
+func cacheBytes(_ bytes: UInt64) -> String {
+    ByteCountFormatter.string(fromByteCount: Int64(clamping: bytes), countStyle: .file)
 }
