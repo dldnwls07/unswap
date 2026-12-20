@@ -21,7 +21,7 @@ struct CachesView: View {
     }()
 
     private var filteredEntries: [CacheEntryStatus] {
-        (monitor.caches ?? []).filter { filter.includes($0) && $0.matches(query: searchText) }
+        (monitor.cacheMonitor.caches ?? []).filter { filter.includes($0) && $0.matches(query: searchText) }
     }
 
     private var selectedEntry: CacheEntryStatus? {
@@ -30,21 +30,21 @@ struct CachesView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let outcome = monitor.lastCacheOutcome {
+            if let outcome = monitor.cacheMonitor.lastCacheOutcome {
                 VStack(spacing: 0) {
                     outcomeBanner(outcome)
                     Divider()
                 }
                 .motionBannerTransition()
             }
-            if let entries = monitor.caches, !entries.isEmpty {
+            if let entries = monitor.cacheMonitor.caches, !entries.isEmpty {
                 summaryHeader(for: entries)
                 Divider()
             }
             contentView
-                .motionStateAnimation(value: monitor.caches != nil)
+                .motionStateAnimation(value: monitor.cacheMonitor.caches != nil)
         }
-        .motionSpringAnimation(value: monitor.lastCacheOutcome != nil)
+        .motionSpringAnimation(value: monitor.cacheMonitor.lastCacheOutcome != nil)
         .searchable(text: $searchText, prompt: "Filter caches")
         .toolbar {
             ToolbarItem(placement: .automatic) {
@@ -59,16 +59,17 @@ struct CachesView: View {
             ToolbarItem(placement: .automatic) {
                 Button {
                     armedCacheID = nil
-                    monitor.refreshCaches()
+                    monitor.cacheMonitor.refreshCaches()
                 } label: {
                     Label("Refresh", systemImage: "arrow.clockwise")
                         .symbolEffect(
-                            .rotate, options: .repeating, isActive: monitor.isRefreshingCaches && !reduceMotion
+                            .rotate, options: .repeating,
+                            isActive: monitor.cacheMonitor.isRefreshingCaches && !reduceMotion
                         )
-                        .opacity(monitor.isRefreshingCaches ? 0.55 : 1)
-                        .motionStateAnimation(value: monitor.isRefreshingCaches)
+                        .opacity(monitor.cacheMonitor.isRefreshingCaches ? 0.55 : 1)
+                        .motionStateAnimation(value: monitor.cacheMonitor.isRefreshingCaches)
                 }
-                .disabled(monitor.isRefreshingCaches)
+                .disabled(monitor.cacheMonitor.isRefreshingCaches)
                 .help("Refresh")
                 .accessibilityIdentifier(UnswapAccessibilityID.cachesRefresh)
             }
@@ -92,10 +93,10 @@ struct CachesView: View {
             .inspectorColumnWidth(min: 260, ideal: 300, max: 360)
         }
         .onAppear {
-            monitor.refreshCaches(ifOlderThan: .seconds(60))
+            monitor.cacheMonitor.refreshCaches(ifOlderThan: .seconds(60))
             syncSelection()
         }
-        .onChange(of: monitor.caches) { _, _ in syncSelection() }
+        .onChange(of: monitor.cacheMonitor.caches) { _, _ in syncSelection() }
         .onChange(of: filter) { _, _ in syncSelection() }
         .onChange(of: searchText) { _, _ in syncSelection() }
         .onChange(of: selectedCacheID) { _, newValue in
@@ -109,7 +110,7 @@ struct CachesView: View {
 
     @ViewBuilder
     private var contentView: some View {
-        if let entries = monitor.caches {
+        if let entries = monitor.cacheMonitor.caches {
             if entries.isEmpty {
                 ContentUnavailableView(
                     "No developer caches found",
@@ -190,7 +191,7 @@ struct CachesView: View {
                 .foregroundStyle(.secondary)
             Spacer()
             Button("Dismiss") {
-                monitor.dismissCacheOutcome()
+                monitor.cacheMonitor.dismissCacheOutcome()
             }
             .buttonStyle(PressScaleButtonStyle())
             .font(.caption)

@@ -5,13 +5,24 @@ import UnswapSystem
 
 actor GuardianScanner {
     private var engine = Engine()
-    private let source = LibprocSource()
-    private let time = SystemTimeSource()
-    private let historyStore = JSONLHistoryStore()
+    private let source: any ProcessSource
+    private let time: any TimeSource
+    private let historyStore: JSONLHistoryStore
     private var latestCandidates: [ProcessIdentity: SafeCandidate] = [:]
     private var latestManualCandidates: [ProcessIdentity: SafeCandidate] = [:]
     /// The scan the current candidates were judged on; cleanup revalidates against it.
     private var lastScan: ScanObservation?
+
+    /// The defaults are the live adapters; tests and previews pass fixtures.
+    init(
+        source: any ProcessSource = LibprocSource(),
+        time: any TimeSource = SystemTimeSource(),
+        historyStore: JSONLHistoryStore = JSONLHistoryStore()
+    ) {
+        self.source = source
+        self.time = time
+        self.historyStore = historyStore
+    }
 
     func scan(settings: CoreSettings) async throws -> [GuardianProcess] {
         let snapshots = try await source.snapshot(argvFor: engine.registry.argvSelector)

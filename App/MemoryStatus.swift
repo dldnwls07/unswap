@@ -34,20 +34,15 @@ final class UnswapMonitor {
     private(set) var historyIssue: HistoryIssue?
     private var historyWrites = 0
     private var clearingHistory = false
-    private(set) var caches: [CacheEntryStatus]?
-    private(set) var isRefreshingCaches = false
-    private(set) var cleaningCacheID: String?
-    private(set) var lastCacheOutcome: CacheCleanupOutcome?
+    /// Developer caches: their own state and refresh, independent of process polling.
+    let cacheMonitor: CacheMonitor
     let updates = AppUpdateMonitor()
     private(set) var isPaused = false
-    private let guardian = GuardianScanner()
-    private let cacheScanner = CacheScanner()
-    private let memoryReader = MemoryReader()
+    private let guardian: GuardianScanner
+    private let memoryReader: any MemorySource
     private let settingsStore = SettingsStore()
     @ObservationIgnored private var polling: Task<Void, Never>?
     @ObservationIgnored private var historyTask: Task<Void, Never>?
-    @ObservationIgnored private var cacheTask: Task<Void, Never>?
-    @ObservationIgnored private var lastCacheScanAt: ContinuousClock.Instant?
     /// Surfaces showing live data; any of them switches polling to 3 s.
     @ObservationIgnored private var visibleSurfaces: Set<LiveSurface> = []
     @ObservationIgnored private var consecutiveProcessScanFailures = 0
@@ -59,10 +54,18 @@ final class UnswapMonitor {
     /// Paused rows and rows judged under old settings are stale, so cleanup waits for a fresh scan.
     var canClean: Bool { !isCleaning && !isPaused && !rowsPredateSettings }
 
-    init() {
+    /// The defaults are the live adapters; tests and previews pass fakes.
+    init(
+        guardian: GuardianScanner = GuardianScanner(),
+        memoryReader: any MemorySource = MemoryReader(),
+        cacheMonitor: CacheMonitor = CacheMonitor()
+    ) {
+        self.guardian = guardian
+        self.memoryReader = memoryReader
+        self.cacheMonitor = cacheMonitor
         startPolling()
         reloadHistory()
-        refreshCaches()
+        cacheMonitor.refreshCaches()
     }
 
     func setVisible(_ visible: Bool, surface: LiveSurface) {
@@ -155,40 +158,6 @@ final class UnswapMonitor {
 
     func dismissCleanupResult() { lastCleanupResult = nil; lastBatchSummary = nil }
 
-    func refreshCaches(ifOlderThan maxAge: Duration? = nil) {
-        // A scan already running is fresh enough for "if older than" callers; restarting it would only delay it.
-        if let maxAge, isRefreshingCaches || caches != nil && lastCacheScanAt.map({
-            $0.duration(to: ContinuousClock().now) < maxAge
-        }) == true {
-            return
-        }
-        cacheTask?.cancel()
-        isRefreshingCaches = true
-        let scanner = cacheScanner
-        cacheTask = Task { [weak self] in
-            // Detached tasks do not inherit cancellation; forward it so a new refresh stops the old walk.
-            let scan = Task.detached(priority: .utility) { await scanner.scan() }
-            let entries = await withTaskCancellationHandler { await scan.value } onCancel: { scan.cancel() }
-            guard !Task.isCancelled else { return }
-            self?.caches = entries
-            self?.lastCacheScanAt = ContinuousClock().now
-            self?.isRefreshingCaches = false
-        }
-    }
-
-    func cleanCache(rootID: String) async {
-        guard cleaningCacheID == nil else { return }
-        cleaningCacheID = rootID
-        let scanner = cacheScanner
-        let outcome = await Task.detached(priority: .userInitiated) {
-            await scanner.clean(rootID: rootID)
-        }.value
-        lastCacheOutcome = outcome
-        cleaningCacheID = nil
-        refreshCaches()
-    }
-
-    func dismissCacheOutcome() { lastCacheOutcome = nil }
     func checkForUpdates() async { await updates.checkNow() }
     private func triggerDueUpdateCheckIfNeeded() { updates.checkIfDue() }
 
@@ -210,7 +179,7 @@ final class UnswapMonitor {
         }
     }
 
-    private func pollMemory(using reader: MemoryReader) async {
+    private func pollMemory(using reader: any MemorySource) async {
         do {
             let stats = try await reader.read()
             guard !Task.isCancelled else { return }

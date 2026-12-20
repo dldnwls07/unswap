@@ -178,7 +178,7 @@ struct DashboardView: View {
     private var cachesRow: some View {
         LabeledContent("Developer caches") {
             HStack(spacing: 10) {
-                if let entries = monitor.caches {
+                if let entries = monitor.cacheMonitor.caches {
                     if entries.isEmpty {
                         Text("No developer caches found")
                             .foregroundStyle(.secondary)

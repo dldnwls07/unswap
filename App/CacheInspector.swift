@@ -247,7 +247,7 @@ private extension CacheInspectorPane {
             }
             .unswapControlButtonStyle()
             .accessibilityIdentifier(UnswapAccessibilityID.cacheInspectorShowInFinder)
-            if monitor.cleaningCacheID == entry.id {
+            if monitor.cacheMonitor.cleaningCacheID == entry.id {
                 StoppingIndicator().motionActionTransition()
             } else if entry.canClean {
                 if armedCacheID == entry.id {
@@ -258,10 +258,10 @@ private extension CacheInspectorPane {
                     HStack(spacing: 8) {
                         Button("Confirm Trash", role: .destructive) {
                             withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) { armedCacheID = nil }
-                            Task { await monitor.cleanCache(rootID: entry.id) }
+                            Task { await monitor.cacheMonitor.cleanCache(rootID: entry.id) }
                         }
                         .unswapProminentButtonStyle()
-                        .disabled(monitor.cleaningCacheID != nil)
+                        .disabled(monitor.cacheMonitor.cleaningCacheID != nil)
                         .accessibilityIdentifier(UnswapAccessibilityID.cacheInspectorConfirmTrash)
                         .motionMatchedGeometry(id: "trashAction", in: actionNamespace, reduceMotion: reduceMotion)
 
@@ -277,7 +277,7 @@ private extension CacheInspectorPane {
                         withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) { armedCacheID = entry.id }
                     }
                     .unswapControlButtonStyle()
-                    .disabled(monitor.cleaningCacheID != nil)
+                    .disabled(monitor.cacheMonitor.cleaningCacheID != nil)
                     .accessibilityIdentifier(UnswapAccessibilityID.cacheInspectorMoveToTrash)
                     .motionMatchedGeometry(id: "trashAction", in: actionNamespace, reduceMotion: reduceMotion)
                 }
@@ -287,7 +287,7 @@ private extension CacheInspectorPane {
             }
         }
         .animation(UnswapMotion.snappySpring(reduceMotion: reduceMotion), value: armedCacheID == entry.id)
-        .motionStateAnimation(value: monitor.cleaningCacheID == entry.id)
+        .motionStateAnimation(value: monitor.cacheMonitor.cleaningCacheID == entry.id)
     }
 
     func verdictDescription(for entry: CacheEntryStatus) -> LocalizedStringKey {

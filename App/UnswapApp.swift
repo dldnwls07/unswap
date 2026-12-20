@@ -68,7 +68,7 @@ struct UnswapApp: App {
                 }
             }
             CommandGroup(after: .toolbar) {
-                Button("Refresh Caches") { monitor.refreshCaches() }
+                Button("Refresh Caches") { monitor.cacheMonitor.refreshCaches() }
                     .keyboardShortcut("r", modifiers: .command)
                 Divider()
                 Button("Dashboard") { show(.dashboard) }.keyboardShortcut("1", modifiers: .command)
