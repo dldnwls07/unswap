@@ -1,16 +1,10 @@
 import Testing
 @testable import UnswapCore
 
-/// What the App feeds the gate after each scan: the identities that are Safe to Clean right now.
-private func readyIdentities(_ states: [PID: ProcessState]) -> [ProcessIdentity] {
-    states.values.compactMap { state in
-        if case .safeToClean(let candidate) = state { candidate.identity } else { nil }
-    }
-}
-
+/// The same call the App makes after each scan, with auto-clean on and cleanup allowed.
 private func offers(_ steps: [[PID: ProcessState]]) -> [Bool] {
     var gate = AutoCleanGate()
-    return steps.map { !gate.freshIdentities(ready: readyIdentities($0)).isEmpty }
+    return steps.map { !gate.batch(states: $0.values, enabled: true, allowed: true).isEmpty }
 }
 
 @Test func idleGradleFixtureTriggersAutoCleanExactlyOnce() async throws {
@@ -30,4 +24,18 @@ func fixturesThatAreNotSafeNeverTriggerAutoClean(_ name: String) async throws {
 @Test func protectedToolNeverTriggersAutoClean() async throws {
     let settings = CoreSettings(protectedTools: [.gradle])
     #expect(offers(try await replay("gradle-idle", settings: settings)).allSatisfy { !$0 })
+}
+
+@Test func autoCleanBatchIsEmptyWhenOffOrNotAllowedAndNeverTakesDetectOnly() async throws {
+    let steps = try await replay("gradle-idle")
+    let ready = try #require(steps.last).values
+    var gate = AutoCleanGate()
+    #expect(gate.batch(states: ready, enabled: false, allowed: true).isEmpty)
+    #expect(gate.batch(states: ready, enabled: true, allowed: false).isEmpty)
+    // Declining does not use up the offer: the first allowed poll still gets the daemon.
+    #expect(gate.batch(states: ready, enabled: true, allowed: true).count == 1)
+    #expect(gate.batch(states: ready, enabled: true, allowed: true).isEmpty)
+    // Detect-only states (idle, observing, protected) never enter a batch.
+    #expect(gate.batch(states: [.observing, .protected, .idle(idleFor: .seconds(9999), candidate: false)],
+                       enabled: true, allowed: true).isEmpty)
 }

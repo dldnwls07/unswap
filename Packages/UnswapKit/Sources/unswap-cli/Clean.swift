@@ -78,9 +78,10 @@ private func eligibilityFailure(for diagnosis: ProcessDiagnosis, pid: PID) -> St
 
 private struct ObservationSnapshot {
     let candidate: SafeCandidate
-    let snapshots: [ProcessSnapshot]
-    let baselineMap: [ProcessIdentity: ProcessSnapshot]
-    let baselineTime: TimeReading
+    /// The scan before the one that made the candidate: revalidation measures ~30 s of activity since it.
+    let baseline: ScanObservation
+    /// The latest scan, recorded as the memory before cleanup.
+    let latestSnapshots: [ProcessSnapshot]
 }
 
 private func performObservedCleanup(identity: ProcessIdentity, diagnosis: ProcessDiagnosis) async throws -> Int32 {
@@ -100,23 +101,12 @@ private func performObservedCleanup(identity: ProcessIdentity, diagnosis: Proces
         return 1
     }
 
-    let executor = CleanupExecutor(
-        source: source,
-        terminator: SignalTerminator(),
-        time: time,
-        registry: engine.registry,
-        ownPID: getpid()
-    )
-    let result = await executor.execute(
-        observed.candidate,
-        baselines: observed.baselineMap,
-        baselineTime: observed.baselineTime,
-        settings: settings
-    )
+    let executor = CleanupExecutor.signaling(source: source, time: time, registry: engine.registry)
+    let result = await executor.execute(observed.candidate, since: observed.baseline, settings: settings)
     let recorder = CleanupRecorder(source: source, time: time, history: historyStore, registry: engine.registry)
     let recorded = await recorder.recordBatch(
         results: [result],
-        beforeSnapshots: observed.snapshots,
+        beforeSnapshots: observed.latestSnapshots,
         settings: settings,
         measureDelay: .seconds(10)
     )
@@ -161,12 +151,10 @@ private func observeQuietCandidate(
         previousTime = now
         previousSnapshots = snapshots
         if step == 3, let candidate = engine.manualCandidates[identity] {
-            let baselineMap = Dictionary(baselineSnapshots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             return ObservationSnapshot(
                 candidate: candidate,
-                snapshots: snapshots,
-                baselineMap: baselineMap,
-                baselineTime: baselineTime
+                baseline: ScanObservation(snapshots: baselineSnapshots, time: baselineTime),
+                latestSnapshots: snapshots
             )
         }
     }

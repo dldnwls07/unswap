@@ -44,7 +44,7 @@ private func revalidatedGradleTarget() async throws -> RevalidatedTarget {
         ownPID: 9999
     )
     _ = await executor.execute(
-        candidate, baselines: [daemon.id: daemon], baselineTime: at(3640), settings: CoreSettings()
+        candidate, since: ScanObservation(snapshots: [daemon], time: at(3640)), settings: CoreSettings()
     )
     return try #require(terminator.captured.withLock { $0 })
 }

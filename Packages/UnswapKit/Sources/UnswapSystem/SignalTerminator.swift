@@ -4,6 +4,18 @@ import Foundation
 import Synchronization
 import UnswapCore
 
+extension CleanupExecutor {
+    /// The live executor used by the app and the CLI: signals through `SignalTerminator` and never targets
+    /// this process.
+    public static func signaling(
+        source: any ProcessSource, time: any TimeSource, registry: RuleRegistry
+    ) -> CleanupExecutor {
+        CleanupExecutor(
+            source: source, terminator: SignalTerminator(), time: time, registry: registry, ownPID: getpid()
+        )
+    }
+}
+
 public struct SignalTerminator: ProcessTerminator, Sendable {
     public init() {}
 

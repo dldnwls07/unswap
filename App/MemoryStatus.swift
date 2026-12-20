@@ -237,10 +237,8 @@ final class UnswapMonitor {
             // Same batch path as the "Clean ready" button, so every target is revalidated right before SIGTERM.
             // A separate Task: cleanAllReady cancels this polling task, and cancellation must not reach the executor.
             // The gate offers each ready daemon once, so one that survives SIGTERM is not re-signaled.
-            if autoCleanEnabled, canClean {
-                let fresh = autoCleanGate.freshIdentities(ready: rows.filter { $0.ready && $0.cleanupTool }.map(\.id))
-                if !fresh.isEmpty { Task { await cleanAllReady(only: fresh) } }
-            }
+            let fresh = autoCleanGate.batch(states: rows.map(\.state), enabled: autoCleanEnabled, allowed: canClean)
+            if !fresh.isEmpty { Task { await cleanAllReady(only: fresh) } }
         } catch {
             guard !Task.isCancelled else { return }
             consecutiveProcessScanFailures += 1

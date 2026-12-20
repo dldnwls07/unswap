@@ -64,12 +64,11 @@ public struct CleanupExecutor: Sendable {
         self.sleeper = sleeper
     }
 
-    /// `baselines` and `baselineTime` are the scan the candidates were judged on; revalidation measures
-    /// CPU and disk use since then, so they are required.
+    /// `observation` is the scan the candidates were judged on; revalidation measures CPU and disk use
+    /// since then, so it is required.
     public func executeBatch(
         _ candidates: [SafeCandidate],
-        baselines: [ProcessIdentity: ProcessSnapshot],
-        baselineTime: TimeReading,
+        since observation: ScanObservation,
         settings: some SettingsSource
     ) async -> [CleanupResult] {
         var seen: Set<ProcessIdentity> = []
@@ -85,7 +84,7 @@ public struct CleanupExecutor: Sendable {
         results.reserveCapacity(ordered.count)
         for candidate in ordered {
             let result = await execute(
-                candidate, baselines: baselines, baselineTime: baselineTime, settings: settings
+                candidate, since: observation, settings: settings
             )
             results.append(result)
         }
@@ -94,11 +93,10 @@ public struct CleanupExecutor: Sendable {
 
     public func execute(
         _ candidate: SafeCandidate,
-        baselines: [ProcessIdentity: ProcessSnapshot],
-        baselineTime: TimeReading,
+        since observation: ScanObservation,
         settings: some SettingsSource
     ) async -> CleanupResult {
-        await widenRateWindow(since: baselineTime)
+        await widenRateWindow(since: observation.time)
         // Read now, not when a batch started: protecting a tool during Gradle's grace must spare Kotlin.
         let settings = settings.current()
         if let earlySkip = preScanRejection(for: candidate, settings: settings) {
@@ -113,8 +111,8 @@ public struct CleanupExecutor: Sendable {
         }
         let context = RevalidationContext(
             snapshots: snapshots,
-            baselines: baselines,
-            baselineTime: baselineTime,
+            baselines: observation.byID,
+            baselineTime: observation.time,
             now: time.now(),
             settings: settings
         )
@@ -256,5 +254,19 @@ public struct CleanupExecutor: Sendable {
         case .terminate(_, let order):
             return order
         }
+    }
+}
+
+/// One scan's snapshots and the moment it was taken, kept together so revalidation never measures
+/// activity against snapshots from one scan and a time from another.
+public struct ScanObservation: Sendable {
+    public let snapshots: [ProcessSnapshot]
+    public let time: TimeReading
+    public let byID: [ProcessIdentity: ProcessSnapshot]
+
+    public init(snapshots: [ProcessSnapshot], time: TimeReading) {
+        self.snapshots = snapshots
+        self.time = time
+        self.byID = Dictionary(snapshots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 }
