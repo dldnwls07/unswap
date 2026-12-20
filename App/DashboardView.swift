@@ -208,7 +208,9 @@ struct DashboardView: View {
                 let count = monitor.history.count
                 let totalReclaimed = monitor.history.reduce(UInt64(0)) { $0 &+ ($1.reclaimedMemoryBytes ?? 0) }
                 Group {
-                    if totalReclaimed > 0 {
+                    if monitor.historyIssue == .notRead {
+                        Text("Unavailable")
+                    } else if totalReclaimed > 0 {
                         Text("\(count) records · \(guardianBytes(totalReclaimed)) reclaimed")
                     } else {
                         Text("\(count) records")

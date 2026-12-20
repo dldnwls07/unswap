@@ -294,3 +294,21 @@ private func sizedGradle(
     #expect(entries.map(\.respawned) == [true, true, false])
     #expect(entries.map(\.reclaimedMemoryBytes) == [400_000_000, 300_000_000, nil])
 }
+
+@Test func recordBatchReportsAFailedWriteButKeepsTheEntries() async {
+    struct DiskFull: Error {}
+    struct FailingStore: HistoryStore {
+        func append(_ entry: CleanupHistoryEntry) async throws { throw DiskFull() }
+        func recent(limit: Int) async throws -> [CleanupHistoryEntry] { [] }
+    }
+    let daemon = sizedGradle(pid: 4101, start: 1, footprint: 1)
+    let recorder = CleanupRecorder(
+        source: SequenceProcessSource([]), time: FakeTimeSource(reading(500)), history: FailingStore(),
+        sleeper: { _ in }
+    )
+    let recorded = await recorder.recordBatch(
+        results: [.skipped(daemon.id, .gradle, .protected)], beforeSnapshots: [daemon], settings: CoreSettings()
+    )
+    #expect(recorded.entries.count == 1)
+    #expect(recorded.writeError is DiskFull)
+}

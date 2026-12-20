@@ -227,16 +227,17 @@ actor GuardianScanner {
 
     func recordBatchCleanup(
         results: [CleanupResult], beforeSnapshots: [ProcessSnapshot], settings: CoreSettings
-    ) async -> [CleanupHistoryEntry] {
+    ) async -> (history: [CleanupHistoryEntry]?, saved: Bool) {
         let recorder = CleanupRecorder(source: source, time: time, history: historyStore, registry: engine.registry)
-        _ = await recorder.measureAndRecordBatch(
+        let recorded = await recorder.recordBatch(
             results: results, beforeSnapshots: beforeSnapshots, settings: settings, measureDelay: .seconds(10)
         )
-        return await loadHistory(limit: 50)
+        return (try? await loadHistory(limit: 50), recorded.writeError == nil)
     }
 
-    func loadHistory(limit: Int = 50) async -> [CleanupHistoryEntry] {
-        (try? await historyStore.recent(limit: limit)) ?? []
+    /// Throws when the file exists but cannot be read, so the app can say so instead of showing it empty.
+    func loadHistory(limit: Int = 50) async throws -> [CleanupHistoryEntry] {
+        try await historyStore.recent(limit: limit)
     }
 
     func clearHistory() async throws {

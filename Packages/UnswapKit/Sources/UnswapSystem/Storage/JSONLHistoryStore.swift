@@ -66,9 +66,9 @@ public actor JSONLHistoryStore: HistoryStore {
         }
         let data = try Data(contentsOf: fileURL)
         guard let text = String(bytes: data, encoding: .utf8) else {
-            return []
+            throw CocoaError(.fileReadInapplicableStringEncoding)
         }
-        let entries = decodeEntries(in: text)
+        let entries = try decodeEntries(in: text)
         return Array(entries.reversed().prefix(limit))
     }
 
@@ -98,12 +98,13 @@ public actor JSONLHistoryStore: HistoryStore {
         POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
     }
 
-    private func decodeEntries(in text: String) -> [CleanupHistoryEntry] {
-        text.split(whereSeparator: \.isNewline).compactMap { rawLine in
-            let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !line.isEmpty else { return nil }
-            return try? decoder.decode(CleanupHistoryEntry.self, from: Data(line.utf8))
-        }
+    /// Skips a torn or unknown line, but a file where no line decodes is unreadable, not empty.
+    private func decodeEntries(in text: String) throws -> [CleanupHistoryEntry] {
+        let lines = text.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        let entries = lines.compactMap { try? decoder.decode(CleanupHistoryEntry.self, from: Data($0.utf8)) }
+        if entries.isEmpty, !lines.isEmpty { throw CocoaError(.fileReadCorruptFile) }
+        return entries
     }
 
     private func compactIfNeeded() {
@@ -114,7 +115,8 @@ public actor JSONLHistoryStore: HistoryStore {
         let lines = text.split(whereSeparator: \.isNewline).map(String.init)
         guard lines.count > maxEntries * 2 else { return }
 
-        let validEntries = decodeEntries(in: text)
+        // Nothing decodes (e.g. lines from a newer version): leave the file alone rather than empty it.
+        guard let validEntries = try? decodeEntries(in: text) else { return }
         let kept = validEntries.suffix(maxEntries)
         let encodedLines = kept.compactMap { entry -> String? in
             guard let jsonData = try? encoder.encode(entry) else { return nil }

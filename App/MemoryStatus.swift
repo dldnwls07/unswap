@@ -30,6 +30,8 @@ final class UnswapMonitor {
     /// Rows were judged with settings that changed since; cleanup waits for the rescan.
     private(set) var rowsPredateSettings = false
     private(set) var history: [CleanupHistoryEntry] = []
+    /// Set when the history file could not be written or read; the History page shows it.
+    private(set) var historyIssue: HistoryIssue?
     private var historyWrites = 0
     private var clearingHistory = false
     private(set) var caches: [CacheEntryStatus]?
@@ -151,38 +153,6 @@ final class UnswapMonitor {
         recordHistory(outcome.results, before: outcome.beforeSnapshots, settings: cleanSettings)
     }
 
-    private func recordHistory(_ results: [CleanupResult], before: [ProcessSnapshot], settings: CoreSettings) {
-        historyWrites += 1
-        let guardian = guardian
-        Task { [weak self] in
-            let updated = await guardian.recordBatchCleanup(
-                results: results, beforeSnapshots: before, settings: settings
-            )
-            self?.historyWrites -= 1
-            self?.history = updated
-        }
-    }
-
-    func clearHistory() async throws {
-        guard canClearHistory else { return }
-        clearingHistory = true
-        defer { clearingHistory = false }
-        try await guardian.clearHistory()
-        history = []
-        reloadHistory()
-    }
-
-    func refreshHistory() { if historyWrites == 0, !clearingHistory { reloadHistory() } }
-    private func reloadHistory() {
-        historyTask?.cancel()
-        let guardian = guardian
-        historyTask = Task { [weak self] in
-            let entries = await guardian.loadHistory(limit: 50)
-            guard !Task.isCancelled else { return }
-            self?.history = entries
-        }
-    }
-
     func dismissCleanupResult() { lastCleanupResult = nil; lastBatchSummary = nil }
 
     func refreshCaches(ifOlderThan maxAge: Duration? = nil) {
@@ -290,4 +260,56 @@ final class UnswapMonitor {
         samples.removeAll { $0.id < cutoff }
         if samples.count > 301 { samples.removeFirst(samples.count - 301) }
     }
+}
+
+// MARK: - Cleanup history
+
+extension UnswapMonitor {
+    private func recordHistory(_ results: [CleanupResult], before: [ProcessSnapshot], settings: CoreSettings) {
+        historyWrites += 1
+        let guardian = guardian
+        Task { [weak self] in
+            let recorded = await guardian.recordBatchCleanup(
+                results: results, beforeSnapshots: before, settings: settings
+            )
+            self?.historyWrites -= 1
+            if let history = recorded.history { self?.history = history }
+            self?.noteHistory(saved: recorded.saved, read: recorded.history != nil)
+        }
+    }
+
+    func clearHistory() async throws {
+        guard canClearHistory else { return }
+        clearingHistory = true
+        defer { clearingHistory = false }
+        try await guardian.clearHistory()
+        history = []
+        historyIssue = nil
+        reloadHistory()
+    }
+
+    /// A missed save stays reported until history is cleared: a later good read does not bring the entry back.
+    private func noteHistory(saved: Bool, read: Bool) {
+        if !saved {
+            historyIssue = .notSaved
+        } else if historyIssue != .notSaved {
+            historyIssue = read ? nil : .notRead
+        }
+    }
+
+    func refreshHistory() { if historyWrites == 0, !clearingHistory { reloadHistory() } }
+    private func reloadHistory() {
+        historyTask?.cancel()
+        let guardian = guardian
+        historyTask = Task { [weak self] in
+            let entries = try? await guardian.loadHistory(limit: 50)
+            guard !Task.isCancelled else { return }
+            if let entries { self?.history = entries }
+            self?.noteHistory(saved: true, read: entries != nil)
+        }
+    }
+}
+
+enum HistoryIssue {
+    case notSaved, notRead
 }

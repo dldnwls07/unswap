@@ -951,6 +951,16 @@
         }
       }
     },
+    "Cleanup history could not be read. Clearing history in Settings resets it.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 기록을 읽지 못했습니다. 설정에서 기록을 지우면 초기화됩니다."
+          }
+        }
+      }
+    },
     "Cleanup tools": {
       "localizations": {
         "ko": {
@@ -3661,6 +3671,16 @@
         }
       }
     },
+    "The last cleanup could not be saved to history.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마지막 정리를 기록에 저장하지 못했습니다."
+          }
+        }
+      }
+    },
     "The next Gradle build can take longer while a new daemon starts.": {
       "localizations": {
         "ko": {
@@ -3817,6 +3837,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "휴지통 복구"
+          }
+        }
+      }
+    },
+    "Unavailable": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용할 수 없음"
           }
         }
       }

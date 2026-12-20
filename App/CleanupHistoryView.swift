@@ -8,6 +8,27 @@ struct CleanupHistoryView: View {
     @Environment(\.calendar) private var calendar
 
     var body: some View {
+        VStack(spacing: 0) {
+            if let issue = monitor.historyIssue {
+                Label(issue == .notSaved
+                      ? "The last cleanup could not be saved to history."
+                      : "Cleanup history could not be read. Clearing history in Settings resets it.",
+                      systemImage: "exclamationmark.triangle")
+                    .font(.callout)
+                    .foregroundStyle(UnswapTone.caution.color)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(10)
+            }
+            content
+        }
+        .onAppear { monitor.refreshHistory() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            monitor.refreshHistory()
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         Group {
             if monitor.history.isEmpty {
                 ContentUnavailableView(
@@ -20,10 +41,6 @@ struct CleanupHistoryView: View {
                     historyRow(for: entry)
                 }
             }
-        }
-        .onAppear { monitor.refreshHistory() }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            monitor.refreshHistory()
         }
     }
 

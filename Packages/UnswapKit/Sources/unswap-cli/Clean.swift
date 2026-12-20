@@ -114,13 +114,16 @@ private func performObservedCleanup(identity: ProcessIdentity, diagnosis: Proces
         settings: settings
     )
     let recorder = CleanupRecorder(source: source, time: time, history: historyStore, registry: engine.registry)
-    let entry = await recorder.measureAndRecord(
-        result: result,
+    let recorded = await recorder.recordBatch(
+        results: [result],
         beforeSnapshots: observed.snapshots,
         settings: settings,
         measureDelay: .seconds(10)
     )
-    return reportOutcome(result: result, entry: entry, toolName: diagnosis.toolName)
+    if let error = recorded.writeError {
+        writeCLIStderr("Warning: could not save cleanup history: \(error.localizedDescription)")
+    }
+    return reportOutcome(result: result, entry: recorded.entries[0], toolName: diagnosis.toolName)
 }
 
 private func observeQuietCandidate(
