@@ -192,19 +192,23 @@ actor GuardianScanner {
         latestManualCandidates = [:]
     }
 
+    private var executor: CleanupExecutor {
+        CleanupExecutor(
+            source: source, terminator: SignalTerminator(), time: time, registry: engine.registry, ownPID: getpid()
+        )
+    }
+
     /// `tool` comes from the row the user acted on, so a stale click is recorded under the right tool.
     func clean(
         identity: ProcessIdentity, tool: ToolID, settings: some SettingsSource
     ) async -> (result: CleanupResult, beforeSnapshots: [ProcessSnapshot]) {
-        guard let candidate = latestCandidates[identity] ?? latestManualCandidates[identity] else {
+        guard let candidate = latestCandidates[identity] ?? latestManualCandidates[identity],
+              let scanTime = latestScanTime else {
             return (.skipped(identity, tool, .identityChanged), latestSnapshotList)
         }
-        let executor = CleanupExecutor(
-            source: source, terminator: SignalTerminator(), time: time, registry: engine.registry, ownPID: getpid()
-        )
         let snapshotsBefore = latestSnapshotList
         let result = await executor.execute(
-            candidate, baselines: latestSnapshots, baselineTime: latestScanTime, settings: settings
+            candidate, baselines: latestSnapshots, baselineTime: scanTime, settings: settings
         )
         return (result, snapshotsBefore)
     }
@@ -213,13 +217,10 @@ actor GuardianScanner {
         settings: some SettingsSource, only identities: Set<ProcessIdentity>? = nil
     ) async -> (results: [CleanupResult], beforeSnapshots: [ProcessSnapshot]) {
         let candidates = latestCandidates.values.filter { identities?.contains($0.identity) ?? true }
-        guard !candidates.isEmpty else { return ([], latestSnapshotList) }
-        let executor = CleanupExecutor(
-            source: source, terminator: SignalTerminator(), time: time, registry: engine.registry, ownPID: getpid()
-        )
+        guard !candidates.isEmpty, let scanTime = latestScanTime else { return ([], latestSnapshotList) }
         let snapshotsBefore = latestSnapshotList
         let results = await executor.executeBatch(
-            candidates, baselines: latestSnapshots, baselineTime: latestScanTime, settings: settings
+            candidates, baselines: latestSnapshots, baselineTime: scanTime, settings: settings
         )
         return (results, snapshotsBefore)
     }

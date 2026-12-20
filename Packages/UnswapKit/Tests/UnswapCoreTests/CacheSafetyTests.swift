@@ -11,6 +11,7 @@ private final class FakeFileSystemGuard: FileSystemGuard, Sendable {
         var resolvedPaths: [String: String] = [:]
         var trashedPaths: [String] = []
         var removedPaths: [String] = []
+        var trashFails = false
     }
 
     private let state: Mutex<State>
@@ -31,6 +32,10 @@ private final class FakeFileSystemGuard: FileSystemGuard, Sendable {
 
     var trashedPaths: [String] { state.withLock { $0.trashedPaths } }
     var removedPaths: [String] { state.withLock { $0.removedPaths } }
+
+    func failTrash() {
+        state.withLock { $0.trashFails = true }
+    }
 
     func addSymlink(_ path: String) {
         state.withLock { _ = $0.symlinkPaths.insert(path) }
@@ -55,6 +60,8 @@ private final class FakeFileSystemGuard: FileSystemGuard, Sendable {
     }
 
     func trashItem(atPath path: String) throws {
+        struct TrashFailed: Error {}
+        if state.withLock({ $0.trashFails }) { throw TrashFailed() }
         state.withLock { $0.trashedPaths.append(path) }
     }
 
@@ -304,4 +311,18 @@ private let testHome = "/Users/dev"
         }
         Issue.record("expected Poetry cache/artifacts path \(allowed) to be cleanable")
     }
+}
+
+@Test func failedMoveToTrashNeverFallsBackToDeleting() async {
+    let swiftCache = "\(testHome)/Library/Caches/org.swift.swiftpm"
+    let fileSystem = FakeFileSystemGuard(existing: [swiftCache])
+    fileSystem.failTrash()
+    let sink = CacheCleanupSink(fileSystem: fileSystem, home: testHome, gradleOwnerProbe: { .absent })
+
+    guard case .failed = await sink.clean(path: swiftCache) else {
+        Issue.record("expected .failed")
+        return
+    }
+    #expect(fileSystem.trashedPaths.isEmpty)
+    #expect(fileSystem.removedPaths.isEmpty)
 }
