@@ -183,7 +183,9 @@ SafeCandidate → Approved → Revalidated (PID + 시작 시각 · uid 일치, �
 
 ```txt
 unswap-cli scan --json [--raw] [--all] [--interval <sec>]
-unswap-cli explain <pid>
-unswap-cli watch                      (12~13주차 직접 사용 기록용, 미구현)
-unswap-cli clean <pid> [--dry-run]    (5주차, 미구현)
+unswap-cli explain <pid> [--interval <sec>]
+unswap-cli watch [--interval <sec>] [--count <n>] [--json]
+unswap-cli clean <pid> [--dry-run] [--interval <sec>]
+unswap-cli caches [--json | clean <id> [--dry-run]]
+unswap-cli --help | -h | --version | -v
 ```

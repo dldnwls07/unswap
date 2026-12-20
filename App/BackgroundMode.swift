@@ -60,6 +60,8 @@ enum BackgroundMode: String, CaseIterable, Identifiable, Sendable {
 struct BackgroundModePicker: View {
     @Binding var selection: BackgroundMode
     var showsHeader = false
+    @Namespace private var selectionNamespace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -75,19 +77,26 @@ struct BackgroundModePicker: View {
                 modeRow(for: mode)
             }
         }
+        .animation(UnswapMotion.snappySpring(reduceMotion: reduceMotion), value: selection)
     }
 
     private func modeRow(for mode: BackgroundMode) -> some View {
         let isSelected = selection == mode
         return Button {
-            selection = mode
+            withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) {
+                selection = mode
+            }
         } label: {
             HStack(alignment: .top, spacing: 10) {
-                Circle()
-                    .fill(isSelected ? Color.primary : Color.clear)
-                    .frame(width: 6, height: 6)
-                    .padding(.top, 6)
-                    .accessibilityHidden(true)
+                ZStack {
+                    if isSelected {
+                        Circle().fill(Color.primary)
+                            .motionMatchedGeometry(id: "activeDot", in: selectionNamespace, reduceMotion: reduceMotion)
+                    }
+                }
+                .frame(width: 6, height: 6)
+                .padding(.top, 6)
+                .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Text(mode.title)
@@ -107,13 +116,15 @@ struct BackgroundModePicker: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(isSelected ? Color.primary.opacity(0.08) : Color.clear)
-            )
+            .background {
+                if isSelected {
+                    UnswapTokens.Shape.card().fill(Color.primary.opacity(0.08))
+                        .motionMatchedGeometry(id: "activeCard", in: selectionNamespace, reduceMotion: reduceMotion)
+                }
+            }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(InteractiveRowButtonStyle(cornerRadius: 8, showsHoverBackground: !isSelected))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -130,12 +141,15 @@ struct BackgroundModePopoverButton: View {
         } label: {
             Label("Background mode", systemImage: selection.statusSymbol)
                 .labelStyle(.iconOnly)
+                .morphSymbol()
                 .frame(width: 18, height: 18)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(IconControlButtonStyle())
+        .motionStateAnimation(value: selection)
         .help(selection.helpLabel)
         .accessibilityValue(Text(selection.title))
+        .accessibilityIdentifier(UnswapAccessibilityID.menuBarBackgroundMode)
         .popover(isPresented: $isPresented, arrowEdge: arrowEdge) {
             BackgroundModePicker(selection: $selection, showsHeader: true)
                 .frame(width: 290)

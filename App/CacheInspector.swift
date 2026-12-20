@@ -8,6 +8,8 @@ struct CacheInspectorPane: View {
     let entry: CacheEntryStatus?
     @Binding var armedCacheID: String?
     let onOpenProcesses: () -> Void
+    @Namespace private var actionNamespace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let sizeFormatter: ByteCountFormatter = {
         let formatter = ByteCountFormatter()
@@ -35,10 +37,17 @@ struct CacheInspectorPane: View {
                     safetyChecksSection(for: entry)
                     Divider()
                     metadataSection(for: entry)
-                    Divider()
-                    actionsSection(for: entry)
                 }
                 .padding(16)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Divider()
+                    actionsSection(for: entry)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                }
+                .background(.bar)
             }
         } else {
             ContentUnavailableView(
@@ -50,27 +59,29 @@ struct CacheInspectorPane: View {
     }
 
     private func header(for entry: CacheEntryStatus) -> some View {
-        let badge = Label(entry.verdict.badgeTitle, systemImage: entry.verdict.symbolName)
-            .font(.caption.weight(.medium))
-            .foregroundStyle(entry.verdict.tint)
-            .fixedSize(horizontal: true, vertical: false)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 2)
-            .background(entry.verdict.tint.opacity(0.14), in: Capsule())
+        let badge = StatusPill(
+            entry.verdict.badgeTitle,
+            systemImage: entry.verdict.symbolName,
+            tone: entry.verdict.tone,
+            compact: false
+        )
+        .motionStateAnimation(value: entry.verdict)
 
         let metrics = HStack(spacing: 6) {
             Text(verbatim: Self.sizeFormatter.string(fromByteCount: Int64(clamping: entry.sizeBytes)))
-                .monospacedDigit()
+                .rollingNumber(value: entry.sizeBytes)
             Text(verbatim: "·")
                 .accessibilityHidden(true)
             Text("^[\(entry.fileCount) file](inflect: true)")
-                .monospacedDigit()
+                .rollingNumber(value: entry.fileCount)
         }
 
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Image(systemName: entry.guide.symbolName)
                     .foregroundStyle(entry.verdict.tint)
+                    .morphSymbol()
+                    .motionStateAnimation(value: entry.verdict)
                     .accessibilityHidden(true)
                 Text(entry.guide.title)
                     .font(.headline)
@@ -95,10 +106,11 @@ struct CacheInspectorPane: View {
 
     private func verdictCallout(for entry: CacheEntryStatus) -> some View {
         let verdict = entry.verdict
-        return VStack(alignment: .leading, spacing: 6) {
+        return VerdictCallout(tone: verdict.tone, accessibilityID: UnswapAccessibilityID.cacheInspectorVerdict) {
             Label(verdict.headline, systemImage: verdict.symbolName)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(verdict.tint)
+                .morphSymbol()
             Text(verdictDescription(for: entry))
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -110,9 +122,7 @@ struct CacheInspectorPane: View {
                     )
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-        .background(verdict.tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+        .motionStateAnimation(value: verdict)
     }
 
     private func impactSection(for entry: CacheEntryStatus) -> some View {
@@ -204,6 +214,8 @@ struct CacheInspectorPane: View {
         Label(title, systemImage: passed ? "checkmark" : "xmark")
             .font(.caption)
             .foregroundStyle(passed ? Color.primary : CacheVerdict.caution.tint)
+            .morphSymbol()
+            .motionStateAnimation(value: passed)
     }
 }
 
@@ -220,7 +232,7 @@ private extension CacheInspectorPane {
             }
             LabeledContent("Files") {
                 Text(verbatim: formattedCount)
-                    .monospacedDigit()
+                    .rollingNumber(value: entry.fileCount)
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text("Path").font(.caption).foregroundStyle(.secondary)
@@ -238,31 +250,49 @@ private extension CacheInspectorPane {
             Button("Show in Finder", systemImage: "folder") {
                 NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: entry.fullPath)])
             }
-            if entry.canClean {
+            .unswapControlButtonStyle()
+            .accessibilityIdentifier(UnswapAccessibilityID.cacheInspectorShowInFinder)
+            if monitor.cleaningCacheID == entry.id {
+                StoppingIndicator().motionActionTransition()
+            } else if entry.canClean {
                 if armedCacheID == entry.id {
                     Text("Move this cache to Trash? You can put it back from Trash anytime.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .motionActionTransition()
                     HStack(spacing: 8) {
                         Button("Confirm Trash", role: .destructive) {
-                            armedCacheID = nil
+                            withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) { armedCacheID = nil }
                             Task { await monitor.cleanCache(rootID: entry.id) }
                         }
-                        .buttonStyle(.borderedProminent)
+                        .unswapProminentButtonStyle()
                         .disabled(monitor.cleaningCacheID != nil)
+                        .accessibilityIdentifier(UnswapAccessibilityID.cacheInspectorConfirmTrash)
+                        .motionMatchedGeometry(id: "trashAction", in: actionNamespace, reduceMotion: reduceMotion)
 
-                        Button("Cancel") { armedCacheID = nil }
+                        Button("Cancel") {
+                            withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) { armedCacheID = nil }
+                        }
+                        .unswapControlButtonStyle()
+                        .accessibilityIdentifier(UnswapAccessibilityID.cacheInspectorCancelTrash)
+                        .motionActionTransition()
                     }
                 } else {
                     Button("Move to Trash", role: .destructive) {
-                        armedCacheID = entry.id
+                        withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) { armedCacheID = entry.id }
                     }
+                    .unswapControlButtonStyle()
                     .disabled(monitor.cleaningCacheID != nil)
+                    .accessibilityIdentifier(UnswapAccessibilityID.cacheInspectorMoveToTrash)
+                    .motionMatchedGeometry(id: "trashAction", in: actionNamespace, reduceMotion: reduceMotion)
                 }
             } else if case .ownerActive = entry.refusalReason {
                 Button("Open Development Processes", action: onOpenProcesses)
+                    .unswapControlButtonStyle()
             }
         }
+        .animation(UnswapMotion.snappySpring(reduceMotion: reduceMotion), value: armedCacheID == entry.id)
+        .motionStateAnimation(value: monitor.cleaningCacheID == entry.id)
     }
 
     func verdictDescription(for entry: CacheEntryStatus) -> LocalizedStringKey {

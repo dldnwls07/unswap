@@ -2,7 +2,7 @@ import Foundation
 import UnswapCore
 import UnswapSystem
 
-struct WatchOptions {
+struct WatchOptions: Equatable {
     var interval = 30.0
     var count: Int?
     var json = false

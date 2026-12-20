@@ -1,26 +1,68 @@
 [English](README.md) · [한국어](README.ko.md)
 
-# Unswap
-
-**Get your headroom back on the Mac you actually have.**
-
-> **Status:** Pre-release · **Gate 0** (v0.1 in active development — Process Guardian, manual cleanup plus opt-in automatic cleanup of idle Gradle/Kotlin daemons, unsigned ad-hoc builds)
-
-<!-- TODO: GIF -->
+<div align="center">
+  <img src="docs/images/app-icon.png" alt="Unswap" width="96" height="96" />
+  <h1>Unswap</h1>
+  <p><strong>Get your headroom back on the Mac you actually have.</strong></p>
+  <p>
+    <code>v0.1.0</code> · macOS 15+ · Apple Silicon (<code>arm64</code>) · Zero Telemetry · MIT License
+  </p>
+  <p>
+    <a href="#features-at-a-glance">Features</a> ·
+    <a href="#safety-model">Safety Model</a> ·
+    <a href="#supported-process-rules-v01">Rules</a> ·
+    <a href="#supported-developer-caches-v01">Caches</a> ·
+    <a href="#cli-unswap-cli">CLI</a> ·
+    <a href="#installing-unsigned-builds-v01">Install</a> ·
+    <a href="#build-from-source">Build from Source</a> ·
+    <a href="#faq">FAQ</a>
+  </p>
+</div>
 
 Unswap is a lightweight Apple Silicon macOS menu bar app (`macOS 15+`, `arm64` only) and CLI (`unswap-cli`) that detects forgotten development processes and runaway caches/temp files, and helps you clean them safely without guesswork.
+
+<p align="center">
+  <img src="docs/images/caches-en.png" alt="Unswap Developer Caches and Safety Inspector" width="820" />
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/dashboard-en.png" alt="Unswap Hardware Dashboard" width="100%" /><br />
+      <sub><strong>Dashboard</strong> — Hardware overview, active daemons, caches, and reclaimed RAM</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/memory-en.png" alt="Unswap Memory Pressure and Breakdown" width="100%" /><br />
+      <sub><strong>Memory</strong> — 15-minute pressure trend, swap usage, and category breakdown</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center"><sub>Unswap natively supports both English and Korean.</sub></p>
+
+---
+
+## Features at a Glance
+
+- **Menu Bar & Quick Popover**: Live memory pressure indicator with quick access to detected processes, one-click cleanup, and configurable Background Mode (keep running on `Cmd+Q` / `Cmd+W`, keep running on window close only, or quit immediately).
+- **Process Guardian**: Inspects resident development processes with an `.inspector` evidence pane, offers one-click batch cleanup (Gradle first → re-scan → Kotlin), and supports opt-in (off by default) automatic cleanup of idle Gradle and Kotlin daemons.
+- **Allow-Listed Developer Caches**: Scans 32 strictly allow-listed developer cache paths, explains what stays intact and how caches rebuild, blocks cleanup while owning Gradle/Kotlin daemons are active, and moves approved items to macOS Trash instead of deleting permanently.
+- **Cleanup History**: Logs cleanups locally in `history.jsonl`, measures reclaimed RAM 10 seconds after termination, and tracks daemon respawns.
+- **Dashboard & Memory View**: Displays Apple Silicon hardware details, disk availability, swap usage, a 15-minute memory pressure chart, and App / Wired / Compressed / Free breakdowns.
+- **Calm Native Design**: Built in SwiftUI and AppKit for macOS 15+ with restrained macOS 26+ Liquid Glass controls, Reduce Motion support, and full English and Korean localization.
 
 ---
 
 ## What Unswap Does & Does Not Do
 
 ### What it does
-- Detects resident development processes consuming RAM and swap (Gradle 8/9 and Kotlin 2.x daemons for safe manual cleanup; Node, Python, and MCP processes in detect-only mode).
-- Surfaces clear process identity, memory footprint, and safety assessments so you decide what to stop.
-- Provides a lightweight menu bar interface and `unswap-cli` diagnostics (`unswap-cli scan --json`).
+- Detects resident development processes consuming RAM and swap (Gradle 8/9 and Kotlin 2.x daemons for safe manual or opt-in automatic cleanup; Node.js, Python, and MCP servers in detect-only mode).
+- Scans allow-listed developer caches and moves approved items to macOS Trash so they can be restored anytime.
+- Surfaces clear process identity, memory footprint, safety verdicts, Cleanup History, and a hardware Dashboard with keyboard shortcuts (`Cmd+1`–`5`, `Cmd+R`, `Cmd+,`).
+- Provides a lightweight menu bar interface and `unswap-cli` commands (`scan`, `explain`, `clean`, `caches`, `watch`, `--help`, `--version`).
 
 ### What it does NOT do
-- **Never kills processes automatically unless you turn it on** — automatic cleanup is off by default. When enabled in Settings, it only stops idle Gradle/Kotlin daemons that pass the same pre-termination safety check as the manual button; protected tools are never touched. Node/Python/MCP are detect-only and disk caches always need your approval.
+- **Never kills processes automatically unless you turn it on** — automatic cleanup is off by default. When enabled in Settings, it only stops idle Gradle/Kotlin daemons that pass the exact same pre-termination safety check as the manual button; protected tools are never touched. Node/Python/MCP are detect-only, and disk caches always require your approval.
 - **Never uses `SIGKILL` (`kill -9`)** — termination uses `SIGTERM` only.
 - **Never kills unknown processes** — unrecognized or ambiguous processes are left untouched.
 - **Never touches root, system, or other users' processes** — strictly scoped to your current UID.
@@ -31,7 +73,7 @@ Unswap is a lightweight Apple Silicon macOS menu bar app (`macOS 15+`, `arm64` o
 
 ## Safety Model
 
-Every cleanup action passes through a strict five-stage pipeline:
+Every process cleanup action passes through a strict five-stage pipeline:
 
 ```text
 Identify ──▶ Assess ──▶ Approve ──▶ Revalidate ──▶ SIGTERM only
@@ -39,51 +81,95 @@ Identify ──▶ Assess ──▶ Approve ──▶ Revalidate ──▶ SIGTE
 
 1. **Identify**: Inspect current-UID processes using `argv` only (environment variables are discarded).
 2. **Assess**: Pure domain rules judge whether a process matches a known safe rule. **Unknown processes are never killed.**
-3. **Approve**: You explicitly approve cleanup in the UI/CLI (no silent background killing).
-4. **Revalidate**: Immediately before signaling, Unswap re-checks both `PID` and process start timestamp (`startMicros`) to guard against PID reuse.
-5. **SIGTERM only**: Sends `SIGTERM` through a single isolated terminator (`SignalTerminator.swift`), never `SIGKILL`.
+3. **Approve**: Either explicit manual approval in the UI/CLI (90s-quiet window) or opt-in automatic cleanup (off by default, idle Gradle/Kotlin daemons only). Both routes enter the exact same revalidation pipeline.
+4. **Revalidate**: Immediately before signaling, Unswap re-checks `PID`, process start timestamp (`startMicros`), executable path (`proc_pidpath` exec-swap check), protection state, and live CPU/disk activity rate over at least 3 seconds.
+5. **SIGTERM only**: Sends `SIGTERM` through a single isolated terminator (`SignalTerminator.swift`) that accepts only a type-gated `RevalidatedTarget` (`fileprivate` initializer), enforced by SwiftLint.
+
+### Cache Safety Guards
+- **Strict allow-list (32 roots)**: Only exact paths defined in `DevToolCacheCatalog` are ever eligible for cleanup.
+- **Symlink & container alias checks**: Symlinks anywhere in the target path and sandbox container aliases pointing to user folders (`Documents`, `Downloads`, `Desktop`, `Pictures`, `Music`, `Movies`) are refused.
+- **Active owner checks**: Gradle caches are blocked while any Gradle or Kotlin daemon/worker process is running (or when the process list cannot be verified).
+- **Protected path blocklist**: `.npmrc`, `.netrc`, `.pypirc`, `.ssh`, `.gnupg`, `.aws`, `.aws/cli/cache`, `.yarn/berry/cache`, `.jupyter/runtime`, `.cache/huggingface`, `.cache/torch`, `.cache/tensorflow`, and `.cache/wandb` are never touched.
+- **Trash-first recovery**: Approved caches are moved to macOS Trash so they can be restored anytime.
 
 ---
 
-## Privacy
-
-- **Zero telemetry**: No analytics, no usage tracking, no fingerprinting.
-- **One external request**: The only network request Unswap makes is an optional/weekly check against GitHub Releases for new versions.
-- **No secret exposure**: Unswap discards process environment blocks when reading arguments and never reads `~/.npmrc` or credential/token files.
-
----
-
-## Supported Rules (v0.1)
+## Supported Process Rules (v0.1)
 
 | Target | Mode | Scope |
 | --- | --- | --- |
-| Gradle 8 / 9 daemons | Detect + manual / opt-in automatic cleanup | Safe `SIGTERM` cleanup after revalidation |
-| Kotlin 2.x compiler daemons | Detect + manual / opt-in automatic cleanup | Safe `SIGTERM` cleanup after revalidation |
-| Node.js dev processes | Detect-only | Visibility & memory attribution only |
-| Python dev processes | Detect-only | Visibility & memory attribution only |
-| MCP servers | Detect-only | Visibility & memory attribution only |
+| Gradle 8 / 9 daemons | Detect + manual / opt-in automatic cleanup | Safe `SIGTERM` cleanup after revalidation (10s grace, stopped before Kotlin) |
+| Kotlin 2.x compiler daemons | Detect + manual / opt-in automatic cleanup | Safe `SIGTERM` cleanup after revalidation (5s grace) |
+| Node.js dev processes | Detect-only | Visibility, working directory, and script context |
+| Python dev processes | Detect-only | Visibility, working directory, and script context |
+| MCP servers (`npx`, `npm exec`, `uvx`, Node entrypoints) | Detect-only | Visibility and orphan detection |
 
 ---
 
-## Build from Source
+## Supported Developer Caches (v0.1)
 
-Requirements:
-- Apple Silicon Mac (`arm64`) running **macOS 15+**
-- **Xcode `27.2`** (see [`.xcode-version`](.xcode-version))
+Unswap scans only these 32 allow-listed roots under your home directory (`~/`):
+
+| Ecosystem | Tool | Paths | Safety | Recovery |
+| --- | --- | --- | --- | --- |
+| Python | `uv` | `~/.cache/uv`, `~/Library/Caches/uv` | Safe | Auto-rebuilds |
+| Python | `pip` | `~/Library/Caches/pip`, `~/.cache/pip` | Safe | Auto-rebuilds |
+| Python | `Poetry` | `~/Library/Caches/pypoetry/{cache,artifacts}`, `~/.cache/pypoetry/{cache,artifacts}` | Safe | Auto-rebuilds |
+| JVM / Android | `Gradle` | `~/.gradle/caches`, `~/.gradle/wrapper/dists` *(blocked while Gradle/Kotlin runs)* | Safe | Auto-rebuilds |
+| JVM / Android | `Maven` | `~/.m2/repository` *(unchecked by default)* | Caution | May contain local artifacts |
+| Swift / Apple | `SwiftPM` | `~/Library/Caches/org.swift.swiftpm` | Safe | Auto-rebuilds |
+| Swift / Apple | `CocoaPods` | `~/Library/Caches/CocoaPods` | Safe | Auto-rebuilds |
+| JS / TS | `Bun` | `~/.bun/install/cache` | Safe | Auto-rebuilds |
+| JS / TS | `Deno` | `~/Library/Caches/deno`, `~/.cache/deno` | Safe | Auto-rebuilds |
+| JS / TS | `node-gyp` | `~/Library/Caches/node-gyp`, `~/.cache/node-gyp` | Safe | Auto-rebuilds |
+| JS / TS | `Electron` | `~/Library/Caches/electron`, `~/Library/Caches/electron-builder` | Safe | Auto-rebuilds |
+| JS / TS | `Playwright` | `~/Library/Caches/ms-playwright`, `~/.cache/ms-playwright` *(unchecked by default)* | Caution | Manual reinstall |
+| JS / TS | `Puppeteer` | `~/.cache/puppeteer` *(unchecked by default)* | Caution | Manual reinstall |
+| Rust | `Cargo` | `~/.cargo/registry/{cache,index}`, `~/.cargo/git/{db,checkouts}` | Safe | Auto-rebuilds |
+| Go | `Go build` | `~/Library/Caches/go-build` | Safe | Auto-rebuilds |
+| Dart / Flutter | `Pub` | `~/.pub-cache/{hosted,git}` *(unchecked by default)* | Caution | Manual reinstall |
+| .NET | `NuGet` | `~/.local/share/NuGet/http-cache` *(unchecked by default)* | Safe | Auto-rebuilds |
+| .NET | `NuGet` | `~/.nuget/packages` *(unchecked by default)* | Caution | May contain local artifacts |
+
+Protected credential, auth, and ML model cache paths (`.npmrc`, `.netrc`, `.pypirc`, `.ssh`, `.gnupg`, `.aws`, `.aws/cli/cache`, `.yarn/berry/cache`, `.jupyter/runtime`, `.cache/huggingface`, `.cache/torch`, `.cache/tensorflow`, `.cache/wandb`) are explicitly excluded and never scanned or modified.
+
+---
+
+## CLI (`unswap-cli`)
 
 ```sh
-git clone https://github.com/dldnwls07/unswap.git
-cd unswap/Packages/UnswapKit
-swift build
-swift test
+unswap-cli scan --json [--raw] [--all] [--interval <sec>]
+unswap-cli explain <pid> [--interval <sec>]
+unswap-cli clean <pid> [--dry-run] [--interval <sec>]
+unswap-cli caches [--json]
+unswap-cli caches clean <id> [--dry-run]
+unswap-cli watch [--interval <sec>] [--count <n>] [--json]
+unswap-cli --help | -h | --version | -v
 ```
 
-To run the repository linter from the repo root:
+| Command | Description |
+| --- | --- |
+| `scan --json` | Emit current-UID process diagnostics as JSON (`--raw`, `--all`, `--interval <sec>`). |
+| `explain <pid>` | Print rule match, identity, and safety evidence for a single PID. |
+| `clean <pid>` | Run the full revalidated `SIGTERM` pipeline for a safe candidate (`--dry-run` previews without signaling). |
+| `caches` | List discovered allow-listed developer caches (`--json` for structured output), or move one to Trash with `caches clean <id> [--dry-run]`. |
+| `watch` | Stream periodic process scans (line-buffered stdout for reliable redirection; `--interval`, `--count`, `--json`). |
 
-```sh
-./scripts/install-swiftlint.sh
-./.tools/bin/swiftlint lint --config .swiftlint.yml
-```
+---
+
+## Keyboard Shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `Cmd+1` | Dashboard |
+| `Cmd+2` | Development processes |
+| `Cmd+3` | Caches |
+| `Cmd+4` | History |
+| `Cmd+5` | Memory |
+| `Cmd+,` | Settings |
+| `Cmd+R` | Refresh caches |
+| `Cmd+O` | Open main window (from menu bar popover) |
+| `Cmd+Q` / `Cmd+Opt+Q` | Close window or quit Unswap, depending on Background Mode |
 
 ---
 
@@ -92,23 +178,62 @@ To run the repository linter from the repo root:
 v0.1 distributes **unsigned (ad-hoc signed)** builds. Choose any of the three installation paths below:
 
 ### Option 1: Build from source
-Follow [Build from Source](#build-from-source) to compile `unswap-cli` (or the app target once available) directly on your Mac.
+Follow [Build from Source](#build-from-source) to compile both `Unswap.app` and `unswap-cli` directly on your Mac.
 
 ### Option 2: `curl` + SHA-256 verification
 Download the release archive and verify its checksum before running:
 
 ```sh
-curl -fLO https://github.com/dldnwls07/unswap/releases/download/<version>/<archive>.zip
-curl -fLO https://github.com/dldnwls07/unswap/releases/download/<version>/<archive>.zip.sha256
-shasum -a 256 -c <archive>.zip.sha256
-unzip <archive>.zip
+curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.1.0/Unswap-v0.1.0-macos-arm64.zip
+curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.1.0/Unswap-v0.1.0-macos-arm64.zip.sha256
+shasum -a 256 -c Unswap-v0.1.0-macos-arm64.zip.sha256
+unzip Unswap-v0.1.0-macos-arm64.zip
 ```
+
+For the CLI archive, replace `Unswap-v0.1.0-macos-arm64.zip` with `unswap-cli-v0.1.0-macos-arm64.zip`.
 
 ### Option 3: Browser download + "Open Anyway"
 Because v0.1 builds are not Apple-notarized yet, macOS Gatekeeper will warn on first launch when downloaded via a browser:
 1. Move `Unswap.app` to `/Applications` and try opening it once.
 2. Open **System Settings → Privacy & Security**.
 3. Scroll to the security notice for Unswap and click **Open Anyway**.
+
+---
+
+## Build from Source
+
+Requirements:
+- Apple Silicon Mac (`arm64`) running **macOS 15+**
+- **Xcode `27.2`** (pinned in [`.xcode-version`](.xcode-version))
+
+```sh
+git clone https://github.com/dldnwls07/unswap.git
+cd unswap
+
+# 1. Build and test UnswapKit + unswap-cli
+cd Packages/UnswapKit
+swift build -Xswiftc -warnings-as-errors
+swift test -Xswiftc -warnings-as-errors
+cd ../..
+
+# 2. Build Unswap.app (ad-hoc signed Release)
+xcodebuild -project Unswap.xcodeproj -scheme Unswap -configuration Release \
+  -destination 'platform=macOS,arch=arm64' -derivedDataPath .build/release-derived \
+  ARCHS=arm64 CODE_SIGN_IDENTITY="-" ENABLE_HARDENED_RUNTIME=YES \
+  SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build
+
+# 3. Run SwiftLint
+./scripts/install-swiftlint.sh
+./.tools/bin/swiftlint lint --config .swiftlint.yml
+```
+
+---
+
+## Privacy
+
+- **Zero telemetry**: No analytics, no usage tracking, no fingerprinting.
+- **One external request**: The only network request Unswap makes is an optional weekly check against GitHub Releases for new versions.
+- **No secret exposure**: Unswap discards process environment blocks when reading arguments and never reads `~/.npmrc` or credential/token files.
 
 ---
 
@@ -137,6 +262,16 @@ Deleting `~/Library/Caches` wholesale does not solve resident RAM/swap pressure�
 
 ### Why not just set `idletimeout`?
 Per-tool idle timeouts only cover tools that honor them, and defaults are often long (for example, Gradle's default daemon idle timeout is 3 hours). Kotlin, IDE-launched workers, Node, Python, and MCP servers have inconsistent or nonexistent unified timeout controls—and memory pressure happens *right now* when you switch projects, not hours later.
+
+---
+
+## Documentation
+
+- [Changelog](CHANGELOG.md) — Release history and notable changes
+- [Architecture](docs/architecture.md) — Invariants, module boundaries, judgment model, and cleanup design
+- [Design System](docs/design-system.md) — Calm Design tokens, Liquid Glass policy, and accessibility identifiers
+- [Gate 0 Measurements](docs/gate0-results.md) — Real-device measurements that shaped v0.1 rules
+- [Security Policy](SECURITY.md) — Vulnerability reporting process
 
 ---
 

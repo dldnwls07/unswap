@@ -238,3 +238,19 @@ private func historyTestEntry(epoch: Int64, pid: PID, outcome: CleanupHistoryOut
     await #expect(throws: POSIXError.self) { try await store.clear() }
     #expect(FileManager.default.fileExists(atPath: fileURL.path))
 }
+
+@Test func historyStoreReflectsExternalRewrite() async throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("unswap-history-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let fileURL = dir.appendingPathComponent("history.jsonl")
+    let store = JSONLHistoryStore(fileURL: fileURL)
+    let first = historyTestEntry(epoch: 100, pid: 101, outcome: .exited)
+    let second = historyTestEntry(epoch: 200, pid: 102, outcome: .exited)
+    try await store.append(first)
+    try await store.append(second)
+    #expect(try await store.recent(limit: 10) == [second, first])
+
+    let keptLine = try JSONEncoder().encode(first) + Data([0x0A])
+    try keptLine.write(to: fileURL, options: .atomic)
+    #expect(try await store.recent(limit: 10) == [first])
+}

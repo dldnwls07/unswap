@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import UnswapCore
 import UnswapSystem
@@ -11,6 +12,7 @@ struct CachesView: View {
     @State private var searchText = ""
     @State private var filter: CacheFilter = .all
     @State private var showInspector = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let sizeFormatter: ByteCountFormatter = {
         let formatter = ByteCountFormatter()
@@ -29,15 +31,20 @@ struct CachesView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let outcome = monitor.lastCacheOutcome {
-                outcomeBanner(outcome)
-                Divider()
+                VStack(spacing: 0) {
+                    outcomeBanner(outcome)
+                    Divider()
+                }
+                .motionBannerTransition()
             }
             if let entries = monitor.caches, !entries.isEmpty {
                 summaryHeader(for: entries)
                 Divider()
             }
             contentView
+                .motionStateAnimation(value: monitor.caches != nil)
         }
+        .motionSpringAnimation(value: monitor.lastCacheOutcome != nil)
         .searchable(text: $searchText, prompt: "Filter caches")
         .toolbar {
             ToolbarItem(placement: .automatic) {
@@ -47,6 +54,7 @@ struct CachesView: View {
                     }
                 }
                 .pickerStyle(.menu)
+                .accessibilityIdentifier(UnswapAccessibilityID.cachesFilter)
             }
             ToolbarItem(placement: .automatic) {
                 Button {
@@ -54,8 +62,15 @@ struct CachesView: View {
                     monitor.refreshCaches()
                 } label: {
                     Label("Refresh", systemImage: "arrow.clockwise")
+                        .symbolEffect(
+                            .rotate, options: .repeating, isActive: monitor.isRefreshingCaches && !reduceMotion
+                        )
+                        .opacity(monitor.isRefreshingCaches ? 0.55 : 1)
+                        .motionStateAnimation(value: monitor.isRefreshingCaches)
                 }
+                .disabled(monitor.isRefreshingCaches)
                 .help("Refresh")
+                .accessibilityIdentifier(UnswapAccessibilityID.cachesRefresh)
             }
             ToolbarItem(placement: .automatic) {
                 Button {
@@ -64,6 +79,7 @@ struct CachesView: View {
                     Label("Toggle Inspector", systemImage: "sidebar.right")
                 }
                 .help("Toggle Inspector")
+                .accessibilityIdentifier(UnswapAccessibilityID.cachesToggleInspector)
             }
         }
         .inspector(isPresented: $showInspector) {
@@ -75,7 +91,10 @@ struct CachesView: View {
             )
             .inspectorColumnWidth(min: 260, ideal: 300, max: 360)
         }
-        .onAppear { syncSelection() }
+        .onAppear {
+            monitor.refreshCaches(ifOlderThan: .seconds(60))
+            syncSelection()
+        }
         .onChange(of: monitor.caches) { _, _ in syncSelection() }
         .onChange(of: filter) { _, _ in syncSelection() }
         .onChange(of: searchText) { _, _ in syncSelection() }
@@ -101,12 +120,22 @@ struct CachesView: View {
                 emptyFilteredView
             } else {
                 List(filteredEntries, selection: $selectedCacheID) { entry in
-                    CacheEntryRow(entry: entry).tag(entry.id)
+                    CacheEntryRow(entry: entry)
+                        .tag(entry.id)
+                        .contextMenu {
+                            Button("Show in Finder") {
+                                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: entry.fullPath)])
+                            }
+                            Button("Copy Path") {
+                                let pasteboard = NSPasteboard.general
+                                pasteboard.clearContents()
+                                pasteboard.setString(entry.fullPath, forType: .string)
+                            }
+                        }
                 }
             }
         } else {
-            ProgressView("Scanning developer caches…")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            CacheListSkeleton()
         }
     }
 
@@ -136,14 +165,14 @@ struct CachesView: View {
             HStack(spacing: 8) {
                 Text("\(entries.count) caches · \(totalText)")
                     .font(.subheadline.weight(.semibold))
-                    .monospacedDigit()
+                    .rollingNumber(trigger: "\(entries.count)-\(totalBytes)")
                 Text(verbatim: "·")
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
                 Text("\(safeText) safe to delete")
                     .font(.subheadline)
                     .foregroundStyle(CacheVerdict.safe.tint)
-                    .monospacedDigit()
+                    .rollingNumber(value: safeBytes)
                 Spacer()
             }
             Text("Only regenerable developer caches are listed. Items move to Trash so they can be restored.")
@@ -163,7 +192,7 @@ struct CachesView: View {
             Button("Dismiss") {
                 monitor.dismissCacheOutcome()
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(PressScaleButtonStyle())
             .font(.caption)
         }
         .padding(.horizontal, 14)
@@ -218,7 +247,7 @@ private struct CacheEntryRow: View {
                     Text(verbatim: Self.sizeFormatter.string(fromByteCount: Int64(clamping: entry.sizeBytes)))
                         .fontWeight(.medium)
                         .foregroundStyle(.secondary)
-                        .monospacedDigit()
+                        .rollingNumber(value: entry.sizeBytes)
                 }
                 subtitleLine
                 Text(verbatim: entry.displayPath)
@@ -234,13 +263,7 @@ private struct CacheEntryRow: View {
 
     private var subtitleLine: some View {
         HStack(spacing: 6) {
-            Text(entry.verdict.badgeTitle)
-                .font(.caption2.weight(.medium))
-                .foregroundStyle(entry.verdict.tint)
-                .fixedSize(horizontal: true, vertical: false)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 1)
-                .background(entry.verdict.tint.opacity(0.14), in: Capsule())
+            StatusPill(entry.verdict.badgeTitle, tone: entry.verdict.tone, compact: true)
             Text(secondaryNote)
                 .font(.caption)
                 .foregroundStyle(entry.verdict == .blocked ? CacheVerdict.caution.tint : .secondary)

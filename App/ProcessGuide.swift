@@ -3,6 +3,42 @@ import Foundation
 import SwiftUI
 import UnswapCore
 
+struct PausedScanBanner: View {
+    var resumeAccessibilityID: String?
+    let onResume: () -> Void
+
+    var body: some View {
+        HStack {
+            Label("Scanning paused", systemImage: "pause.circle")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Spacer()
+            if let resumeAccessibilityID {
+                Button("Resume", action: onResume)
+                    .buttonStyle(.link)
+                    .font(.caption)
+                    .accessibilityIdentifier(resumeAccessibilityID)
+            } else {
+                Button("Resume", action: onResume)
+                    .buttonStyle(.link)
+                    .font(.caption)
+            }
+        }
+    }
+}
+
+struct ScanDelayedBanner: View {
+    var compact = false
+
+    var body: some View {
+        Label("Scan delayed", systemImage: "exclamationmark.triangle")
+            .font(.caption)
+            .foregroundStyle(UnswapTone.caution.color)
+            .padding(.horizontal, compact ? 0 : 14)
+            .padding(.vertical, compact ? 0 : 6)
+    }
+}
+
 struct ProcessGuideView: View {
     let monitor: UnswapMonitor
     let process: GuardianProcess
@@ -19,21 +55,21 @@ struct ProcessGuideView: View {
         let verdict = process.verdict
         let staleTitle: LocalizedStringKey? =
             monitor.isPaused ? "Scanning paused" : (monitor.scanDelayed ? "Scan delayed" : nil)
-        let tint = staleTitle == nil ? verdict.tint : ProcessVerdict.cautionTint
-        return VStack(alignment: .leading, spacing: 6) {
+        let tone = staleTitle == nil ? verdict.tone : .caution
+        return VerdictCallout(tone: tone, accessibilityID: UnswapAccessibilityID.processInspectorVerdict) {
             Label(
                 staleTitle ?? verdict.headline(for: process, idleThresholdMinutes: monitor.idleMinutes),
                 systemImage: staleTitle == nil ? verdict.symbolName : "clock"
             )
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(tint)
+            .foregroundStyle(tone.color)
+            .morphSymbol()
             Text(staleTitle == nil ? verdict.description(for: process) : "The evidence below is from the last scan.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-        .background(tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+        .motionStateAnimation(value: verdict)
+        .motionStateAnimation(value: staleTitle != nil)
     }
 
     private func explanationSection() -> some View {
@@ -90,6 +126,8 @@ struct ProcessGuideView: View {
                     Label(evidence.displayName, systemImage: evidence.pointsToIdle ? "checkmark" : "xmark")
                         .font(.caption)
                         .foregroundStyle(evidence.pointsToIdle ? Color.primary : ProcessVerdict.cautionTint)
+                        .morphSymbol()
+                        .motionStateAnimation(value: evidence.pointsToIdle)
                         .accessibilityValue(Text(evidence.pointsToIdle ? "Consistent with idle" : "Indicates activity"))
                 }
             }
@@ -138,14 +176,18 @@ private enum ProcessVerdict: Hashable {
         }
     }
 
-    var tint: Color {
-        Color(nsColor: NSColor(name: nil) { appearance in
-            let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            return dark ? self.darkNSColor : self.lightNSColor
-        })
+    var tone: UnswapTone {
+        switch self {
+        case .safeToClean: .safe
+        case .idle, .observing, .detectOnly, .unsupportedVersion: .caution
+        case .active: .critical
+        case .protected: .protected
+        }
     }
 
-    static var cautionTint: Color { ProcessVerdict.idle.tint }
+    var tint: Color { tone.color }
+
+    static var cautionTint: Color { UnswapTone.caution.color }
 
     func description(for process: GuardianProcess) -> LocalizedStringKey {
         switch self {
@@ -171,26 +213,6 @@ private enum ProcessVerdict: Hashable {
             "This version is outside Unswap's verified cleanup range, so it is shown for visibility only."
         case .protected:
             "Protection blocks cleanup for this process."
-        }
-    }
-
-    private var darkNSColor: NSColor {
-        switch self {
-        case .safeToClean: NSColor(srgbRed: 0.40, green: 0.85, blue: 0.56, alpha: 1)
-        case .idle, .observing, .detectOnly, .unsupportedVersion:
-            NSColor(srgbRed: 0.98, green: 0.72, blue: 0.32, alpha: 1)
-        case .active: NSColor(srgbRed: 1.00, green: 0.50, blue: 0.48, alpha: 1)
-        case .protected: NSColor(srgbRed: 0.52, green: 0.74, blue: 1.00, alpha: 1)
-        }
-    }
-
-    private var lightNSColor: NSColor {
-        switch self {
-        case .safeToClean: NSColor(srgbRed: 0.08, green: 0.45, blue: 0.24, alpha: 1)
-        case .idle, .observing, .detectOnly, .unsupportedVersion:
-            NSColor(srgbRed: 0.60, green: 0.34, blue: 0.00, alpha: 1)
-        case .active: NSColor(srgbRed: 0.68, green: 0.14, blue: 0.16, alpha: 1)
-        case .protected: NSColor(srgbRed: 0.14, green: 0.38, blue: 0.72, alpha: 1)
         }
     }
 }

@@ -33,19 +33,15 @@ enum CacheVerdict: Hashable {
         }
     }
 
-    var tint: Color {
-        Color(nsColor: NSColor(name: nil) { appearance in
-            let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            switch (self, dark) {
-            case (.safe, true): return NSColor(srgbRed: 0.40, green: 0.85, blue: 0.56, alpha: 1)
-            case (.caution, true): return NSColor(srgbRed: 0.98, green: 0.72, blue: 0.32, alpha: 1)
-            case (.blocked, true): return NSColor(srgbRed: 1.00, green: 0.50, blue: 0.48, alpha: 1)
-            case (.safe, false): return NSColor(srgbRed: 0.08, green: 0.45, blue: 0.24, alpha: 1)
-            case (.caution, false): return NSColor(srgbRed: 0.60, green: 0.34, blue: 0.00, alpha: 1)
-            case (.blocked, false): return NSColor(srgbRed: 0.68, green: 0.14, blue: 0.16, alpha: 1)
-            }
-        })
+    var tone: UnswapTone {
+        switch self {
+        case .safe: .safe
+        case .caution: .caution
+        case .blocked: .critical
+        }
     }
+
+    var tint: Color { tone.color }
 }
 
 enum CacheFilter: String, CaseIterable, Identifiable {

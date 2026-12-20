@@ -22,7 +22,11 @@ public struct ProcessDescriptor: Hashable, Sendable {
         "app", "bin", "build", "dist", "lib", "out", "src", "target"
     ]
     private static let genericScriptStems: Set<String> = [
-        "app", "cli", "index", "launch", "main", "server", "server.bundle", "worker"
+        "app", "cli", "entry", "index", "launch", "main", "mcp", "mcp-entry", "mcp-server",
+        "mcp_entry", "mcp_server", "server", "server.bundle", "worker"
+    ]
+    private static let scriptWrapperFolders: Set<String> = [
+        ".", "..", ".bin", "mcp", "node_modules", "packages", "scripts", "sidecar", "sidecars"
     ]
     private static let runtimeNames: Set<String> = [
         "node", "nodejs", "npm", "npx", "python", "uvx"
@@ -63,6 +67,7 @@ public struct ProcessDescriptor: Hashable, Sendable {
         if let pkg, pkg.lowercased().contains("mcp") { return pkg }
         if let mode = flagValue(named: ["--mode", "--server", "--name"], in: process.arguments) { return mode }
         if let stem = script.flatMap(specificScriptStem) { return stem }
+        if let folder = script.flatMap(scriptFolderName) { return folder }
         if let project = projectName(from: process.workingDirectory) { return project }
         return script.flatMap(basename)
     }
@@ -128,6 +133,32 @@ public struct ProcessDescriptor: Hashable, Sendable {
             currentPID = parent.parentPID
         }
         return fallback
+    }
+
+    private static func scriptFolderName(from scriptPath: String) -> String? {
+        let components = scriptPath.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
+        guard components.count > 1 else { return nil }
+        let directories = components.dropLast()
+        let minIndex: Int
+        if directories.first == "Users" {
+            guard directories.count > 2 else { return nil }
+            minIndex = 2
+        } else if directories.first == "~" {
+            guard directories.count > 1 else { return nil }
+            minIndex = 1
+        } else {
+            minIndex = 0
+        }
+
+        for index in stride(from: directories.count - 1, through: minIndex, by: -1) {
+            let segment = directories[index]
+            let lower = segment.lowercased()
+            if genericFolders.contains(lower) || scriptWrapperFolders.contains(lower) || isVersionSegment(segment) {
+                continue
+            }
+            return segment
+        }
+        return nil
     }
 
     private static func commandSummary(for process: ProcessSnapshot) -> String? {

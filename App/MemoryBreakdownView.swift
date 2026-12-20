@@ -3,26 +3,27 @@ import SwiftUI
 import UnswapCore
 
 struct MemoryBreakdownView: View {
-    private struct Segment {
+    private struct Segment: Identifiable {
+        let id: String
         let title: Text
         let color: Color
         let bytes: UInt64
     }
-
-    private static let availableColor = Color(nsColor: NSColor(name: nil) { appearance in
-        let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-        return dark ? NSColor(white: 0.48, alpha: 1) : NSColor(white: 0.56, alpha: 1)
-    })
 
     let breakdown: MemoryStats.Breakdown
     let totalBytes: UInt64
 
     var body: some View {
         let segments = [
-            Segment(title: Text("App memory"), color: .cyan, bytes: breakdown.appBytes),
-            Segment(title: Text("Wired memory"), color: .orange, bytes: breakdown.wiredBytes),
-            Segment(title: Text("Compressed memory"), color: .purple, bytes: breakdown.compressedBytes),
-            Segment(title: Text("Available memory"), color: Self.availableColor, bytes: breakdown.availableBytes)
+            Segment(id: "app", title: Text("App memory"), color: .cyan, bytes: breakdown.appBytes),
+            Segment(id: "wired", title: Text("Wired memory"), color: .orange, bytes: breakdown.wiredBytes),
+            Segment(
+                id: "compressed", title: Text("Compressed memory"), color: .purple, bytes: breakdown.compressedBytes
+            ),
+            Segment(
+                id: "available", title: Text("Available memory"),
+                color: UnswapTokens.MemoryPalette.availableMemory, bytes: breakdown.availableBytes
+            )
         ]
         let segmentTotal = segments.reduce(UInt64(0)) { $0 &+ $1.bytes }
         let effectiveTotal = max(totalBytes, segmentTotal)
@@ -35,8 +36,7 @@ struct MemoryBreakdownView: View {
             .padding(.bottom, 3)
             .accessibilityHidden(true)
 
-            ForEach(segments.indices, id: \.self) { index in
-                let segment = segments[index]
+            ForEach(segments) { segment in
                 if effectiveTotal > 0 {
                     let percent = Int((Double(segment.bytes) / Double(effectiveTotal) * 100).rounded())
                     legendRow(for: segment)
@@ -54,14 +54,14 @@ struct MemoryBreakdownView: View {
         Group {
             if total > 0, width > 0 {
                 HStack(spacing: 0) {
-                    ForEach(segments.indices, id: \.self) { index in
-                        let segment = segments[index]
+                    ForEach(segments) { segment in
                         Rectangle()
                             .fill(segment.color)
                             .frame(width: segmentWidth(bytes: segment.bytes, total: total, width: width))
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .motionSpringAnimation(value: breakdown)
             } else {
                 Capsule()
                     .fill(.secondary.opacity(0.25))
@@ -83,7 +83,7 @@ struct MemoryBreakdownView: View {
                     .accessibilityHidden(true)
             }
             Spacer()
-            Text(guardianBytes(segment.bytes)).monospacedDigit()
+            Text(guardianBytes(segment.bytes)).rollingNumber(value: segment.bytes)
         }
         .accessibilityElement(children: .combine)
     }
@@ -104,7 +104,7 @@ struct MemoryMenuLabel: View {
         if let pressure, let image = statusDotImage(for: pressure) {
             Label {
                 if let pressurePercent {
-                    Text(verbatim: "\(pressurePercent)%").monospacedDigit()
+                    Text(verbatim: "\(pressurePercent)%").rollingNumber(value: pressurePercent)
                 } else {
                     Text("Unswap")
                 }
@@ -143,20 +143,25 @@ extension MemoryStats.Pressure {
         }
     }
 
+    private static let normalColor = NSColor(name: nil) { appearance in
+        MemoryStats.Pressure.normal.color(forDark: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
+    }
+    private static let warningColor = NSColor(name: nil) { appearance in
+        MemoryStats.Pressure.warning.color(forDark: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
+    }
+    private static let criticalColor = NSColor(name: nil) { appearance in
+        MemoryStats.Pressure.critical.color(forDark: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
+    }
+
     var color: NSColor {
-        NSColor(name: nil) { appearance in
-            self.color(forDark: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
+        switch self {
+        case .normal: Self.normalColor
+        case .warning: Self.warningColor
+        case .critical: Self.criticalColor
         }
     }
 
     func color(forDark dark: Bool) -> NSColor {
-        switch (self, dark) {
-        case (.normal, true): NSColor(srgbRed: 0.47, green: 0.89, blue: 0.65, alpha: 1)
-        case (.warning, true): NSColor(srgbRed: 0.96, green: 0.84, blue: 0.42, alpha: 1)
-        case (.critical, true): NSColor(srgbRed: 1, green: 0.59, blue: 0.58, alpha: 1)
-        case (.normal, false): NSColor(srgbRed: 0.09, green: 0.40, blue: 0.24, alpha: 1)
-        case (.warning, false): NSColor(srgbRed: 0.47, green: 0.33, blue: 0, alpha: 1)
-        case (.critical, false): NSColor(srgbRed: 0.62, green: 0.17, blue: 0.20, alpha: 1)
-        }
+        UnswapTokens.MemoryPalette.pressureNSColor(for: self, dark: dark)
     }
 }

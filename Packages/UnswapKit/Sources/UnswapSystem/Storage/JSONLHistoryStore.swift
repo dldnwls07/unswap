@@ -48,10 +48,14 @@ public actor JSONLHistoryStore: HistoryStore {
         }
 
         let handle = try FileHandle(forWritingTo: fileURL)
-        defer { try? handle.close() }
-        try handle.seekToEnd()
-        try handle.write(contentsOf: lineData)
-        try handle.close()
+        do {
+            try handle.seekToEnd()
+            try handle.write(contentsOf: lineData)
+            try handle.close()
+        } catch {
+            try? handle.close()
+            throw error
+        }
 
         compactIfNeeded()
     }

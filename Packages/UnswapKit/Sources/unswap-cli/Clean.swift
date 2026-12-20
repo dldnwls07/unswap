@@ -3,7 +3,7 @@ import Foundation
 import UnswapCore
 import UnswapSystem
 
-struct CleanOptions {
+struct CleanOptions: Equatable {
     let pid: PID
     let dryRun: Bool
     let interval: Double
@@ -43,13 +43,13 @@ func runClean(_ options: CleanOptions) async throws -> Int32 {
     }
 
     guard let diagnosis = sample.diagnoses[process.id] else {
-        print("PID \(options.pid) is unknown (no matching rule). Refusing cleanup.")
+        writeCLIStderr("PID \(options.pid) is unknown (no matching rule). Refusing cleanup.")
         return 1
     }
 
     printSummary(process: process, diagnosis: diagnosis)
     if let refusal = eligibilityFailure(for: diagnosis, pid: options.pid) {
-        print(refusal)
+        writeCLIStderr(refusal)
         return 1
     }
 
@@ -139,13 +139,13 @@ private func observeQuietCandidate(
     var previousSnapshots = try await source.snapshot(argvFor: argvNames)
     var states = engine.evaluate(previousSnapshots, at: previousTime, settings: settings)
     guard states[identity] != nil else {
-        print("PID \(identity.pid) exited before cleanup observation completed.")
+        writeCLIStderr("PID \(identity.pid) exited before cleanup observation completed.")
         return nil
     }
 
     let stepDelay = IdlePolicy().quietWindow / 3
     for step in 1...3 {
-        writeStderr("Observing PID \(identity.pid) (\(step)/3)...\n")
+        writeCLIStderr("Observing PID \(identity.pid) (\(step)/3)...")
         try await Task.sleep(for: stepDelay, tolerance: .zero)
 
         let baselineTime = previousTime
@@ -155,7 +155,7 @@ private func observeQuietCandidate(
         states = engine.evaluate(snapshots, at: now, settings: settings)
 
         if let failure = stepFailure(state: states[identity], pid: identity.pid) {
-            print(failure)
+            writeCLIStderr(failure)
             return nil
         }
 
@@ -172,7 +172,7 @@ private func observeQuietCandidate(
         }
     }
 
-    print("PID \(identity.pid) did not meet quiet manual cleanup criteria.")
+    writeCLIStderr("PID \(identity.pid) did not meet quiet manual cleanup criteria.")
     return nil
 }
 
@@ -199,13 +199,13 @@ private func reportOutcome(result: CleanupResult, entry: CleanupHistoryEntry, to
     case .alreadyExited(let identity, _):
         print("PID \(identity.pid) (\(toolName)) had already exited.")
     case .timedOut(let identity, _):
-        print("Timed out waiting for PID \(identity.pid) to exit (no SIGKILL sent).")
+        writeCLIStderr("Timed out waiting for PID \(identity.pid) to exit (no SIGKILL sent).")
         return 1
     case .skipped(let identity, _, let reason):
-        print("Skipped PID \(identity.pid): \(reason)")
+        writeCLIStderr("Skipped PID \(identity.pid): \(reason)")
         return 1
     case .failed(let identity, _, let message):
-        print("Failed to clean PID \(identity.pid): \(message)")
+        writeCLIStderr("Failed to clean PID \(identity.pid): \(message)")
         return 1
     }
 
@@ -217,10 +217,6 @@ private func reportOutcome(result: CleanupResult, entry: CleanupHistoryEntry, to
         print("Warning: a new \(toolName) process spawned within 10s.")
     }
     return 0
-}
-
-private func writeStderr(_ message: String) {
-    try? FileHandle.standardError.write(contentsOf: Data(message.utf8))
 }
 
 private extension ProcessState {

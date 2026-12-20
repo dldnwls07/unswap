@@ -4,16 +4,18 @@ import UnswapCore
 public struct DiagnosticReport: Sendable {
     private let appVersion: String
     private let settings: CoreSettings
+    private let autoCleanEnabled: Bool
     private let updateCadence: UpdateCadence
     private let launchAtLogin: Bool
     private let backgroundMode: String
 
     public init(
-        appVersion: String, settings: CoreSettings, updateCadence: UpdateCadence,
-        launchAtLogin: Bool, backgroundMode: String
+        appVersion: String, settings: CoreSettings, autoCleanEnabled: Bool,
+        updateCadence: UpdateCadence, launchAtLogin: Bool, backgroundMode: String
     ) {
         self.appVersion = appVersion
         self.settings = settings
+        self.autoCleanEnabled = autoCleanEnabled
         self.updateCadence = updateCadence
         self.launchAtLogin = launchAtLogin
         self.backgroundMode = backgroundMode
@@ -30,6 +32,7 @@ public struct DiagnosticReport: Sendable {
         let backgroundModes = ["alwaysKeepRunning", "closeWindowOnly", "allowSystemQuit"]
         let settingsValues: [String: Any] = [
             "idleMinutes": Int(settings.idleThreshold / .seconds(60)),
+            "autoCleanEnabled": autoCleanEnabled,
             "protectedTools": settings.protectedTools.intersection(ruleIDs).map(\.rawValue).sorted(),
             "disabledRules": settings.disabledRules.intersection(ruleIDs).map(\.rawValue).sorted(),
             "updateCadence": updateCadence.rawValue,
