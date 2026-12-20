@@ -142,3 +142,10 @@ private struct ConstantSource: ProcessSource {
     engine.resetActivity()
     #expect(engine.latestMatches.isEmpty)
 }
+
+@Test func idleMinutesRangeMatchesTheThresholdRange() {
+    #expect(IdlePolicy.idleMinutesRange == 15...180)
+    #expect(IdlePolicy.clampedIdleMinutes(1) == 15)
+    #expect(IdlePolicy.clampedIdleMinutes(90) == 90)
+    #expect(IdlePolicy.clampedIdleMinutes(999) == 180)
+}

@@ -3,6 +3,13 @@
 /// Provisional thresholds (Notion 02 · 판정 기준).
 public struct IdlePolicy: Hashable, Sendable {
     public static let idleThresholdRange: ClosedRange<Duration> = .seconds(15 * 60) ... .seconds(3 * 60 * 60)
+    /// `idleThresholdRange` in whole minutes, for settings UI and storage.
+    public static let idleMinutesRange: ClosedRange<Int> =
+        Int(idleThresholdRange.lowerBound / .seconds(60)) ... Int(idleThresholdRange.upperBound / .seconds(60))
+
+    public static func clampedIdleMinutes(_ minutes: Int) -> Int {
+        min(max(minutes, idleMinutesRange.lowerBound), idleMinutesRange.upperBound)
+    }
 
     /// Average CPU over the sample interval, percent of one core.
     public var cpuPercent: Double = 2

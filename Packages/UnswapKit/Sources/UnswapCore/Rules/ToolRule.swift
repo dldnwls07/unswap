@@ -146,6 +146,9 @@ public struct RuleRegistry: Sendable {
         GradleRule(), KotlinDaemonRule(), MCPRule(), SignatureRule.node, SignatureRule.python
     ])
 
+    /// Rules the user may turn off, in registry order: only detect-only ones; cleanup rules always run.
+    public var optionalRuleIDs: [ToolID] { rules.filter { $0.support == .detectOnly }.map(\.id) }
+
     /// Pass as `ProcessSource.snapshot(argvFor:)`. Uses the same name and prefix matching as `match`,
     /// so prefix rules (`python3.12`) get their argv too.
     public var argvSelector: ArgvSelector { ArgvSelector { !rules(forExecutable: $0).isEmpty } }
