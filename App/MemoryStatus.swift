@@ -123,12 +123,12 @@ final class UnswapMonitor {
         startPolling()
     }
 
-    func clean(identity: ProcessIdentity) async {
+    func clean(identity: ProcessIdentity, tool: ToolID) async {
         guard canClean else { return }
         cleaningIdentity = identity
         polling?.cancel()
         let cleanSettings = settings
-        let outcome = await guardian.clean(identity: identity, settings: settingsStore)
+        let outcome = await guardian.clean(identity: identity, tool: tool, settings: settingsStore)
         lastBatchSummary = nil
         lastCleanupResult = outcome.result
         cleaningIdentity = nil

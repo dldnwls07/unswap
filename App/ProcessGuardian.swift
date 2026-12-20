@@ -10,7 +10,8 @@ struct GuardianProcess: Identifiable, Sendable {
     let descriptor: ProcessDescriptor
     let state: ProcessState
     let evidence: [Evidence]
-    let canCleanVersion: Bool
+    /// Core's cleanup support for the matched rule; the App never hard-codes which tools are cleanable.
+    let support: ToolSupport
     let canCleanManually: Bool
     /// Includes folded child processes; see `GuardianScanner.foldingLaunchedChildren`.
     var memoryBytes: UInt64
@@ -22,7 +23,8 @@ struct GuardianProcess: Identifiable, Sendable {
     let establishedConnections: Int
     let workingDirectory: String?
 
-    nonisolated var cleanupTool: Bool { match.tool == .gradle || match.tool == .kotlinDaemon }
+    nonisolated var cleanupTool: Bool { support != .detectOnly }
+    nonisolated var canCleanVersion: Bool { support.allowsCleanup(version: match.version) }
 
     nonisolated var ready: Bool {
         if case .safeToClean = state { return true }
@@ -114,14 +116,12 @@ actor GuardianScanner {
     private let historyStore = JSONLHistoryStore()
     private var latestCandidates: [ProcessIdentity: SafeCandidate] = [:]
     private var latestManualCandidates: [ProcessIdentity: SafeCandidate] = [:]
-    private var latestMatches: [ProcessIdentity: ToolMatch] = [:]
     private var latestSnapshots: [ProcessIdentity: ProcessSnapshot] = [:]
     private var latestSnapshotList: [ProcessSnapshot] = []
     private var latestScanTime: TimeReading?
 
     func scan(settings: CoreSettings) async throws -> [GuardianProcess] {
-        let registry = engine.registry
-        let snapshots = try await source.snapshot(argvFor: registry.argvSelector)
+        let snapshots = try await source.snapshot(argvFor: engine.registry.argvSelector)
         try Task.checkCancellation()
         let now = time.now()
         let states = engine.evaluate(snapshots, at: now, settings: settings)
@@ -136,13 +136,9 @@ actor GuardianScanner {
         }
 
         let tree = ProcessTree(snapshots)
-        var matchesByID: [ProcessIdentity: ToolMatch] = [:]
         let rows = snapshots.compactMap { process -> GuardianProcess? in
             guard let state = states[process.id], state != .unknown,
-                  let (rule, match) = registry.match(process, in: tree, disabled: settings.disabledRules) else {
-                return nil
-            }
-            matchesByID[process.id] = match
+                  let (match, support) = engine.latestMatches[process.id] else { return nil }
             let descriptor = ProcessDescriptor.describe(process, in: tree, match: match)
             return GuardianProcess(
                 id: process.id,
@@ -150,7 +146,7 @@ actor GuardianScanner {
                 descriptor: descriptor,
                 state: state,
                 evidence: engine.latestEvidence[process.id] ?? [],
-                canCleanVersion: rule.support.allowsCleanup(version: match.version),
+                support: support,
                 canCleanManually: latestManualCandidates[process.id] != nil,
                 memoryBytes: process.physFootprint,
                 listeningPorts: process.listeningPorts,
@@ -159,7 +155,6 @@ actor GuardianScanner {
                 workingDirectory: process.workingDirectory
             )
         }
-        latestMatches = matchesByID
         return Self.foldingLaunchedChildren(rows, tree: tree).sorted(by: sortOrder)
     }
 
@@ -178,7 +173,7 @@ actor GuardianScanner {
                 descriptor: root.descriptor,
                 state: shown.state,
                 evidence: shown.evidence,
-                canCleanVersion: root.canCleanVersion,
+                support: root.support,
                 canCleanManually: root.canCleanManually,
                 memoryBytes: members.reduce(0) { $0 &+ $1.memoryBytes },
                 childCount: members.count - 1,
@@ -197,11 +192,12 @@ actor GuardianScanner {
         latestManualCandidates = [:]
     }
 
+    /// `tool` comes from the row the user acted on, so a stale click is recorded under the right tool.
     func clean(
-        identity: ProcessIdentity, settings: some SettingsSource
+        identity: ProcessIdentity, tool: ToolID, settings: some SettingsSource
     ) async -> (result: CleanupResult, beforeSnapshots: [ProcessSnapshot]) {
         guard let candidate = latestCandidates[identity] ?? latestManualCandidates[identity] else {
-            return (.skipped(identity, latestMatches[identity]?.tool ?? .gradle, .identityChanged), latestSnapshotList)
+            return (.skipped(identity, tool, .identityChanged), latestSnapshotList)
         }
         let executor = CleanupExecutor(
             source: source, terminator: SignalTerminator(), time: time, registry: engine.registry, ownPID: getpid()

@@ -161,7 +161,7 @@ struct GuardianInspectorPane: View {
                             withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) {
                                 armedIdentity = nil
                             }
-                            Task { await monitor.clean(identity: process.id) }
+                            Task { await monitor.clean(identity: process.id, tool: process.match.tool) }
                         }
                         .unswapProminentButtonStyle()
                         .disabled(!monitor.canClean)

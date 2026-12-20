@@ -129,3 +129,16 @@ private struct ConstantSource: ProcessSource {
     #expect(run(&engine, daemon, at: reading(5430)) == .observing)
     #expect(run(&engine, daemon, at: reading(5460)) == .observing)
 }
+
+@Test func engineExposesWhatItJudgedAndSkipsDisabledRules() {
+    let daemon = gradleDaemon()
+    var engine = Engine()
+    _ = engine.evaluate([daemon], at: reading(0), settings: CoreSettings())
+    #expect(engine.latestMatches[daemon.id]?.match.tool == .gradle)
+    #expect(engine.latestMatches[daemon.id]?.support == GradleRule().support)
+
+    _ = engine.evaluate([daemon], at: reading(3), settings: CoreSettings(disabledRules: [.gradle]))
+    #expect(engine.latestMatches[daemon.id] == nil)
+    engine.resetActivity()
+    #expect(engine.latestMatches.isEmpty)
+}
