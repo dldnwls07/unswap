@@ -2,6 +2,17 @@ import Testing
 @testable import unswap_cli
 
 @Suite struct CLIParserTests {
+    private static let intervalReason = "--interval must be more than 0 and at most 60 seconds."
+
+    /// Each case must fail with exactly this usage line and reason.
+    private func expectRejected(_ cases: [([String], String)], usage: String) {
+        for (args, reason) in cases {
+            #expect(throws: CommandError.usage(usage, reason: reason), "\(args)") {
+                _ = try CLICommand.parse(args[...])
+            }
+        }
+    }
+
     @Test(arguments: ["--help", "-h", "help"])
     func helpFlagsParseToHelpCommand(flag: String) throws {
         #expect(try CLICommand.parse([flag]) == .help)
@@ -21,23 +32,51 @@ import Testing
         }
     }
 
-    @Test func scanOptionsParseValidFlagsAndRejectInvalidOnes() throws {
-        let parsed = try CLICommand.parse(["scan", "--json", "--raw", "--all", "--interval", "0.5"])
-        #expect(parsed == .scan(ScanOptions(["--json", "--raw", "--all", "--interval", "0.5"])!))
+    @Test(arguments: [["scan", "--help"], ["explain", "42", "-h"], ["caches", "clean", "--help"]])
+    func subcommandHelpParsesToHelpCommand(args: [String]) throws {
+        #expect(try CLICommand.parse(args[...]) == .help)
+    }
 
-        let invalid: [[String]] = [
-            ["scan"],
-            ["scan", "--json", "--interval", "0"],
-            ["scan", "--json", "--interval", "-1"],
-            ["scan", "--json", "--interval", "nan"],
-            ["scan", "--json", "--interval", "abc"],
-            ["scan", "--json", "--unknown"]
-        ]
-        for args in invalid {
-            #expect(throws: CommandError.usage("scan --json [--raw] [--all] [--interval <sec>]")) {
-                _ = try CLICommand.parse(args[...])
+    @Test func usageErrorPrintsReasonAboveUsageLine() {
+        let error = CommandError.usage("explain <pid> [--interval <sec>]", reason: "Missing <pid>.")
+        #expect(error.description == "Missing <pid>.\nUsage: unswap-cli explain <pid> [--interval <sec>]")
+        #expect(CommandError.usage("scan").description == "Usage: unswap-cli scan")
+    }
+
+    @Test func unavailablePIDNamesBothPossibleCauses() {
+        #expect(CommandError.unavailable(999_999).description
+            == "PID 999999 is not running or belongs to another user.")
+    }
+
+    @Test func intervalAcceptsUpToHalfTheQuietGapAndRejectsLonger() throws {
+        #expect(try ScanOptions(["--interval", "60"]).interval == 60)
+        for value in ["60.5", "120", "99999", "inf"] {
+            #expect(throws: ArgumentError(reason: Self.intervalReason)) {
+                _ = try ScanOptions(["--interval", value])
             }
         }
+    }
+
+    @Test func scanOptionsParseValidFlagsAndRejectInvalidOnes() throws {
+        let parsed = try CLICommand.parse(["scan", "--json", "--raw", "--all", "--interval", "0.5"])
+        #expect(parsed == .scan(try ScanOptions(["--json", "--raw", "--all", "--interval", "0.5"])))
+        guard case .scan(let plain) = try CLICommand.parse(["scan"]) else {
+            Issue.record("expected .scan")
+            return
+        }
+        #expect(!plain.json)
+
+        expectRejected([
+            (["scan", "--raw"], "--raw and --all need --json."),
+            (["scan", "--all", "--interval", "1"], "--raw and --all need --json."),
+            (["scan", "--json", "--interval", "0"], Self.intervalReason),
+            (["scan", "--json", "--interval", "-1"], Self.intervalReason),
+            (["scan", "--json", "--interval", "nan"], Self.intervalReason),
+            (["scan", "--json", "--interval", "abc"], Self.intervalReason),
+            (["scan", "--json", "--interval"], Self.intervalReason),
+            (["scan", "--json", "--unknown"], "Unknown option: --unknown"),
+            (["scan", "extra"], "Unexpected argument: extra")
+        ], usage: "scan [--json [--raw] [--all]] [--interval <sec>]")
     }
 
     @Test func explainOptionsParseValidAndRejectInvalid() throws {
@@ -49,11 +88,14 @@ import Testing
         #expect(options.pid == 1234)
         #expect(options.interval == 0.5)
 
-        for args in [["explain"], ["explain", "0"], ["explain", "-5"], ["explain", "abc"], ["explain", "1", "2"]] {
-            #expect(throws: CommandError.usage("explain <pid> [--interval <sec>]")) {
-                _ = try CLICommand.parse(args[...])
-            }
-        }
+        expectRejected([
+            (["explain"], "Missing <pid>."),
+            (["explain", "0"], "Invalid PID: 0"),
+            (["explain", "-5"], "Invalid PID: -5"),
+            (["explain", "abc"], "Invalid PID: abc"),
+            (["explain", "1", "2"], "Unexpected argument: 2"),
+            (["explain", "1", "--bogus"], "Unknown option: --bogus")
+        ], usage: "explain <pid> [--interval <sec>]")
     }
 
     @Test func cleanOptionsParseValidAndRejectInvalid() throws {
@@ -66,17 +108,12 @@ import Testing
         #expect(options.dryRun)
         #expect(options.interval == 1.5)
 
-        let invalid: [[String]] = [
-            ["clean"],
-            ["clean", "0", "--dry-run"],
-            ["clean", "12", "--interval", "0"],
-            ["clean", "--dry-run"]
-        ]
-        for args in invalid {
-            #expect(throws: CommandError.usage("clean <pid> [--dry-run] [--interval <sec>]")) {
-                _ = try CLICommand.parse(args[...])
-            }
-        }
+        expectRejected([
+            (["clean"], "Missing <pid>."),
+            (["clean", "0", "--dry-run"], "Invalid PID: 0"),
+            (["clean", "12", "--interval", "0"], Self.intervalReason),
+            (["clean", "--dry-run"], "Missing <pid>.")
+        ], usage: "clean <pid> [--dry-run] [--interval <sec>]")
     }
 
     @Test func cachesCommandParsesValidAndRejectsInvalid() throws {
@@ -85,11 +122,12 @@ import Testing
         #expect(try CLICommand.parse(["caches", "clean", "swiftpm", "--dry-run"])
             == .caches(.clean(rootID: "swiftpm", dryRun: true)))
 
-        for args in [["caches", "--invalid"], ["caches", "clean"], ["caches", "--json", "extra"]] {
-            #expect(throws: CommandError.usage("caches [--json] | caches clean <id> [--dry-run]")) {
-                _ = try CLICommand.parse(args[...])
-            }
-        }
+        expectRejected([
+            (["caches", "--invalid"], "Unknown option: --invalid"),
+            (["caches", "clean"], "Missing <id>."),
+            (["caches", "--json", "extra"], "Unexpected argument: extra"),
+            (["caches", "clean", "a", "b"], "Unexpected argument: b")
+        ], usage: "caches [--json] | caches clean <id> [--dry-run]")
     }
 
     @Test func watchOptionsParseValidAndRejectInvalid() throws {
@@ -102,10 +140,11 @@ import Testing
         #expect(options.count == 2)
         #expect(options.json)
 
-        for args in [["watch", "--interval", "0"], ["watch", "--count", "0"], ["watch", "--unknown"]] {
-            #expect(throws: CommandError.usage("watch [--interval <sec>] [--count <n>] [--json]")) {
-                _ = try CLICommand.parse(args[...])
-            }
-        }
+        expectRejected([
+            (["watch", "--interval", "0"], Self.intervalReason),
+            (["watch", "--interval", "300"], Self.intervalReason),
+            (["watch", "--count", "0"], "--count must be a whole number greater than 0."),
+            (["watch", "--unknown"], "Unknown option: --unknown")
+        ], usage: "watch [--interval <sec>] [--count <n>] [--json]")
     }
 }

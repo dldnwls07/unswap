@@ -3,27 +3,55 @@ import Foundation
 import UnswapCore
 import UnswapSystem
 
+/// Why an argument list was rejected. `CLICommand.parse` adds the command's usage line.
+struct ArgumentError: Error, Equatable {
+    let reason: String
+
+    static func unexpected(_ argument: String) -> ArgumentError {
+        ArgumentError(reason: argument.hasPrefix("-") && Int(argument) == nil
+            ? "Unknown option: \(argument)"
+            : "Unexpected argument: \(argument)")
+    }
+}
+
+/// Half of IdlePolicy.maxGap. A sample gap is the interval plus scan time, and a gap over maxGap never
+/// counts as quiet, so `watch` could never show idle; the cap also stops one-shot commands from waiting hours.
+let maxIntervalSeconds = IdlePolicy().maxGap / .seconds(1) / 2
+
+func parseInterval(_ value: String?) throws(ArgumentError) -> Double {
+    guard let value, let seconds = Double(value), seconds.isFinite, seconds > 0, seconds <= maxIntervalSeconds else {
+        throw ArgumentError(reason: "--interval must be more than 0 and at most \(Int(maxIntervalSeconds)) seconds.")
+    }
+    return seconds
+}
+
+/// Accepts the one positional PID; anything else in that position is rejected with a reason.
+func parsePID(_ argument: String, current: PID?) throws(ArgumentError) -> PID {
+    guard current == nil, !argument.hasPrefix("-") || Int(argument) != nil else {
+        throw .unexpected(argument)
+    }
+    guard let pid = PID(argument), pid > 0 else { throw ArgumentError(reason: "Invalid PID: \(argument)") }
+    return pid
+}
+
 struct ScanOptions: Equatable {
+    var json = false
     var raw = false
     var all = false
     var interval = 3.0
 
-    init?(_ arguments: ArraySlice<String>) {
+    init(_ arguments: ArraySlice<String>) throws(ArgumentError) {
         var arguments = arguments.makeIterator()
-        var json = false
         while let option = arguments.next() {
             switch option {
             case "--json": json = true
             case "--raw": raw = true
             case "--all": all = true
-            case "--interval":
-                guard let value = arguments.next().flatMap(Double.init),
-                      value.isFinite, value > 0, value < Double(Int64.max) else { return nil }
-                interval = value
-            default: return nil
+            case "--interval": interval = try parseInterval(arguments.next())
+            default: throw .unexpected(option)
             }
         }
-        guard json else { return nil }
+        guard json || !(raw || all) else { throw ArgumentError(reason: "--raw and --all need --json.") }
     }
 }
 
@@ -31,7 +59,7 @@ struct ExplainOptions: Equatable {
     let pid: PID
     let interval: Double
 
-    init?(_ arguments: ArraySlice<String>) {
+    init(_ arguments: ArraySlice<String>) throws(ArgumentError) {
         var iterator = arguments.makeIterator()
         var parsedPID: PID?
         var sampleInterval = 3.0
@@ -39,31 +67,27 @@ struct ExplainOptions: Equatable {
         while let option = iterator.next() {
             switch option {
             case "--interval":
-                guard let value = iterator.next().flatMap(Double.init),
-                      value.isFinite, value > 0, value < Double(Int64.max) else { return nil }
-                sampleInterval = value
+                sampleInterval = try parseInterval(iterator.next())
             default:
-                guard parsedPID == nil, !option.hasPrefix("-"),
-                      let value = PID(option), value > 0 else { return nil }
-                parsedPID = value
+                parsedPID = try parsePID(option, current: parsedPID)
             }
         }
 
-        guard let pid = parsedPID else { return nil }
+        guard let pid = parsedPID else { throw ArgumentError(reason: "Missing <pid>.") }
         self.pid = pid
         self.interval = sampleInterval
     }
 }
 
 enum CommandError: Error, Equatable, CustomStringConvertible {
-    case usage(String)
+    case usage(String, reason: String? = nil)
     case unknownCommand(String?)
     case unavailable(PID)
 
     var description: String {
         switch self {
-        case .usage(let syntax):
-            "Usage: unswap-cli \(syntax)"
+        case .usage(let syntax, let reason):
+            (reason.map { "\($0)\n" } ?? "") + "Usage: unswap-cli \(syntax)"
         case .unknownCommand(let command):
             if let command {
                 "Unknown command: \(command)\n\n\(UnswapCLI.usageText)"
@@ -71,7 +95,8 @@ enum CommandError: Error, Equatable, CustomStringConvertible {
                 UnswapCLI.usageText
             }
         case .unavailable(let pid):
-            "PID \(pid) is unavailable to the current user."
+            // Unswap only reads the current user's processes, so it cannot tell which of the two applies.
+            "PID \(pid) is not running or belongs to another user."
         }
     }
 }
@@ -90,29 +115,38 @@ enum CLICommand: Equatable {
             throw CommandError.unknownCommand(nil)
         }
         let rest = arguments.dropFirst()
-        if ["--help", "-h", "help"].contains(first) { return .help }
+        if ["--help", "-h", "help"].contains(first) || rest.contains("--help") || rest.contains("-h") {
+            return .help
+        }
         if ["--version", "-v"].contains(first) { return .version }
         switch first {
         case "scan":
-            return .scan(try unwrap(ScanOptions(rest), usage: "scan --json [--raw] [--all] [--interval <sec>]"))
+            return .scan(try parse(usage: "scan [--json [--raw] [--all]] [--interval <sec>]") {
+                try ScanOptions(rest)
+            })
         case "explain":
-            return .explain(try unwrap(ExplainOptions(rest), usage: "explain <pid> [--interval <sec>]"))
+            return .explain(try parse(usage: "explain <pid> [--interval <sec>]") { try ExplainOptions(rest) })
         case "clean":
-            return .clean(try unwrap(CleanOptions(rest), usage: "clean <pid> [--dry-run] [--interval <sec>]"))
+            return .clean(try parse(usage: "clean <pid> [--dry-run] [--interval <sec>]") { try CleanOptions(rest) })
         case "caches":
-            return .caches(try unwrap(
-                CachesCommand.parse(rest), usage: "caches [--json] | caches clean <id> [--dry-run]"
-            ))
+            return .caches(try parse(usage: "caches [--json] | caches clean <id> [--dry-run]") {
+                try CachesCommand.parse(rest)
+            })
         case "watch":
-            return .watch(try unwrap(WatchOptions(rest), usage: "watch [--interval <sec>] [--count <n>] [--json]"))
+            return .watch(try parse(usage: "watch [--interval <sec>] [--count <n>] [--json]") {
+                try WatchOptions(rest)
+            })
         default:
             throw CommandError.unknownCommand(first)
         }
     }
 
-    private static func unwrap<T>(_ value: T?, usage: String) throws -> T {
-        guard let value else { throw CommandError.usage(usage) }
-        return value
+    private static func parse<T>(usage: String, _ body: () throws -> T) throws -> T {
+        do {
+            return try body()
+        } catch let error as ArgumentError {
+            throw CommandError.usage(usage, reason: error.reason)
+        }
     }
 }
 
@@ -125,7 +159,7 @@ enum UnswapCLI {
     static let version = "0.1.0"
     static let usageText = """
     Usage:
-      unswap-cli scan --json [--raw] [--all] [--interval <sec>]
+      unswap-cli scan [--json [--raw] [--all]] [--interval <sec>]
       unswap-cli explain <pid> [--interval <sec>]
       unswap-cli clean <pid> [--dry-run] [--interval <sec>]
       unswap-cli caches [--json]

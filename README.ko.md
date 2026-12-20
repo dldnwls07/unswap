@@ -136,7 +136,7 @@ Unswap은 홈 디렉터리(`~/`) 아래의 허용 목록 32개 경로만 스캔�
 ## CLI (`unswap-cli`)
 
 ```sh
-unswap-cli scan --json [--raw] [--all] [--interval <sec>]
+unswap-cli scan [--json [--raw] [--all]] [--interval <sec>]
 unswap-cli explain <pid> [--interval <sec>]
 unswap-cli clean <pid> [--dry-run] [--interval <sec>]
 unswap-cli caches [--json]
@@ -147,7 +147,7 @@ unswap-cli --help | -h | --version | -v
 
 | 명령 | 설명 |
 | --- | --- |
-| `scan --json` | 현재 UID 프로세스 진단 결과를 JSON으로 출력합니다 (`--raw`, `--all`, `--interval <sec>`). |
+| `scan` | 탐지한 개발 프로세스를 도구·메모리·상태와 함께 보여 줍니다. `--json`은 전체 진단 결과를 JSON으로 출력합니다 (`--raw`, `--all`). |
 | `explain <pid>` | 단일 PID의 규칙 매칭 결과, 식별 정보 및 안전 근거를 출력합니다. |
 | `clean <pid>` | 안전 후보에 대해 재검증 후 `SIGTERM` 정리 파이프라인을 실행합니다 (`--dry-run` 시 시그널 미전송). |
 | `caches` | 발견된 허용 목록 개발자 캐시를 나열합니다 (`--json` 지원). `caches clean <id> [--dry-run]`으로 휴지통 이동을 수행합니다. |

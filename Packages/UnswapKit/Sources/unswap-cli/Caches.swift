@@ -6,20 +6,21 @@ enum CachesCommand: Equatable {
     case list(json: Bool)
     case clean(rootID: String, dryRun: Bool)
 
-    static func parse(_ arguments: ArraySlice<String>) -> CachesCommand? {
+    static func parse(_ arguments: ArraySlice<String>) throws(ArgumentError) -> CachesCommand {
         guard let first = arguments.first else {
             return .list(json: false)
         }
         if first == "--json" {
-            return arguments.count == 1 ? .list(json: true) : nil
+            if let extra = arguments.dropFirst().first { throw .unexpected(extra) }
+            return .list(json: true)
         }
         if first == "clean" {
-            return parseClean(arguments.dropFirst())
+            return try parseClean(arguments.dropFirst())
         }
-        return nil
+        throw .unexpected(first)
     }
 
-    private static func parseClean(_ arguments: ArraySlice<String>) -> CachesCommand? {
+    private static func parseClean(_ arguments: ArraySlice<String>) throws(ArgumentError) -> CachesCommand {
         var rootID: String?
         var dryRun = false
         for arg in arguments {
@@ -28,10 +29,10 @@ enum CachesCommand: Equatable {
             } else if rootID == nil, !arg.hasPrefix("-") {
                 rootID = arg
             } else {
-                return nil
+                throw .unexpected(arg)
             }
         }
-        guard let id = rootID else { return nil }
+        guard let id = rootID else { throw ArgumentError(reason: "Missing <id>.") }
         return .clean(rootID: id, dryRun: dryRun)
     }
 }

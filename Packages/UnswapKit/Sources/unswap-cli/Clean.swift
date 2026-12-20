@@ -8,7 +8,7 @@ struct CleanOptions: Equatable {
     let dryRun: Bool
     let interval: Double
 
-    init?(_ arguments: ArraySlice<String>) {
+    init(_ arguments: ArraySlice<String>) throws(ArgumentError) {
         var iterator = arguments.makeIterator()
         var parsedPID: PID?
         var isDryRun = false
@@ -19,17 +19,13 @@ struct CleanOptions: Equatable {
             case "--dry-run":
                 isDryRun = true
             case "--interval":
-                guard let value = iterator.next().flatMap(Double.init),
-                      value.isFinite, value > 0, value < Double(Int64.max) else { return nil }
-                sampleInterval = value
+                sampleInterval = try parseInterval(iterator.next())
             default:
-                guard parsedPID == nil, !option.hasPrefix("-"),
-                      let value = PID(option), value > 0 else { return nil }
-                parsedPID = value
+                parsedPID = try parsePID(option, current: parsedPID)
             }
         }
 
-        guard let pid = parsedPID else { return nil }
+        guard let pid = parsedPID else { throw ArgumentError(reason: "Missing <pid>.") }
         self.pid = pid
         self.dryRun = isDryRun
         self.interval = sampleInterval
@@ -61,10 +57,10 @@ func runClean(_ options: CleanOptions) async throws -> Int32 {
     return try await performObservedCleanup(identity: process.id, diagnosis: diagnosis)
 }
 
-private func printSummary(process: ProcessSnapshot, diagnosis: ProcessDiagnosis) {
-    let version = diagnosis.match.version ?? "unknown"
+func printSummary(process: ProcessSnapshot, diagnosis: ProcessDiagnosis) {
+    let version = diagnosis.match.version.map { " \($0)" } ?? ""
     let memory = ByteCountFormatter.string(fromByteCount: Int64(clamping: process.physFootprint), countStyle: .memory)
-    print("PID \(process.id.pid) · \(diagnosis.toolName) \(version) · \(memory) · \(diagnosis.state.code)")
+    print("PID \(process.id.pid) · \(diagnosis.toolName)\(version) · \(memory) · \(diagnosis.state.code)")
 }
 
 private func eligibilityFailure(for diagnosis: ProcessDiagnosis, pid: PID) -> String? {

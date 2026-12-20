@@ -182,7 +182,7 @@ SafeCandidate → Approved → Revalidated (PID + 시작 시각 · uid 일치, �
 필드를 더할 때는 schema를 올리지 않는다. 뜻을 바꾸거나 지울 때만 올린다.
 
 ```txt
-unswap-cli scan --json [--raw] [--all] [--interval <sec>]
+unswap-cli scan [--json [--raw] [--all]] [--interval <sec>]
 unswap-cli explain <pid> [--interval <sec>]
 unswap-cli watch [--interval <sec>] [--count <n>] [--json]
 unswap-cli clean <pid> [--dry-run] [--interval <sec>]
