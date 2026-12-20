@@ -1,3 +1,5 @@
+import Foundation
+
 /// The checks `CacheCleanupSink` runs, in the order it runs them. It stops at the first failure, so a
 /// refusal says which check failed and that later ones never ran.
 public enum CacheSafetyCheck: Int, CaseIterable, Hashable, Sendable {
@@ -30,5 +32,20 @@ extension CacheSafetyCheck {
         guard let failed = refusal?.failedCheck else { return .passed }
         if rawValue < failed.rawValue { return .passed }
         return rawValue == failed.rawValue ? .failed : .notChecked
+    }
+}
+
+/// How recently a cache was written. Recent caches are still safe to delete but cost a re-download soon;
+/// stale ones are the best candidates for freeing space.
+public enum CacheUsageRecency: Hashable, Sendable {
+    case recent, stale, normal
+
+    public static let recentWithin: TimeInterval = 24 * 60 * 60
+    public static let staleAfter: TimeInterval = 14 * 24 * 60 * 60
+
+    public init(lastModifiedAt: Date?, now: Date) {
+        guard let lastModifiedAt else { self = .normal; return }
+        let age = now.timeIntervalSince(lastModifiedAt)
+        self = age < Self.recentWithin ? .recent : age >= Self.staleAfter ? .stale : .normal
     }
 }

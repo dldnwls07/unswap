@@ -336,3 +336,13 @@ private let testHome = "/Users/dev"
     #expect(order.map { $0.outcome(for: .ownerActive("pid 1")) } == [.passed, .passed, .passed, .failed])
     #expect(order.map { $0.outcome(for: .sensitivePathProtected) } == [.failed, .notChecked, .notChecked, .notChecked])
 }
+
+@Test func cacheUsageRecencyBoundaries() {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let ago = { (seconds: TimeInterval) in CacheUsageRecency(lastModifiedAt: now - seconds, now: now) }
+    #expect(CacheUsageRecency(lastModifiedAt: nil, now: now) == .normal)
+    #expect(ago(60) == .recent)
+    #expect(ago(24 * 60 * 60) == .normal)
+    #expect(ago(14 * 24 * 60 * 60 - 1) == .normal)
+    #expect(ago(14 * 24 * 60 * 60) == .stale)
+}
