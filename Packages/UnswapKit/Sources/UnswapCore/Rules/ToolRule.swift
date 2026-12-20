@@ -80,6 +80,53 @@ public struct ProcessTree: Sendable {
     }
 }
 
+/// A detect-only server and what it launched (`npm exec` wrapper → server → helper), shown as one row.
+public struct LaunchGroup: Equatable, Sendable {
+    /// Topmost member of the launch chain; the row keeps its title.
+    public let root: PID
+    /// Most active member (the root on a tie, or when the root is protected), so an idle wrapper cannot hide
+    /// the server it launched.
+    public let representative: PID
+    /// Every member, root first.
+    public let members: [PID]
+}
+
+extension ProcessTree {
+    /// Groups the processes in `states` by launch chain: a process whose parent is also in `states` joins
+    /// its parent's group. Sorted by root PID.
+    public func launchGroups(_ states: [PID: ProcessState]) -> [LaunchGroup] {
+        func root(of pid: PID) -> PID {
+            var current = pid
+            for _ in 0..<32 {  // ppid chains are short; the bound only guards a corrupt snapshot.
+                guard let parent = processes[current]?.parentPID, parent != current,
+                      states[parent] != nil else { break }
+                current = parent
+            }
+            return current
+        }
+        return Dictionary(grouping: states.keys, by: root).map { root, pids in
+            let members = [root] + pids.filter { $0 != root }.sorted()
+            // A protected root stays the representative: protection is per tool, and the row's button acts on it.
+            let representative = states[root] == .protected ? root : members.max { lhs, rhs in
+                (states[lhs]?.activityRank ?? 0) < (states[rhs]?.activityRank ?? 0)
+            } ?? root
+            return LaunchGroup(root: root, representative: representative, members: members)
+        }
+        .sorted { $0.root < $1.root }
+    }
+}
+
+private extension ProcessState {
+    var activityRank: Int {
+        switch self {
+        case .active: 3
+        case .observing: 2
+        case .idle, .safeToClean: 1
+        case .protected, .unknown: 0
+        }
+    }
+}
+
 /// Rules indexed by executable name; first rule (registration order) to identify wins.
 public struct RuleRegistry: Sendable {
     public let rules: [any ToolRule]
