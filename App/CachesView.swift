@@ -14,14 +14,8 @@ struct CachesView: View {
     @State private var showInspector = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let sizeFormatter: ByteCountFormatter = {
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        return formatter
-    }()
-
     private var filteredEntries: [CacheEntryStatus] {
-        (monitor.caches ?? []).filter { filter.includes($0) && $0.matches(query: searchText) }
+        (monitor.cacheMonitor.caches ?? []).filter { filter.includes($0) && $0.matches(query: searchText) }
     }
 
     private var selectedEntry: CacheEntryStatus? {
@@ -30,21 +24,21 @@ struct CachesView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let outcome = monitor.lastCacheOutcome {
+            if let outcome = monitor.cacheMonitor.lastCacheOutcome {
                 VStack(spacing: 0) {
                     outcomeBanner(outcome)
                     Divider()
                 }
                 .motionBannerTransition()
             }
-            if let entries = monitor.caches, !entries.isEmpty {
+            if let entries = monitor.cacheMonitor.caches, !entries.isEmpty {
                 summaryHeader(for: entries)
                 Divider()
             }
             contentView
-                .motionStateAnimation(value: monitor.caches != nil)
+                .motionStateAnimation(value: monitor.cacheMonitor.caches != nil)
         }
-        .motionSpringAnimation(value: monitor.lastCacheOutcome != nil)
+        .motionSpringAnimation(value: monitor.cacheMonitor.lastCacheOutcome != nil)
         .searchable(text: $searchText, prompt: "Filter caches")
         .toolbar {
             ToolbarItem(placement: .automatic) {
@@ -59,16 +53,17 @@ struct CachesView: View {
             ToolbarItem(placement: .automatic) {
                 Button {
                     armedCacheID = nil
-                    monitor.refreshCaches()
+                    monitor.cacheMonitor.refreshCaches()
                 } label: {
                     Label("Refresh", systemImage: "arrow.clockwise")
                         .symbolEffect(
-                            .rotate, options: .repeating, isActive: monitor.isRefreshingCaches && !reduceMotion
+                            .rotate, options: .repeating,
+                            isActive: monitor.cacheMonitor.isRefreshingCaches && !reduceMotion
                         )
-                        .opacity(monitor.isRefreshingCaches ? 0.55 : 1)
-                        .motionStateAnimation(value: monitor.isRefreshingCaches)
+                        .opacity(monitor.cacheMonitor.isRefreshingCaches ? 0.55 : 1)
+                        .motionStateAnimation(value: monitor.cacheMonitor.isRefreshingCaches)
                 }
-                .disabled(monitor.isRefreshingCaches)
+                .disabled(monitor.cacheMonitor.isRefreshingCaches)
                 .help("Refresh")
                 .accessibilityIdentifier(UnswapAccessibilityID.cachesRefresh)
             }
@@ -92,10 +87,10 @@ struct CachesView: View {
             .inspectorColumnWidth(min: 260, ideal: 300, max: 360)
         }
         .onAppear {
-            monitor.refreshCaches(ifOlderThan: .seconds(60))
+            monitor.cacheMonitor.refreshCaches(ifOlderThan: .seconds(60))
             syncSelection()
         }
-        .onChange(of: monitor.caches) { _, _ in syncSelection() }
+        .onChange(of: monitor.cacheMonitor.caches) { _, _ in syncSelection() }
         .onChange(of: filter) { _, _ in syncSelection() }
         .onChange(of: searchText) { _, _ in syncSelection() }
         .onChange(of: selectedCacheID) { _, newValue in
@@ -109,7 +104,7 @@ struct CachesView: View {
 
     @ViewBuilder
     private var contentView: some View {
-        if let entries = monitor.caches {
+        if let entries = monitor.cacheMonitor.caches {
             if entries.isEmpty {
                 ContentUnavailableView(
                     "No developer caches found",
@@ -159,8 +154,8 @@ struct CachesView: View {
     private func summaryHeader(for entries: [CacheEntryStatus]) -> some View {
         let totalBytes = entries.reduce(UInt64(0)) { $0 &+ $1.sizeBytes }
         let safeBytes = entries.filter { $0.verdict == .safe }.reduce(UInt64(0)) { $0 &+ $1.sizeBytes }
-        let totalText = Self.sizeFormatter.string(fromByteCount: Int64(clamping: totalBytes))
-        let safeText = Self.sizeFormatter.string(fromByteCount: Int64(clamping: safeBytes))
+        let totalText = cacheBytes(totalBytes)
+        let safeText = cacheBytes(safeBytes)
         return VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 8) {
                 Text("\(entries.count) caches · \(totalText)")
@@ -190,7 +185,7 @@ struct CachesView: View {
                 .foregroundStyle(.secondary)
             Spacer()
             Button("Dismiss") {
-                monitor.dismissCacheOutcome()
+                monitor.cacheMonitor.dismissCacheOutcome()
             }
             .buttonStyle(PressScaleButtonStyle())
             .font(.caption)
@@ -226,12 +221,6 @@ struct CachesView: View {
 private struct CacheEntryRow: View {
     let entry: CacheEntryStatus
 
-    private static let sizeFormatter: ByteCountFormatter = {
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        return formatter
-    }()
-
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: entry.guide.symbolName)
@@ -244,7 +233,7 @@ private struct CacheEntryRow: View {
                         .fontWeight(.semibold)
                         .lineLimit(1)
                     Spacer(minLength: 8)
-                    Text(verbatim: Self.sizeFormatter.string(fromByteCount: Int64(clamping: entry.sizeBytes)))
+                    Text(verbatim: cacheBytes(entry.sizeBytes))
                         .fontWeight(.medium)
                         .foregroundStyle(.secondary)
                         .rollingNumber(value: entry.sizeBytes)

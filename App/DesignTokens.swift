@@ -70,16 +70,6 @@ enum UnswapTokens {
         }
     }
 
-    enum Motion {
-        static func stateChange(reduceMotion: Bool) -> Animation? {
-            UnswapMotion.state(reduceMotion: reduceMotion)
-        }
-
-        static func bannerTransition(reduceMotion: Bool) -> AnyTransition {
-            UnswapMotion.bannerTransition(reduceMotion: reduceMotion)
-        }
-    }
-
     enum MemoryPalette {
         static let availableMemory = Color(nsColor: NSColor(name: nil) { appearance in
             let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua

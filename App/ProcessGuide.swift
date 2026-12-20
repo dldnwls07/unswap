@@ -77,39 +77,19 @@ struct ProcessGuideView: View {
         let stopTint = process.cleanupTool ? Color.secondary : ProcessVerdict.cautionTint
         let stopSymbol = process.cleanupTool ? "arrow.clockwise" : "exclamationmark.circle"
         return VStack(alignment: .leading, spacing: 10) {
-            explanationItem(
+            InspectorItem(
                 title: "What is this", body: Text(guide.whatIsIt),
                 symbol: "doc.text", tint: .secondary
             )
-            explanationItem(
+            InspectorItem(
                 title: "What happens if stopped", body: Text(guide.afterStopping),
                 symbol: stopSymbol, tint: stopTint
             )
-            explanationItem(
+            InspectorItem(
                 title: "Who launched it", body: ProcessGuideCatalog.launchContext(for: process),
                 symbol: "arrow.turn.down.right", tint: .secondary
             )
         }
-    }
-
-    private func explanationItem(
-        title: LocalizedStringKey,
-        body: Text,
-        symbol: String,
-        tint: Color
-    ) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: symbol)
-                .foregroundStyle(tint)
-                .frame(width: 16)
-                .padding(.top, 1)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.caption.weight(.semibold))
-                body.font(.caption).foregroundStyle(.secondary)
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 
     private func evidenceSection() -> some View {

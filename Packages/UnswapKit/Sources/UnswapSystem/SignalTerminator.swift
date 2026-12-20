@@ -4,6 +4,18 @@ import Foundation
 import Synchronization
 import UnswapCore
 
+extension CleanupExecutor {
+    /// The live executor used by the app and the CLI: signals through `SignalTerminator` and never targets
+    /// this process.
+    public static func signaling(
+        source: any ProcessSource, time: any TimeSource, registry: RuleRegistry
+    ) -> CleanupExecutor {
+        CleanupExecutor(
+            source: source, terminator: SignalTerminator(), time: time, registry: registry, ownPID: getpid()
+        )
+    }
+}
+
 public struct SignalTerminator: ProcessTerminator, Sendable {
     public init() {}
 
@@ -73,31 +85,56 @@ public struct SignalTerminator: ProcessTerminator, Sendable {
     private func preflightCheck(_ target: RevalidatedTarget) -> TerminationOutcome? {
         let pid = target.identity.pid
         guard pid > 1, pid != getpid() else {
-            return .failed("refused invalid target")
+            return Self.preflightDecision(for: target, live: nil, ownPID: getpid(), uid: getuid())
         }
-
         var info = proc_bsdinfo()
         let bsdSize = Int32(MemoryLayout<proc_bsdinfo>.size)
         guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, bsdSize) == bsdSize else {
             return .alreadyExited
         }
-        guard info.pbi_status != UInt32(SZOMB) else {
-            return .alreadyExited
-        }
-
+        let isZombie = info.pbi_status == UInt32(SZOMB)
         let startMicros = UInt64(info.pbi_start_tvsec) * 1_000_000 + UInt64(info.pbi_start_tvusec)
-        guard info.pbi_uid == getuid(), startMicros == target.identity.startMicros else {
+        // Read the path only of our own, same-start process; anything else is refused before it matters.
+        var executable: String?
+        var pathErrno: Int32 = 0
+        if !isZombie, info.pbi_uid == getuid(), startMicros == target.identity.startMicros {
+            var path = [UInt8](repeating: 0, count: 4 * Int(MAXPATHLEN))
+            let pathLen = path.withUnsafeMutableBytes {
+                proc_pidpath(pid, $0.baseAddress, UInt32($0.count))
+            }
+            pathErrno = pathLen > 0 ? 0 : errno
+            executable = pathLen > 0 ? String(decoding: path.prefix { $0 != 0 }, as: Unicode.UTF8.self) : nil
+        }
+        let live = LiveTarget(
+            isZombie: isZombie, uid: info.pbi_uid, startMicros: startMicros,
+            executable: executable, pathErrno: pathErrno
+        )
+        return Self.preflightDecision(for: target, live: live, ownPID: getpid(), uid: getuid())
+    }
+
+    /// What the kernel reported about the target just before signaling.
+    struct LiveTarget: Equatable {
+        let isZombie: Bool
+        let uid: uid_t
+        let startMicros: UInt64
+        /// nil when `proc_pidpath` failed; `pathErrno` says why.
+        let executable: String?
+        let pathErrno: Int32
+    }
+
+    /// The last check before `kill()`: nil means signal. Pure, so every refusal is unit-tested.
+    static func preflightDecision(
+        for target: RevalidatedTarget, live: LiveTarget?, ownPID: PID, uid: uid_t
+    ) -> TerminationOutcome? {
+        let pid = target.identity.pid
+        guard pid > 1, pid != ownPID else { return .failed("refused invalid target") }
+        guard let live, !live.isZombie else { return .alreadyExited }
+        guard live.uid == uid, live.startMicros == target.identity.startMicros else {
             return .failed("target identity changed before signal")
         }
-
-        var path = [UInt8](repeating: 0, count: 4 * Int(MAXPATHLEN))
-        let pathLen = path.withUnsafeMutableBytes {
-            proc_pidpath(pid, $0.baseAddress, UInt32($0.count))
+        guard let executable = live.executable else {
+            return live.pathErrno == ESRCH ? .alreadyExited : .failed("target executable unavailable before signal")
         }
-        guard pathLen > 0 else {
-            return errno == ESRCH ? .alreadyExited : .failed("target executable unavailable before signal")
-        }
-        let executable = String(decoding: path.prefix { $0 != 0 }, as: Unicode.UTF8.self)
         guard executable == target.executablePath else {
             return .failed("target executable changed before signal")
         }

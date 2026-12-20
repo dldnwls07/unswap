@@ -21,7 +21,8 @@ private func rate(_ after: UInt64, since before: UInt64?, over elapsed: Double, 
     return Double(after - before) / elapsed * scale
 }
 
-private func redactedHome(_ text: String) -> String {
+/// Replaces the home directory with `~` so paths shown or exported do not carry the user name.
+public func redactedHome(_ text: String) -> String {
     let home = NSHomeDirectory()
     return home == "/" ? text : text.replacingOccurrences(of: home, with: "~")
 }

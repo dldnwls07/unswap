@@ -10,12 +10,6 @@ struct DashboardView: View {
     let onOpenMemory: () -> Void
     let onOpenHistory: () -> Void
 
-    private static let cacheFormatter: ByteCountFormatter = {
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        return formatter
-    }()
-
     private static let diskFormatter: ByteCountFormatter = {
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
@@ -178,13 +172,13 @@ struct DashboardView: View {
     private var cachesRow: some View {
         LabeledContent("Developer caches") {
             HStack(spacing: 10) {
-                if let entries = monitor.caches {
+                if let entries = monitor.cacheMonitor.caches {
                     if entries.isEmpty {
                         Text("No developer caches found")
                             .foregroundStyle(.secondary)
                     } else {
                         let totalBytes = entries.reduce(UInt64(0)) { $0 &+ $1.sizeBytes }
-                        let sizeText = Self.cacheFormatter.string(fromByteCount: Int64(clamping: totalBytes))
+                        let sizeText = cacheBytes(totalBytes)
                         Text("\(entries.count) caches · \(sizeText)")
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)

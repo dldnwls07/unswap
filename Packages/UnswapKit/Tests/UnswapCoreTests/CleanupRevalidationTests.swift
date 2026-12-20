@@ -29,7 +29,7 @@ import Testing
         ownPID: 9999
     )
     let result = await executor.execute(
-        candidate, baselines: [:], baselineTime: reading(3640), settings: CoreSettings()
+        candidate, since: ScanObservation(snapshots: [], time: reading(3640)), settings: CoreSettings()
     )
     guard case .skipped(_, _, .becameActive) = result else {
         Issue.record("expected becameActive, got \(result)")
@@ -48,7 +48,7 @@ import Testing
         ownPID: 9999, sleeper: { _ in }
     )
     let result = await executor.execute(
-        candidate, baselines: [daemon.id: daemon], baselineTime: reading(3700), settings: CoreSettings()
+        candidate, since: ScanObservation(snapshots: [daemon], time: reading(3700)), settings: CoreSettings()
     )
     guard case .skipped(_, _, .becameActive) = result else {
         Issue.record("expected becameActive, got \(result)")
@@ -86,19 +86,18 @@ import Testing
 extension CleanupExecutor {
     /// Revalidates against a one-minute-old baseline equal to the live processes: no new CPU or disk use.
     func executeQuiet(_ candidate: SafeCandidate, settings: some SettingsSource) async -> CleanupResult {
-        let (baselines, baselineTime) = await quietBaseline()
-        return await execute(candidate, baselines: baselines, baselineTime: baselineTime, settings: settings)
+        await execute(candidate, since: await quietObservation(), settings: settings)
     }
 
     func executeBatchQuiet(_ candidates: [SafeCandidate], settings: some SettingsSource) async -> [CleanupResult] {
-        let (baselines, baselineTime) = await quietBaseline()
-        return await executeBatch(candidates, baselines: baselines, baselineTime: baselineTime, settings: settings)
+        await executeBatch(candidates, since: await quietObservation(), settings: settings)
     }
 
-    private func quietBaseline() async -> ([ProcessIdentity: ProcessSnapshot], TimeReading) {
+    private func quietObservation() async -> ScanObservation {
         let live = (try? await source.snapshot(argvFor: registry.argvSelector)) ?? []
         let now = time.now()
-        return (Dictionary(live.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
-                reading(now.continuous / .seconds(1) - 60, awake: now.suspending / .seconds(1) - 60))
+        return ScanObservation(
+            snapshots: live, time: reading(now.continuous / .seconds(1) - 60, awake: now.suspending / .seconds(1) - 60)
+        )
     }
 }

@@ -78,7 +78,7 @@ func runWatch(_ options: WatchOptions) async throws {
         } catch {
             consecutiveFailures += 1
             if consecutiveFailures >= 3 {
-                writeWatchStderr("Warning: scan delayed (\(consecutiveFailures) consecutive failures).\n")
+                writeCLIStderr("Warning: scan delayed (\(consecutiveFailures) consecutive failures).")
             }
         }
 
@@ -161,8 +161,4 @@ func watchTextLine(_ event: WatchEvent, timeZone: TimeZone = .current) -> String
     let version = event.version.map { " \($0)" } ?? ""
     let state = event.previousState.map { "\($0) -> \(event.state)" } ?? event.state
     return "[\(time)] \(event.event) PID \(event.pid) (\(event.tool)\(version)): \(state)"
-}
-
-private func writeWatchStderr(_ message: String) {
-    try? FileHandle.standardError.write(contentsOf: Data(message.utf8))
 }

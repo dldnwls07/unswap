@@ -15,6 +15,18 @@ public struct AutoCleanGate: Sendable {
         return fresh
     }
 
+    /// The automatic batch for one poll: empty unless auto-clean is on and cleanup is allowed right now,
+    /// otherwise the Safe to Clean candidates not offered before. Only cleanup-capable rules ever produce
+    /// `.safeToClean`, so detect-only tools cannot enter.
+    public mutating func batch(
+        states: some Sequence<ProcessState>, enabled: Bool, allowed: Bool
+    ) -> Set<ProcessIdentity> {
+        guard enabled, allowed else { return [] }
+        return freshIdentities(ready: states.compactMap { state in
+            if case .safeToClean(let candidate) = state { candidate.identity } else { nil }
+        })
+    }
+
     public mutating func reset() {
         offered = []
     }

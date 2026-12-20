@@ -5,23 +5,31 @@ import UnswapSystem
 
 actor GuardianScanner {
     private var engine = Engine()
-    private let source = LibprocSource()
-    private let time = SystemTimeSource()
-    private let historyStore = JSONLHistoryStore()
+    private let source: any ProcessSource
+    private let time: any TimeSource
+    private let historyStore: JSONLHistoryStore
     private var latestCandidates: [ProcessIdentity: SafeCandidate] = [:]
     private var latestManualCandidates: [ProcessIdentity: SafeCandidate] = [:]
-    private var latestSnapshots: [ProcessIdentity: ProcessSnapshot] = [:]
-    private var latestSnapshotList: [ProcessSnapshot] = []
-    private var latestScanTime: TimeReading?
+    /// The scan the current candidates were judged on; cleanup revalidates against it.
+    private var lastScan: ScanObservation?
+
+    /// The defaults are the live adapters; tests and previews pass fixtures.
+    init(
+        source: any ProcessSource = LibprocSource(),
+        time: any TimeSource = SystemTimeSource(),
+        historyStore: JSONLHistoryStore = JSONLHistoryStore()
+    ) {
+        self.source = source
+        self.time = time
+        self.historyStore = historyStore
+    }
 
     func scan(settings: CoreSettings) async throws -> [GuardianProcess] {
         let snapshots = try await source.snapshot(argvFor: engine.registry.argvSelector)
         try Task.checkCancellation()
         let now = time.now()
         let states = engine.evaluate(snapshots, at: now, settings: settings)
-        latestScanTime = now
-        latestSnapshotList = snapshots
-        latestSnapshots = Dictionary(snapshots.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        lastScan = ScanObservation(snapshots: snapshots, time: now)
         latestManualCandidates = engine.manualCandidates
         latestCandidates = states.reduce(into: [:]) { partialResult, entry in
             if case .safeToClean(let candidate) = entry.value {
@@ -86,37 +94,27 @@ actor GuardianScanner {
         latestManualCandidates = [:]
     }
 
-    private var executor: CleanupExecutor {
-        CleanupExecutor(
-            source: source, terminator: SignalTerminator(), time: time, registry: engine.registry, ownPID: getpid()
-        )
-    }
+    private var executor: CleanupExecutor { .signaling(source: source, time: time, registry: engine.registry) }
 
     /// `tool` comes from the row the user acted on, so a stale click is recorded under the right tool.
     func clean(
         identity: ProcessIdentity, tool: ToolID, settings: some SettingsSource
     ) async -> (result: CleanupResult, beforeSnapshots: [ProcessSnapshot]) {
         guard let candidate = latestCandidates[identity] ?? latestManualCandidates[identity],
-              let scanTime = latestScanTime else {
-            return (.skipped(identity, tool, .identityChanged), latestSnapshotList)
+              let lastScan else {
+            return (.skipped(identity, tool, .identityChanged), lastScan?.snapshots ?? [])
         }
-        let snapshotsBefore = latestSnapshotList
-        let result = await executor.execute(
-            candidate, baselines: latestSnapshots, baselineTime: scanTime, settings: settings
-        )
-        return (result, snapshotsBefore)
+        let result = await executor.execute(candidate, since: lastScan, settings: settings)
+        return (result, lastScan.snapshots)
     }
 
     func cleanAllReady(
         settings: some SettingsSource, only identities: Set<ProcessIdentity>? = nil
     ) async -> (results: [CleanupResult], beforeSnapshots: [ProcessSnapshot]) {
         let candidates = latestCandidates.values.filter { identities?.contains($0.identity) ?? true }
-        guard !candidates.isEmpty, let scanTime = latestScanTime else { return ([], latestSnapshotList) }
-        let snapshotsBefore = latestSnapshotList
-        let results = await executor.executeBatch(
-            candidates, baselines: latestSnapshots, baselineTime: scanTime, settings: settings
-        )
-        return (results, snapshotsBefore)
+        guard !candidates.isEmpty, let lastScan else { return ([], lastScan?.snapshots ?? []) }
+        let results = await executor.executeBatch(candidates, since: lastScan, settings: settings)
+        return (results, lastScan.snapshots)
     }
 
     func recordBatchCleanup(

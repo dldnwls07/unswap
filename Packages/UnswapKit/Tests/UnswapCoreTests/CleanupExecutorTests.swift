@@ -204,8 +204,7 @@ func makeSafeCandidate(
     clock.set(reading(3730))
     let rateResult = await executor.execute(
         candidate,
-        baselines: [daemon.id: daemon],
-        baselineTime: reading(3700),
+        since: ScanObservation(snapshots: [daemon], time: reading(3700)),
         settings: CoreSettings()
     )
     if case .skipped(let id, .gradle, .becameActive(let evidence)) = rateResult {
@@ -310,8 +309,7 @@ func makeSafeCandidate(
         source: MutableProcessSource([busyGradle, kotlin]), terminator: terminator, time: clock, ownPID: 9999
     ).execute(
         kotlinCandidate,
-        baselines: [quietGradle.id: quietGradle, kotlin.id: kotlin],
-        baselineTime: reading(3670),
+        since: ScanObservation(snapshots: [quietGradle, kotlin], time: reading(3670)),
         settings: CoreSettings()
     )
     if case .skipped(let id, .kotlinDaemon, .becameActive(let evidence)) = siblingResult {
@@ -366,7 +364,7 @@ func makeSafeCandidate(
         }
     )
     let result = await executor.execute(
-        candidate, baselines: [daemon.id: daemon], baselineTime: reading(3700), settings: CoreSettings()
+        candidate, since: ScanObservation(snapshots: [daemon], time: reading(3700)), settings: CoreSettings()
     )
     #expect(result == .exited(daemon.id, .gradle))
     let slept = try #require(waited.withLock { $0 }.first)
@@ -377,7 +375,7 @@ func makeSafeCandidate(
     waited.withLock { $0 = [] }
     clock.set(reading(3710))
     _ = await executor.execute(
-        candidate, baselines: [daemon.id: daemon], baselineTime: reading(3700), settings: CoreSettings()
+        candidate, since: ScanObservation(snapshots: [daemon], time: reading(3700)), settings: CoreSettings()
     )
     #expect(waited.withLock { $0 }.isEmpty)
 }

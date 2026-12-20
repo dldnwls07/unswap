@@ -14,10 +14,10 @@ struct MemoryStatusView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     headerRow(for: stats)
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(bytes(stats.usedBytes))
+                        Text(guardianBytes(stats.usedBytes))
                             .font(.title2.weight(.semibold))
                             .rollingNumber(value: stats.usedBytes)
-                        Text("of \(bytes(stats.totalBytes))")
+                        Text("of \(guardianBytes(stats.totalBytes))")
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
                     }
@@ -29,7 +29,7 @@ struct MemoryStatusView: View {
                     HStack {
                         Text("Swap used")
                         Spacer()
-                        Text(verbatim: bytes(stats.swapUsedBytes)).rollingNumber(value: stats.swapUsedBytes)
+                        Text(verbatim: guardianBytes(stats.swapUsedBytes)).rollingNumber(value: stats.swapUsedBytes)
                     }
                     .font(.subheadline).foregroundStyle(.secondary)
                     .accessibilityElement(children: .combine)
@@ -101,15 +101,11 @@ struct MemoryStatusView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Memory usage over the last 15 minutes")
-        .accessibilityValue(Text("\(bytes(stats.usedBytes)) of \(bytes(stats.totalBytes))"))
+        .accessibilityValue(Text("\(guardianBytes(stats.usedBytes)) of \(guardianBytes(stats.totalBytes))"))
     }
 
     private static func xDomain(for samples: [UnswapMonitor.Sample]) -> ClosedRange<Double> {
         guard let first = samples.first?.id, let last = samples.last?.id else { return 0...1 }
         return first...max(last, first + 1)
-    }
-
-    private func bytes(_ value: UInt64) -> String {
-        ByteCountFormatter.string(fromByteCount: Int64(clamping: value), countStyle: .memory)
     }
 }

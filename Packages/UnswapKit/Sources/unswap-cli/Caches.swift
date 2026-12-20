@@ -112,30 +112,10 @@ private func cleanCache(rootID: String, dryRun: Bool) async -> Int32 {
     }
     let displayPath = "~/\(root.relativePath)"
 
-    if dryRun {
-        guard let normalizedHome = DevToolCacheCatalog.normalizeLexicalPath(NSHomeDirectory()),
-              normalizedHome != "/" else {
-            writeCLIStderr("Refused: invalid home directory.")
-            return 1
-        }
-        let sink = CacheCleanupSink(
-            fileSystem: DarwinFileSystemGuard(),
-            home: normalizedHome,
-            gradleOwnerProbe: DarwinFileSystemGuard.liveGradleOwnerProbe()
-        )
-        switch await sink.dryRun(path: "\(normalizedHome)/\(root.relativePath)") {
-        case .wouldClean:
-            print("Dry run: would move \(displayPath) to Trash.")
-            return 0
-        case .refused(let reason):
-            writeCLIStderr("Refused \(displayPath): \(describeRefusal(reason)).")
-            return 1
-        case .cleaned, .failed:
-            return 1
-        }
-    }
-
-    switch await CacheScanner().clean(rootID: rootID) {
+    switch await CacheScanner().clean(rootID: rootID, dryRun: dryRun) {
+    case .wouldClean:
+        print("Dry run: would move \(displayPath) to Trash.")
+        return 0
     case .cleaned(_, let trashed):
         print(trashed ? "Moved \(displayPath) to Trash." : "Removed \(displayPath).")
         return 0
@@ -144,8 +124,6 @@ private func cleanCache(rootID: String, dryRun: Bool) async -> Int32 {
         return 1
     case .failed(let message):
         writeCLIStderr("Failed to clean \(displayPath): \(message)")
-        return 1
-    case .wouldClean:
         return 1
     }
 }

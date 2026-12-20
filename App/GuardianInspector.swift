@@ -202,22 +202,10 @@ struct BatchCleanupSummary: Equatable {
     let failed: Int
 
     init(results: [CleanupResult]) {
-        var stoppedCount = 0
-        var skippedCount = 0
-        var timedOutCount = 0
-        var failedCount = 0
-        for result in results {
-            switch result {
-            case .exited, .alreadyExited: stoppedCount += 1
-            case .skipped: skippedCount += 1
-            case .timedOut: timedOutCount += 1
-            case .failed: failedCount += 1
-            }
-        }
-        self.stopped = stoppedCount
-        self.skipped = skippedCount
-        self.timedOut = timedOutCount
-        self.failed = failedCount
+        stopped = results.count { [.exited, .alreadyExited].contains($0.outcome) }
+        skipped = results.count { $0.outcome == .skipped }
+        timedOut = results.count { $0.outcome == .timedOut }
+        failed = results.count { $0.outcome == .failed }
     }
 
     var summaryText: LocalizedStringKey {
@@ -392,8 +380,4 @@ extension ToolID {
         default: LocalizedStringKey(rawValue)
         }
     }
-}
-
-func guardianBytes(_ bytes: UInt64) -> String {
-    ByteCountFormatter.string(fromByteCount: Int64(clamping: bytes), countStyle: .memory)
 }
