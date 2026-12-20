@@ -260,3 +260,37 @@ private func sizedGradle(
     #expect(entries.map(\.respawned) == [true, false, false])
     #expect(entries.map(\.reclaimedMemoryBytes) == [350_000_000, 500_000_000, 500_000_000])
 }
+
+@Test func eachRespawnOfABatchIsChargedToItsOwnEntry() async throws {
+    let cleaned = (1...3).map { sizedGradle(pid: 4100 + PID($0), start: UInt64($0), footprint: 500_000_000) }
+    let newDaemons = [
+        sizedGradle(pid: 4998, start: 998, footprint: 600_000_000),
+        sizedGradle(pid: 4999, start: 999, footprint: 150_000_000)
+    ]
+    let recorder = CleanupRecorder(
+        source: SequenceProcessSource(newDaemons), time: FakeTimeSource(reading(500)),
+        history: StubHistoryStore(), sleeper: { _ in }
+    )
+    let entries = await recorder.measureAndRecordBatch(
+        results: cleaned.map { .exited($0.id, .gradle) }, beforeSnapshots: cleaned, settings: CoreSettings()
+    )
+    #expect(entries.map(\.respawned) == [true, true, false])
+    #expect(entries.map(\.reclaimedMemoryBytes) == [0, 350_000_000, 500_000_000])
+}
+
+@Test func respawnsBeyondTheBatchSizeAreChargedToItsLastEntry() async throws {
+    let cleaned = (1...2).map { sizedGradle(pid: 4100 + PID($0), start: UInt64($0), footprint: 500_000_000) }
+    let newDaemons = (1...3).map { sizedGradle(pid: 4900 + PID($0), start: 900 + UInt64($0), footprint: 100_000_000) }
+    let recorder = CleanupRecorder(
+        source: SequenceProcessSource(newDaemons), time: FakeTimeSource(reading(500)),
+        history: StubHistoryStore(), sleeper: { _ in }
+    )
+    let stuck = sizedGradle(pid: 4200, start: 200, footprint: 500_000_000)
+    let entries = await recorder.measureAndRecordBatch(
+        results: cleaned.map { .exited($0.id, .gradle) } + [.timedOut(stuck.id, .gradle)],
+        beforeSnapshots: cleaned + [stuck], settings: CoreSettings()
+    )
+    // The timed-out entry is last in the batch but never exited, so the last exited entry takes the extra.
+    #expect(entries.map(\.respawned) == [true, true, false])
+    #expect(entries.map(\.reclaimedMemoryBytes) == [400_000_000, 300_000_000, nil])
+}
