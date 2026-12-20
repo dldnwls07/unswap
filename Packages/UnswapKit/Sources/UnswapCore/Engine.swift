@@ -23,7 +23,7 @@ public struct Engine: Sendable {
     public mutating func scan(
         _ source: some ProcessSource, time: some TimeSource, settings: some SettingsSource
     ) async throws -> [ProcessIdentity: ProcessState] {
-        let snapshots = try await source.snapshot(argvFor: registry.argvExecutableNames)
+        let snapshots = try await source.snapshot(argvFor: registry.argvSelector)
         return evaluate(snapshots, at: time.now(), settings: settings.current())
     }
 

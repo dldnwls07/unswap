@@ -226,7 +226,7 @@ private func procArgsBuffer(argc: Int32, path: String = "/bin/tool", payload: St
 private struct FailingPrimarySource: ProcessSource {
     let error: any Error
 
-    func snapshot(argvFor executableNames: Set<String>) async throws -> [ProcessSnapshot] {
+    func snapshot(argvFor selector: ArgvSelector) async throws -> [ProcessSnapshot] {
         throw error
     }
 }
@@ -239,7 +239,7 @@ private final class SpyFallbackSource: ProcessSource, Sendable {
         self.result = result
     }
 
-    func snapshot(argvFor executableNames: Set<String>) async throws -> [ProcessSnapshot] {
+    func snapshot(argvFor selector: ArgvSelector) async throws -> [ProcessSnapshot] {
         called.withLock { $0 = true }
         return result
     }

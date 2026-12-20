@@ -8,7 +8,7 @@ private func run(_ engine: inout Engine, _ daemon: ProcessSnapshot, at time: Tim
 
 private struct ConstantSource: ProcessSource {
     let process: ProcessSnapshot
-    func snapshot(argvFor executableNames: Set<String>) -> [ProcessSnapshot] { [process] }
+    func snapshot(argvFor selector: ArgvSelector) -> [ProcessSnapshot] { [process] }
 }
 
 @Test func sixtyMinutesOfIdleWithFakeTime() async throws {

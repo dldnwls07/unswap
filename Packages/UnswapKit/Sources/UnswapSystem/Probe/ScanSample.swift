@@ -27,9 +27,7 @@ package struct ScanSample: Sendable {
         let time = SystemTimeSource()
         var engine = Engine()
         let registry = engine.registry
-        func needsArguments(_ name: String) -> Bool {
-            !registry.rules(forExecutable: name).isEmpty
-        }
+        let needsArguments = registry.argvSelector.matches
 
         let start = time.now()
         let first = try await source.snapshot(collectArguments: needsArguments)
@@ -37,7 +35,7 @@ package struct ScanSample: Sendable {
         try await Task.sleep(for: .seconds(interval), tolerance: .zero)
 
         let end = time.now()
-        let second = try await source.snapshot { needsArguments($0) || (raw && (all || isCandidate($0))) }
+        let second = try await source.snapshot { needsArguments($0) || (raw && all) }
         let tree = ProcessTree(second)
         var tracker = engine.tracker
         tracker.advance(to: end)

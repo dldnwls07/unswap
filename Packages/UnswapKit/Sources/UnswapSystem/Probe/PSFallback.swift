@@ -8,7 +8,7 @@ import UnswapCore
 public struct PSFallback: ProcessSource, Sendable {
     public init() {}
 
-    public func snapshot(argvFor executableNames: Set<String>) async throws -> [ProcessSnapshot] {
+    public func snapshot(argvFor selector: ArgvSelector) async throws -> [ProcessSnapshot] {
         try Task.checkCancellation()
         let process = Process()
         let stdout = Pipe()
@@ -88,12 +88,12 @@ public struct FallbackProcessSource: ProcessSource, Sendable {
         self.fallback = fallback
     }
 
-    public func snapshot(argvFor executableNames: Set<String>) async throws -> [ProcessSnapshot] {
+    public func snapshot(argvFor selector: ArgvSelector) async throws -> [ProcessSnapshot] {
         do {
-            return try await primary.snapshot(argvFor: executableNames)
+            return try await primary.snapshot(argvFor: selector)
         } catch {
             if error is CancellationError { throw error }
-            return try await fallback.snapshot(argvFor: executableNames)
+            return try await fallback.snapshot(argvFor: selector)
         }
     }
 }

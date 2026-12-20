@@ -130,7 +130,7 @@ public struct CleanupRecorder: Sendable {
                 try? await sleeper(measureDelay)
             }
             if !Task.isCancelled {
-                afterSnapshots = try? await source.snapshot(argvFor: registry.argvExecutableNames)
+                afterSnapshots = try? await source.snapshot(argvFor: registry.argvSelector)
             }
         }
 

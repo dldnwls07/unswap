@@ -243,3 +243,16 @@ private func match(_ process: ProcessSnapshot) -> ToolMatch? {
     // A protected root keeps showing Protected, matching its "Remove tool protection" button.
     #expect(tree.launchGroups([10: .protected, 11: .active([])]).first?.representative == 10)
 }
+
+@Test func argvSelectorCoversPrefixRulesAndCase() {
+    let selects = RuleRegistry.standard.argvSelector.matches
+    // Python is matched by prefix, so an exact-name set never read argv for `python3.12`.
+    for name in ["java", "node", "npx", "uvx", "python3", "python3.12", "Python", "Node"] {
+        #expect(selects(name), "\(name)")
+    }
+    for name in ["zsh", "Finder", "ruby"] {
+        #expect(!selects(name), "\(name)")
+    }
+    let literal: ArgvSelector = ["java"]
+    #expect(literal.matches("java") && !literal.matches("node"))
+}

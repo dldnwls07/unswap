@@ -26,7 +26,7 @@ private final class SequenceProcessSource: ProcessSource, Sendable {
         snapshots.withLock { $0 = next }
     }
 
-    func snapshot(argvFor executableNames: Set<String>) async throws -> [ProcessSnapshot] {
+    func snapshot(argvFor selector: ArgvSelector) async throws -> [ProcessSnapshot] {
         snapshots.withLock { $0 }
     }
 }

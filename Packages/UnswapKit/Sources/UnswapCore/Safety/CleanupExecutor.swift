@@ -115,7 +115,7 @@ public struct CleanupExecutor: Sendable {
 
         let snapshots: [ProcessSnapshot]
         do {
-            snapshots = try await source.snapshot(argvFor: registry.argvExecutableNames)
+            snapshots = try await source.snapshot(argvFor: registry.argvSelector)
         } catch {
             return .failed(candidate.identity, candidate.tool, error.localizedDescription)
         }

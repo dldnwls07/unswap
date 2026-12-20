@@ -121,7 +121,7 @@ actor GuardianScanner {
 
     func scan(settings: CoreSettings) async throws -> [GuardianProcess] {
         let registry = engine.registry
-        let snapshots = try await source.snapshot(argvFor: registry.argvExecutableNames)
+        let snapshots = try await source.snapshot(argvFor: registry.argvSelector)
         try Task.checkCancellation()
         let now = time.now()
         let states = engine.evaluate(snapshots, at: now, settings: settings)

@@ -63,7 +63,7 @@ func runWatch(_ options: WatchOptions) async throws {
 
         do {
             let now = time.now()
-            let snapshots = try await source.snapshot(argvFor: engine.registry.argvExecutableNames)
+            let snapshots = try await source.snapshot(argvFor: engine.registry.argvSelector)
             let states = engine.evaluate(snapshots, at: now, settings: settings)
             consecutiveFailures = 0
 

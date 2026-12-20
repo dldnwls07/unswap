@@ -146,8 +146,9 @@ public struct RuleRegistry: Sendable {
         GradleRule(), KotlinDaemonRule(), MCPRule(), SignatureRule.node, SignatureRule.python
     ])
 
-    /// Names to pass as `ProcessSource.snapshot(argvFor:)`.
-    public var argvExecutableNames: Set<String> { Set(byName.keys) }
+    /// Pass as `ProcessSource.snapshot(argvFor:)`. Uses the same name and prefix matching as `match`,
+    /// so prefix rules (`python3.12`) get their argv too.
+    public var argvSelector: ArgvSelector { ArgvSelector { !rules(forExecutable: $0).isEmpty } }
 
     public func rules(forExecutable name: String) -> [any ToolRule] {
         let lower = name.lowercased()

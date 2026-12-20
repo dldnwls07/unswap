@@ -7,8 +7,8 @@ public struct LibprocSource: ProcessSource {
 
     public init() {}
 
-    public func snapshot(argvFor executableNames: Set<String>) async throws -> [ProcessSnapshot] {
-        try await snapshot(collectArguments: executableNames.contains)
+    public func snapshot(argvFor selector: ArgvSelector) async throws -> [ProcessSnapshot] {
+        try await snapshot(collectArguments: selector.matches)
     }
 
     public func snapshot(collectArguments: (String) -> Bool) async throws -> [ProcessSnapshot] {

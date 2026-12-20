@@ -13,7 +13,7 @@ private final class MutableProcessSource: ProcessSource, Sendable {
         snapshots.withLock { $0 = newSnapshots }
     }
 
-    func snapshot(argvFor executableNames: Set<String>) async throws -> [ProcessSnapshot] {
+    func snapshot(argvFor selector: ArgvSelector) async throws -> [ProcessSnapshot] {
         snapshots.withLock { $0 }
     }
 }
@@ -289,7 +289,7 @@ private func makeSafeCandidate(
 
     struct FailingSource: ProcessSource {
         struct Boom: Error {}
-        func snapshot(argvFor executableNames: Set<String>) async throws -> [ProcessSnapshot] { throw Boom() }
+        func snapshot(argvFor selector: ArgvSelector) async throws -> [ProcessSnapshot] { throw Boom() }
     }
     let failedResult = await CleanupExecutor(
         source: FailingSource(), terminator: terminator, time: clock, ownPID: 9999
