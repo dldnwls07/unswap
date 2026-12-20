@@ -8,10 +8,7 @@ enum ScanOutputMode {
 }
 
 func isCandidate(_ executable: String) -> Bool {
-    switch executable {
-    case "java", "node", "npm", "npx", "uvx": true
-    default: executable.lowercased().hasPrefix("python")
-    }
+    RuleRegistry.standard.argvSelector.matches(executable)
 }
 
 private func cpuNanoseconds(_ duration: Duration) -> UInt64 {
@@ -78,8 +75,9 @@ private func processRow(_ process: ProcessSnapshot, sample: ScanSample, mode: Sc
 
 private func reportExecutableName(_ executable: String) -> String {
     // Executable basenames and argv-derived detail can contain arbitrary personal text.
-    switch executable {
-    case "java", "node", "npm", "npx", "uvx": return executable
+    let lower = executable.lowercased()
+    switch lower {
+    case "java", "node", "npm", "npx", "uvx": return lower
     default: return "python"
     }
 }

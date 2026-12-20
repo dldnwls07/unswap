@@ -63,16 +63,11 @@ func runWatch(_ options: WatchOptions) async throws {
 
         do {
             let now = time.now()
-            let snapshots = try await source.snapshot(argvFor: engine.registry.argvExecutableNames)
+            let snapshots = try await source.snapshot(argvFor: engine.registry.argvSelector)
             let states = engine.evaluate(snapshots, at: now, settings: settings)
             consecutiveFailures = 0
 
-            let current = trackedProcesses(
-                snapshots: snapshots,
-                states: states,
-                registry: engine.registry,
-                settings: settings
-            )
+            let current = trackedProcesses(snapshots: snapshots, states: states, engine: engine)
             emitTransitions(
                 previous: previous,
                 current: current,
@@ -93,21 +88,14 @@ func runWatch(_ options: WatchOptions) async throws {
 }
 
 private func trackedProcesses(
-    snapshots: [ProcessSnapshot],
-    states: [ProcessIdentity: ProcessState],
-    registry: RuleRegistry,
-    settings: CoreSettings
+    snapshots: [ProcessSnapshot], states: [ProcessIdentity: ProcessState], engine: Engine
 ) -> [ProcessIdentity: TrackedProcess] {
-    let tree = ProcessTree(snapshots)
     var result: [ProcessIdentity: TrackedProcess] = [:]
     for snapshot in snapshots {
         guard let state = states[snapshot.id], state != .unknown,
-              let (_, match) = registry.match(snapshot, in: tree, disabled: settings.disabledRules) else {
-            continue
-        }
-        let toolName = match.tool == .kotlinDaemon ? "kotlin" : match.tool.rawValue
+              let match = engine.latestMatches[snapshot.id]?.match else { continue }
         result[snapshot.id] = TrackedProcess(
-            tool: toolName,
+            tool: match.tool.cliName,
             version: match.version,
             state: state.code,
             memoryBytes: snapshot.physFootprint

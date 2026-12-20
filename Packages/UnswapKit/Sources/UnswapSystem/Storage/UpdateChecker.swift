@@ -43,10 +43,7 @@ public struct UpdateChecker: Sendable {
         self.fetch = fetch
     }
 
-    var resolvedDefaults: UserDefaults? {
-        if currentBundleID == suiteName { return .standard }
-        return UserDefaults(suiteName: suiteName)
-    }
+    var resolvedDefaults: UserDefaults? { appDefaults(suiteName: suiteName, currentBundleID: currentBundleID) }
 
     public var lastCheckedAt: Date? {
         guard let seconds = resolvedDefaults?.object(forKey: Self.lastCheckKey) as? Double else { return nil }

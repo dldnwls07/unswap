@@ -68,10 +68,6 @@ enum CacheFilter: String, CaseIterable, Identifiable {
     }
 }
 
-enum CacheUsageRecency: Equatable {
-    case recent, stale, normal
-}
-
 struct CacheGuide: Sendable {
     let title: LocalizedStringResource
     let summary: LocalizedStringResource
@@ -331,11 +327,7 @@ extension CacheEntryStatus {
     var guide: CacheGuide { root.guide }
 
     func usageRecency(relativeTo now: Date = Date()) -> CacheUsageRecency {
-        guard let lastModifiedAt else { return .normal }
-        let age = now.timeIntervalSince(lastModifiedAt)
-        if age < 24 * 60 * 60 { return .recent }
-        if age >= 14 * 24 * 60 * 60 { return .stale }
-        return .normal
+        CacheUsageRecency(lastModifiedAt: lastModifiedAt, now: now)
     }
 
     func matches(query: String) -> Bool {

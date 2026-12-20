@@ -5,6 +5,8 @@ public struct Engine: Sendable {
     public private(set) var tracker: ActivityTracker
     public private(set) var manualCandidates: [ProcessIdentity: SafeCandidate] = [:]
     public private(set) var latestEvidence: [ProcessIdentity: [Evidence]] = [:]
+    /// What each judged process was identified as in the last `evaluate`; disabled rules are left out.
+    public private(set) var latestMatches: [ProcessIdentity: (match: ToolMatch, support: ToolSupport)] = [:]
     private let validator = SafetyValidator()
 
     public init(registry: RuleRegistry = .standard, policy: IdlePolicy = IdlePolicy()) {
@@ -18,12 +20,13 @@ public struct Engine: Sendable {
         tracker = ActivityTracker(policy: tracker.policy)
         manualCandidates = [:]
         latestEvidence = [:]
+        latestMatches = [:]
     }
 
     public mutating func scan(
         _ source: some ProcessSource, time: some TimeSource, settings: some SettingsSource
     ) async throws -> [ProcessIdentity: ProcessState] {
-        let snapshots = try await source.snapshot(argvFor: registry.argvExecutableNames)
+        let snapshots = try await source.snapshot(argvFor: registry.argvSelector)
         return evaluate(snapshots, at: time.now(), settings: settings.current())
     }
 
@@ -53,10 +56,12 @@ public struct Engine: Sendable {
             snapshots.map { ($0.id, ProcessState.unknown) }, uniquingKeysWith: { first, _ in first })
         var nextManual: [ProcessIdentity: SafeCandidate] = [:]
         latestEvidence.removeAll(keepingCapacity: true)
+        latestMatches.removeAll(keepingCapacity: true)
         for ((process, rule, match), evidence) in zip(matched, finalEvidence) {
             let activity = self.tracker.record(process, evidence: evidence)
             guard !settings.disabledRules.contains(rule.id) else { continue }
             latestEvidence[process.id] = evidence
+            latestMatches[process.id] = (match, rule.support)
             states[process.id] = validator.judge(process, matched: (rule, match), evidence: evidence,
                                                  activity: activity, settings: settings)
             if let manual = validator.manualCandidate(

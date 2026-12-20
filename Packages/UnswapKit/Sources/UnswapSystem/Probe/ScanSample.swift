@@ -7,9 +7,12 @@ package struct ProcessDiagnosis: Sendable {
     package let state: ProcessState
     package let evidence: [Evidence]
 
-    package var toolName: String {
-        match.tool == .kotlinDaemon ? "kotlin" : match.tool.rawValue
-    }
+    package var toolName: String { match.tool.cliName }
+}
+
+extension ToolID {
+    /// The short name CLI output uses (`kotlin`, not `kotlinDaemon`).
+    package var cliName: String { self == .kotlinDaemon ? "kotlin" : rawValue }
 }
 
 package struct ScanSample: Sendable {
@@ -27,9 +30,7 @@ package struct ScanSample: Sendable {
         let time = SystemTimeSource()
         var engine = Engine()
         let registry = engine.registry
-        func needsArguments(_ name: String) -> Bool {
-            !registry.rules(forExecutable: name).isEmpty
-        }
+        let needsArguments = registry.argvSelector.matches
 
         let start = time.now()
         let first = try await source.snapshot(collectArguments: needsArguments)
@@ -37,10 +38,8 @@ package struct ScanSample: Sendable {
         try await Task.sleep(for: .seconds(interval), tolerance: .zero)
 
         let end = time.now()
-        let second = try await source.snapshot { needsArguments($0) || (raw && (all || isCandidate($0))) }
+        let second = try await source.snapshot { needsArguments($0) || (raw && all) }
         let tree = ProcessTree(second)
-        var tracker = engine.tracker
-        tracker.advance(to: end)
         let states = engine.evaluate(second, at: end, settings: settings)
         return ScanSample(
             tree: tree,
@@ -48,32 +47,13 @@ package struct ScanSample: Sendable {
             capturedAt: Date(timeIntervalSince1970: end.wall / .seconds(1)),
             wallSec: (end.continuous - start.continuous) / .seconds(1),
             awakeSec: (end.suspending - start.suspending) / .seconds(1),
-            diagnoses: diagnoses(in: tree, registry: registry, tracker: tracker, states: states, settings: settings)
+            // The engine's own matches and evidence, so `explain` shows exactly what was judged.
+            diagnoses: Dictionary(uniqueKeysWithValues: engine.latestMatches.map { id, matched in
+                (id, ProcessDiagnosis(
+                    match: matched.match, support: matched.support, state: states[id] ?? .unknown,
+                    evidence: engine.latestEvidence[id] ?? []
+                ))
+            })
         )
-    }
-
-    private static func diagnoses(
-        in tree: ProcessTree, registry: RuleRegistry, tracker: ActivityTracker,
-        states: [ProcessIdentity: ProcessState], settings: CoreSettings
-    ) -> [ProcessIdentity: ProcessDiagnosis] {
-        let matches = tree.processes.values.compactMap { process in
-            registry.match(process, in: tree, disabled: settings.disabledRules)
-                .map { (process, $0.rule, $0.match, tracker.rateEvidence(for: process)) }
-        }
-        // Engine returns states. Read the same evidence for diagnostics, including quiet signals.
-        let firstContext = RuleContext(tree: tree)
-        let activeTools = Set(matches.compactMap { process, rule, _, rates in
-            (rates + rule.evidence(for: process, ctx: firstContext)).contains { !$0.pointsToIdle } ? rule.id : nil
-        })
-        let context = RuleContext(tree: tree, activeTools: activeTools)
-        return Dictionary(uniqueKeysWithValues: matches.map { process, rule, match, rates in
-            let diagnosis = ProcessDiagnosis(
-                match: match,
-                support: rule.support,
-                state: states[process.id] ?? .unknown,
-                evidence: rates + rule.evidence(for: process, ctx: context)
-            )
-            return (process.id, diagnosis)
-        })
     }
 }

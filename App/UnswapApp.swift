@@ -12,9 +12,7 @@ struct UnswapApp: App {
     @State private var page: AppPage? = .dashboard
     @State private var selectedProcess: ProcessIdentity?
 
-    private var readyCount: Int {
-        monitor.processes?.filter(\.ready).count ?? 0
-    }
+    private var readyCount: Int { monitor.readyCount }
 
     private var backgroundMode: BackgroundMode {
         BackgroundMode(rawValue: backgroundModeRaw) ?? .alwaysKeepRunning

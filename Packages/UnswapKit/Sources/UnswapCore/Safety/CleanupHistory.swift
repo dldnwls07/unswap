@@ -120,7 +120,20 @@ public struct CleanupRecorder: Sendable {
         settings: CoreSettings,
         measureDelay: Duration = .seconds(10)
     ) async -> [CleanupHistoryEntry] {
-        guard !results.isEmpty else { return [] }
+        await recordBatch(
+            results: results, beforeSnapshots: beforeSnapshots, settings: settings, measureDelay: measureDelay
+        ).entries
+    }
+
+    /// Like `measureAndRecordBatch`, and also says whether any entry failed to save. A failed write never
+    /// undoes or blocks the cleanup itself, but the caller should tell the user the record is missing.
+    public func recordBatch(
+        results: [CleanupResult],
+        beforeSnapshots: [ProcessSnapshot],
+        settings: CoreSettings,
+        measureDelay: Duration = .seconds(10)
+    ) async -> (entries: [CleanupHistoryEntry], writeError: (any Error)?) {
+        guard !results.isEmpty else { return ([], nil) }
         let classified = results.map(classifyResult)
         let needsMeasure = classified.contains { $0.outcome == .exited || $0.outcome == .alreadyExited }
 
@@ -130,7 +143,7 @@ public struct CleanupRecorder: Sendable {
                 try? await sleeper(measureDelay)
             }
             if !Task.isCancelled {
-                afterSnapshots = try? await source.snapshot(argvFor: registry.argvExecutableNames)
+                afterSnapshots = try? await source.snapshot(argvFor: registry.argvSelector)
             }
         }
 
@@ -151,6 +164,7 @@ public struct CleanupRecorder: Sendable {
         // One new daemon replaces one cleaned daemon: each exited entry takes at most one respawn of its tool,
         // and the last one also takes any extra, so no respawn goes uncharged.
         var chargedRespawns: Set<ProcessIdentity> = []
+        var writeError: (any Error)?
         let lastExitedIndexByTool = Dictionary(
             classified.indices.filter { [.exited, .alreadyExited].contains(classified[$0].outcome) }
                 .map { (classified[$0].tool, $0) },
@@ -161,10 +175,14 @@ public struct CleanupRecorder: Sendable {
                 for: item, context: context, chargedRespawns: &chargedRespawns,
                 takesRemainingRespawns: lastExitedIndexByTool[item.tool] == index
             )
-            try? await history.append(entry)
+            do {
+                try await history.append(entry)
+            } catch {
+                writeError = writeError ?? error
+            }
             entries.append(entry)
         }
-        return entries
+        return (entries, writeError)
     }
 
     private struct BatchRecordContext {

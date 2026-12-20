@@ -2,7 +2,7 @@ import Synchronization
 import Testing
 @testable import UnswapCore
 
-private final class MutableProcessSource: ProcessSource, Sendable {
+final class MutableProcessSource: ProcessSource, Sendable {
     private let snapshots: Mutex<[ProcessSnapshot]>
 
     init(_ snapshots: [ProcessSnapshot]) {
@@ -13,12 +13,12 @@ private final class MutableProcessSource: ProcessSource, Sendable {
         snapshots.withLock { $0 = newSnapshots }
     }
 
-    func snapshot(argvFor executableNames: Set<String>) async throws -> [ProcessSnapshot] {
+    func snapshot(argvFor selector: ArgvSelector) async throws -> [ProcessSnapshot] {
         snapshots.withLock { $0 }
     }
 }
 
-private final class SpyTerminator: ProcessTerminator, Sendable {
+final class SpyTerminator: ProcessTerminator, Sendable {
     struct Call: Sendable {
         let target: RevalidatedTarget
         let grace: Duration
@@ -39,7 +39,7 @@ private final class SpyTerminator: ProcessTerminator, Sendable {
     }
 }
 
-private func kotlinDaemon(
+func kotlinDaemon(
     pid: PID = 4150,
     start: UInt64 = 10,
     parentPID: PID = 1,
@@ -64,7 +64,7 @@ private func kotlinDaemon(
     )
 }
 
-private func makeSafeCandidate(
+func makeSafeCandidate(
     for snapshot: ProcessSnapshot,
     settings: CoreSettings = CoreSettings()
 ) -> SafeCandidate? {
@@ -86,7 +86,7 @@ private func makeSafeCandidate(
     let clock = FakeTimeSource(reading(3700))
 
     let executor = CleanupExecutor(source: source, terminator: terminator, time: clock, ownPID: 9999)
-    let result = await executor.execute(candidate, settings: CoreSettings())
+    let result = await executor.executeQuiet(candidate, settings: CoreSettings())
 
     #expect(result == .exited(daemon.id, .gradle))
     #expect(terminator.calls.count == 1)
@@ -116,13 +116,13 @@ private func makeSafeCandidate(
     let pidOne = try #require(makeSafeCandidate(for: systemDaemon))
     let terminator = SpyTerminator()
     let pidOneExecutor = CleanupExecutor(source: source, terminator: terminator, time: clock, ownPID: 9999)
-    let systemResult = await pidOneExecutor.execute(pidOne, settings: CoreSettings())
+    let systemResult = await pidOneExecutor.executeQuiet(pidOne, settings: CoreSettings())
     #expect(systemResult == .skipped(pidOne.identity, .gradle, .systemProcess))
 
     let selfExecutor = CleanupExecutor(
         source: source, terminator: terminator, time: clock, ownPID: validCandidate.identity.pid
     )
-    let selfResult = await selfExecutor.execute(validCandidate, settings: CoreSettings())
+    let selfResult = await selfExecutor.executeQuiet(validCandidate, settings: CoreSettings())
     #expect(selfResult == .skipped(validCandidate.identity, .gradle, .selfProcess))
     #expect(terminator.calls.isEmpty)
 }
@@ -136,10 +136,11 @@ private func makeSafeCandidate(
     let executor = CleanupExecutor(source: source, terminator: terminator, time: clock, ownPID: 9999)
 
     let protectedTool = CoreSettings(protectedTools: [.gradle])
-    #expect(await executor.execute(candidate, settings: protectedTool) == .skipped(daemon.id, .gradle, .protected))
+    #expect(await executor.executeQuiet(candidate, settings: protectedTool) == .skipped(daemon.id, .gradle, .protected))
 
     let protectedIdentity = CoreSettings(protectedIdentities: [daemon.id])
-    #expect(await executor.execute(candidate, settings: protectedIdentity) == .skipped(daemon.id, .gradle, .protected))
+    #expect(await executor.executeQuiet(candidate, settings: protectedIdentity)
+        == .skipped(daemon.id, .gradle, .protected))
     #expect(terminator.calls.isEmpty)
 }
 
@@ -151,7 +152,8 @@ private func makeSafeCandidate(
     let clock = FakeTimeSource(reading(3700))
     let executor = CleanupExecutor(source: source, terminator: terminator, time: clock, ownPID: 9999)
 
-    #expect(await executor.execute(candidate, settings: CoreSettings()) == .skipped(daemon.id, .gradle, .processExited))
+    #expect(await executor.executeQuiet(candidate, settings: CoreSettings())
+        == .skipped(daemon.id, .gradle, .processExited))
     #expect(terminator.calls.isEmpty)
 }
 
@@ -175,7 +177,7 @@ private func makeSafeCandidate(
     let clock = FakeTimeSource(reading(3700))
     let executor = CleanupExecutor(source: source, terminator: terminator, time: clock, ownPID: 9999)
 
-    let execSwapResult = await executor.execute(candidate, settings: CoreSettings())
+    let execSwapResult = await executor.executeQuiet(candidate, settings: CoreSettings())
     #expect(execSwapResult == .skipped(daemon.id, .gradle, .executableChanged))
     #expect(terminator.calls.isEmpty)
 }
@@ -189,7 +191,7 @@ private func makeSafeCandidate(
     let clock = FakeTimeSource(reading(3700))
     let executor = CleanupExecutor(source: source, terminator: terminator, time: clock, ownPID: 9999)
 
-    let inboundResult = await executor.execute(candidate, settings: CoreSettings())
+    let inboundResult = await executor.executeQuiet(candidate, settings: CoreSettings())
     if case .skipped(let id, .gradle, .becameActive(let evidence)) = inboundResult {
         #expect(id == daemon.id)
         #expect(evidence.contains { $0.code == .clientConnections })
@@ -202,7 +204,7 @@ private func makeSafeCandidate(
     clock.set(reading(3730))
     let rateResult = await executor.execute(
         candidate,
-        baseline: daemon,
+        baselines: [daemon.id: daemon],
         baselineTime: reading(3700),
         settings: CoreSettings()
     )
@@ -231,7 +233,7 @@ private func makeSafeCandidate(
         return .exited
     }
     let executor = CleanupExecutor(source: source, terminator: terminator, time: clock, ownPID: 9999)
-    let results = await executor.executeBatch([kotlinCandidate, gradleCandidate], settings: CoreSettings())
+    let results = await executor.executeBatchQuiet([kotlinCandidate, gradleCandidate], settings: CoreSettings())
 
     #expect(results == [
         .exited(gradle.id, .gradle),
@@ -245,7 +247,7 @@ private func makeSafeCandidate(
     let skipTerminator = SpyTerminator()
     let batchWithActiveGradle = await CleanupExecutor(
         source: source, terminator: skipTerminator, time: clock, ownPID: 9999
-    ).executeBatch([kotlinCandidate], settings: CoreSettings())
+    ).executeBatchQuiet([kotlinCandidate], settings: CoreSettings())
 
     if case .skipped(let id, .kotlinDaemon, .becameActive(let evidence)) = batchWithActiveGradle.first {
         #expect(id == kotlin.id)
@@ -264,7 +266,7 @@ private func makeSafeCandidate(
     let terminator = SpyTerminator { _, _ in .timedOut }
     let executor = CleanupExecutor(source: source, terminator: terminator, time: clock, ownPID: 9999)
 
-    let result = await executor.execute(candidate, settings: CoreSettings())
+    let result = await executor.executeQuiet(candidate, settings: CoreSettings())
     #expect(result == .timedOut(daemon.id, .gradle))
     #expect(terminator.calls.count == 1)
 }
@@ -278,22 +280,22 @@ private func makeSafeCandidate(
     let disabledSettings = CoreSettings(disabledRules: [.gradle])
     let disabledResult = await CleanupExecutor(
         source: MutableProcessSource([daemon]), terminator: terminator, time: clock, ownPID: 9999
-    ).execute(candidate, settings: disabledSettings)
+    ).executeQuiet(candidate, settings: disabledSettings)
     #expect(disabledResult == .skipped(daemon.id, .gradle, .protected))
 
     let unsupported = gradleDaemon(version: "10.0")
     let unsupportedResult = await CleanupExecutor(
         source: MutableProcessSource([unsupported]), terminator: terminator, time: clock, ownPID: 9999
-    ).execute(candidate, settings: CoreSettings())
+    ).executeQuiet(candidate, settings: CoreSettings())
     #expect(unsupportedResult == .skipped(daemon.id, .gradle, .identityChanged))
 
     struct FailingSource: ProcessSource {
         struct Boom: Error {}
-        func snapshot(argvFor executableNames: Set<String>) async throws -> [ProcessSnapshot] { throw Boom() }
+        func snapshot(argvFor selector: ArgvSelector) async throws -> [ProcessSnapshot] { throw Boom() }
     }
     let failedResult = await CleanupExecutor(
         source: FailingSource(), terminator: terminator, time: clock, ownPID: 9999
-    ).execute(candidate, settings: CoreSettings())
+    ).executeQuiet(candidate, settings: CoreSettings())
     if case .failed(let id, .gradle, _) = failedResult {
         #expect(id == daemon.id)
     } else {
@@ -340,7 +342,7 @@ private func makeSafeCandidate(
     let result = await CleanupExecutor(
         source: MutableProcessSource([building, kotlin]), terminator: terminator,
         time: FakeTimeSource(reading(3700)), ownPID: 9999
-    ).execute(candidate, settings: settings)
+    ).executeQuiet(candidate, settings: settings)
     guard case .skipped(_, .kotlinDaemon, .becameActive(let evidence)) = result else {
         Issue.record("expected Kotlin to be blocked by the busy Gradle daemon, got \(result)"); return
     }
@@ -364,7 +366,7 @@ private func makeSafeCandidate(
         }
     )
     let result = await executor.execute(
-        candidate, baseline: daemon, baselineTime: reading(3700), settings: CoreSettings()
+        candidate, baselines: [daemon.id: daemon], baselineTime: reading(3700), settings: CoreSettings()
     )
     #expect(result == .exited(daemon.id, .gradle))
     let slept = try #require(waited.withLock { $0 }.first)
@@ -374,25 +376,8 @@ private func makeSafeCandidate(
     // A window that is already long enough is measured as is.
     waited.withLock { $0 = [] }
     clock.set(reading(3710))
-    _ = await executor.execute(candidate, baseline: daemon, baselineTime: reading(3700), settings: CoreSettings())
+    _ = await executor.execute(
+        candidate, baselines: [daemon.id: daemon], baselineTime: reading(3700), settings: CoreSettings()
+    )
     #expect(waited.withLock { $0 }.isEmpty)
-}
-
-@Test func protectingAToolDuringABatchSparesTheRestOfTheBatch() async throws {
-    let gradle = gradleDaemon(pid: 4101, start: 1)
-    let kotlin = kotlinDaemon(pid: 4150, start: 2)
-    let gradleCandidate = try #require(makeSafeCandidate(for: gradle))
-    let kotlinCandidate = try #require(makeSafeCandidate(for: kotlin))
-    let settings = MutableSettings()
-    // The user protects Kotlin while Gradle is still inside its SIGTERM grace.
-    let terminator = SpyTerminator { target, _ in
-        if target.tool == .gradle { settings.set(CoreSettings(protectedTools: [.kotlinDaemon])) }
-        return .exited
-    }
-    let results = await CleanupExecutor(
-        source: MutableProcessSource([gradle, kotlin]), terminator: terminator,
-        time: FakeTimeSource(reading(3700)), ownPID: 9999
-    ).executeBatch([kotlinCandidate, gradleCandidate], settings: settings)
-    #expect(results == [.exited(gradle.id, .gradle), .skipped(kotlin.id, .kotlinDaemon, .protected)])
-    #expect(terminator.calls.map(\.target.tool) == [.gradle])
 }

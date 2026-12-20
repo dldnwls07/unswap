@@ -114,13 +114,16 @@ private func performObservedCleanup(identity: ProcessIdentity, diagnosis: Proces
         settings: settings
     )
     let recorder = CleanupRecorder(source: source, time: time, history: historyStore, registry: engine.registry)
-    let entry = await recorder.measureAndRecord(
-        result: result,
+    let recorded = await recorder.recordBatch(
+        results: [result],
         beforeSnapshots: observed.snapshots,
         settings: settings,
         measureDelay: .seconds(10)
     )
-    return reportOutcome(result: result, entry: entry, toolName: diagnosis.toolName)
+    if let error = recorded.writeError {
+        writeCLIStderr("Warning: could not save cleanup history: \(error.localizedDescription)")
+    }
+    return reportOutcome(result: result, entry: recorded.entries[0], toolName: diagnosis.toolName)
 }
 
 private func observeQuietCandidate(
@@ -130,9 +133,9 @@ private func observeQuietCandidate(
     settings: CoreSettings,
     engine: inout Engine
 ) async throws -> ObservationSnapshot? {
-    let argvNames = engine.registry.argvExecutableNames
+    let argvSelector = engine.registry.argvSelector
     var previousTime = time.now()
-    var previousSnapshots = try await source.snapshot(argvFor: argvNames)
+    var previousSnapshots = try await source.snapshot(argvFor: argvSelector)
     var states = engine.evaluate(previousSnapshots, at: previousTime, settings: settings)
     guard states[identity] != nil else {
         writeCLIStderr("PID \(identity.pid) exited before cleanup observation completed.")
@@ -147,7 +150,7 @@ private func observeQuietCandidate(
         let baselineTime = previousTime
         let baselineSnapshots = previousSnapshots
         let now = time.now()
-        let snapshots = try await source.snapshot(argvFor: argvNames)
+        let snapshots = try await source.snapshot(argvFor: argvSelector)
         states = engine.evaluate(snapshots, at: now, settings: settings)
 
         if let failure = stepFailure(state: states[identity], pid: identity.pid) {

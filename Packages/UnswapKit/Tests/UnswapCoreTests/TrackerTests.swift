@@ -8,7 +8,7 @@ private func run(_ engine: inout Engine, _ daemon: ProcessSnapshot, at time: Tim
 
 private struct ConstantSource: ProcessSource {
     let process: ProcessSnapshot
-    func snapshot(argvFor executableNames: Set<String>) -> [ProcessSnapshot] { [process] }
+    func snapshot(argvFor selector: ArgvSelector) -> [ProcessSnapshot] { [process] }
 }
 
 @Test func sixtyMinutesOfIdleWithFakeTime() async throws {
@@ -128,4 +128,24 @@ private struct ConstantSource: ProcessSource {
     #expect(engine.manualCandidates.isEmpty)
     #expect(run(&engine, daemon, at: reading(5430)) == .observing)
     #expect(run(&engine, daemon, at: reading(5460)) == .observing)
+}
+
+@Test func engineExposesWhatItJudgedAndSkipsDisabledRules() {
+    let daemon = gradleDaemon()
+    var engine = Engine()
+    _ = engine.evaluate([daemon], at: reading(0), settings: CoreSettings())
+    #expect(engine.latestMatches[daemon.id]?.match.tool == .gradle)
+    #expect(engine.latestMatches[daemon.id]?.support == GradleRule().support)
+
+    _ = engine.evaluate([daemon], at: reading(3), settings: CoreSettings(disabledRules: [.gradle]))
+    #expect(engine.latestMatches[daemon.id] == nil)
+    engine.resetActivity()
+    #expect(engine.latestMatches.isEmpty)
+}
+
+@Test func idleMinutesRangeMatchesTheThresholdRange() {
+    #expect(IdlePolicy.idleMinutesRange == 15...180)
+    #expect(IdlePolicy.clampedIdleMinutes(1) == 15)
+    #expect(IdlePolicy.clampedIdleMinutes(90) == 90)
+    #expect(IdlePolicy.clampedIdleMinutes(999) == 180)
 }

@@ -56,7 +56,7 @@ struct AppSettingsView: View {
             Section("Cleanup criteria") {
                 LabeledContent("Idle threshold") {
                     HStack(spacing: 6) {
-                        // Typed values are clamped to 15...180 by SettingsStore on save.
+                        // Typed values are clamped to IdlePolicy.idleMinutesRange on commit and save.
                         TextField("Idle threshold", value: $idleMinutesDraft, format: .number)
                             .labelsHidden()
                             .textFieldStyle(.roundedBorder)
@@ -73,7 +73,7 @@ struct AppSettingsView: View {
                             }
                         Text("min")
                             .foregroundStyle(.secondary)
-                        Stepper("Idle threshold", value: idleMinutesBinding, in: 15...180, step: 5)
+                        Stepper("Idle threshold", value: idleMinutesBinding, in: IdlePolicy.idleMinutesRange, step: 5)
                             .labelsHidden()
                     }
                 }
@@ -101,7 +101,7 @@ struct AppSettingsView: View {
                 Toggle("Protect Kotlin", isOn: protection(for: .kotlinDaemon))
             }
             Section("Detection only") {
-                ForEach([ToolID.node, .python, .mcp], id: \.self) { tool in
+                ForEach(RuleRegistry.standard.optionalRuleIDs, id: \.self) { tool in
                     Toggle(tool.displayName, isOn: detection(for: tool))
                 }
             }
@@ -148,7 +148,7 @@ struct AppSettingsView: View {
     }
 
     private func commitIdleMinutes() {
-        let clamped = min(max(idleMinutesDraft, 15), 180)
+        let clamped = IdlePolicy.clampedIdleMinutes(idleMinutesDraft)
         idleMinutesDraft = clamped
         guard clamped != monitor.idleMinutes else { return }
         monitor.updateGuardian(

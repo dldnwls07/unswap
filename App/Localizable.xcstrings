@@ -111,6 +111,26 @@
         }
       }
     },
+    "%lld processes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세스 %lld개"
+          }
+        }
+      }
+    },
+    "%lld processes in total": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세스 총 %lld개"
+          }
+        }
+      }
+    },
     "%lld ready to clean": {
       "localizations": {
         "ko": {
@@ -297,16 +317,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "지원하는 프로세스가 이 시간 동안 유휴 상태일 때 정리 기준을 충족할 수 있습니다."
-          }
-        }
-      }
-    },
-    "Active Gradle process detected": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "실행 중인 Gradle 프로세스 감지됨"
           }
         }
       }
@@ -571,16 +581,6 @@
         }
       }
     },
-    "Blocked by path safety check": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "경로 안전 검사에 의해 차단됨"
-          }
-        }
-      }
-    },
     "Blocked: Gradle process is active": {
       "localizations": {
         "ko": {
@@ -607,16 +607,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "차단됨: 설정에서 제외됨"
-          }
-        }
-      }
-    },
-    "Blocked: outside allow-listed caches": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "차단됨: 허용된 캐시 목록 외부"
           }
         }
       }
@@ -717,16 +707,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "CPU 활동이 기준보다 낮음"
-          }
-        }
-      }
-    },
-    "Cache folder not found on disk": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "디스크에서 캐시 폴더를 찾을 수 없음"
           }
         }
       }
@@ -911,16 +891,6 @@
         }
       }
     },
-    "Child processes": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "자식 프로세스"
-          }
-        }
-      }
-    },
     "Clean": {
       "localizations": {
         "ko": {
@@ -977,6 +947,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "정리 기록"
+          }
+        }
+      }
+    },
+    "Cleanup history could not be read. Clearing history in Settings resets it.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 기록을 읽지 못했습니다. 설정에서 기록을 지우면 초기화됩니다."
           }
         }
       }
@@ -2371,6 +2351,36 @@
         }
       }
     },
+    "Not checked: Gradle status": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인 안 함: Gradle 상태"
+          }
+        }
+      }
+    },
+    "Not checked: allow-listed path": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인 안 함: 허용 경로"
+          }
+        }
+      }
+    },
+    "Not checked: real folder": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인 안 함: 실제 폴더"
+          }
+        }
+      }
+    },
     "Not found on disk": {
       "localizations": {
         "ko": {
@@ -2727,6 +2737,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "프로세스 정보를 읽을 수 없습니다"
+          }
+        }
+      }
+    },
+    "Processes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세스"
           }
         }
       }
@@ -3201,6 +3221,16 @@
         }
       }
     },
+    "Safe to delete — but it was used in the last 24 hours.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "삭제해도 안전합니다 — 다만 최근 24시간 안에 쓰였습니다."
+          }
+        }
+      }
+    },
     "Safety checks": {
       "localizations": {
         "ko": {
@@ -3641,6 +3671,16 @@
         }
       }
     },
+    "The last cleanup could not be saved to history.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마지막 정리를 기록에 저장하지 못했습니다."
+          }
+        }
+      }
+    },
     "The next Gradle build can take longer while a new daemon starts.": {
       "localizations": {
         "ko": {
@@ -3781,12 +3821,32 @@
         }
       }
     },
+    "Total memory": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "총 메모리"
+          }
+        }
+      }
+    },
     "Trash recovery": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "휴지통 복구"
+          }
+        }
+      }
+    },
+    "Unavailable": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용할 수 없음"
           }
         }
       }

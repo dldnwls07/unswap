@@ -64,20 +64,12 @@ public struct CleanupExecutor: Sendable {
         self.sleeper = sleeper
     }
 
-    public func execute(
-        _ candidate: SafeCandidate,
-        baseline: ProcessSnapshot? = nil,
-        baselineTime: TimeReading? = nil,
-        settings: some SettingsSource
-    ) async -> CleanupResult {
-        let baselines = baseline.map { [candidate.identity: $0] } ?? [:]
-        return await execute(candidate, baselines: baselines, baselineTime: baselineTime, settings: settings)
-    }
-
+    /// `baselines` and `baselineTime` are the scan the candidates were judged on; revalidation measures
+    /// CPU and disk use since then, so they are required.
     public func executeBatch(
         _ candidates: [SafeCandidate],
-        baselines: [ProcessIdentity: ProcessSnapshot] = [:],
-        baselineTime: TimeReading? = nil,
+        baselines: [ProcessIdentity: ProcessSnapshot],
+        baselineTime: TimeReading,
         settings: some SettingsSource
     ) async -> [CleanupResult] {
         var seen: Set<ProcessIdentity> = []
@@ -103,7 +95,7 @@ public struct CleanupExecutor: Sendable {
     public func execute(
         _ candidate: SafeCandidate,
         baselines: [ProcessIdentity: ProcessSnapshot],
-        baselineTime: TimeReading? = nil,
+        baselineTime: TimeReading,
         settings: some SettingsSource
     ) async -> CleanupResult {
         await widenRateWindow(since: baselineTime)
@@ -115,7 +107,7 @@ public struct CleanupExecutor: Sendable {
 
         let snapshots: [ProcessSnapshot]
         do {
-            snapshots = try await source.snapshot(argvFor: registry.argvExecutableNames)
+            snapshots = try await source.snapshot(argvFor: registry.argvSelector)
         } catch {
             return .failed(candidate.identity, candidate.tool, error.localizedDescription)
         }
@@ -153,14 +145,14 @@ public struct CleanupExecutor: Sendable {
         let snapshots: [ProcessSnapshot]
         let tree: ProcessTree
         let baselines: [ProcessIdentity: ProcessSnapshot]
-        let baselineTime: TimeReading?
+        let baselineTime: TimeReading
         let now: TimeReading
         let settings: CoreSettings
 
         init(
             snapshots: [ProcessSnapshot],
             baselines: [ProcessIdentity: ProcessSnapshot],
-            baselineTime: TimeReading?,
+            baselineTime: TimeReading,
             now: TimeReading,
             settings: CoreSettings
         ) {
@@ -206,7 +198,11 @@ public struct CleanupExecutor: Sendable {
 
         let activeTools = detectActiveTools(in: context)
         let finalContext = RuleContext(tree: context.tree, activeTools: activeTools)
-        let liveEvidence = rateEvidence(for: live, in: context) + liveRule.evidence(for: live, ctx: finalContext)
+        // Without its own baseline, or with no awake time since it, the candidate's CPU and disk use
+        // cannot be shown quiet, so it is not idle.
+        let measurable = context.baselines[live.id] != nil && context.now.suspending > context.baselineTime.suspending
+        let rates = measurable ? rateEvidence(for: live, in: context) : [Evidence(.cpuRate, pointsToIdle: false)]
+        let liveEvidence = rates + liveRule.evidence(for: live, ctx: finalContext)
         let active = liveEvidence.filter { !$0.pointsToIdle }
         guard active.isEmpty else {
             return .skip(.becameActive(active))
@@ -236,11 +232,8 @@ public struct CleanupExecutor: Sendable {
     }
 
     private func rateEvidence(for process: ProcessSnapshot, in context: RevalidationContext) -> [Evidence] {
-        guard let baseline = context.baselines[process.id],
-              let baselineTime = context.baselineTime else {
-            return []
-        }
-        let awake = context.now.suspending - baselineTime.suspending
+        guard let baseline = context.baselines[process.id] else { return [] }
+        let awake = context.now.suspending - context.baselineTime.suspending
         guard awake > .zero else { return [] }
         let cpu = process.cpuTime > baseline.cpuTime ? (process.cpuTime - baseline.cpuTime) / awake * 100 : 0
         let ioBytes = process.diskIOBytes > baseline.diskIOBytes
@@ -253,8 +246,7 @@ public struct CleanupExecutor: Sendable {
     }
 
     /// A click or auto batch right after a scan leaves a window of milliseconds; wait until it is long enough.
-    private func widenRateWindow(since baselineTime: TimeReading?) async {
-        guard let baselineTime else { return }
+    private func widenRateWindow(since baselineTime: TimeReading) async {
         let window = time.now().suspending - baselineTime.suspending
         if window < policy.minRateWindow { try? await sleeper(policy.minRateWindow - window) }
     }

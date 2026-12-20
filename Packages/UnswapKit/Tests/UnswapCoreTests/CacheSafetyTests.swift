@@ -11,6 +11,7 @@ private final class FakeFileSystemGuard: FileSystemGuard, Sendable {
         var resolvedPaths: [String: String] = [:]
         var trashedPaths: [String] = []
         var removedPaths: [String] = []
+        var trashFails = false
     }
 
     private let state: Mutex<State>
@@ -31,6 +32,10 @@ private final class FakeFileSystemGuard: FileSystemGuard, Sendable {
 
     var trashedPaths: [String] { state.withLock { $0.trashedPaths } }
     var removedPaths: [String] { state.withLock { $0.removedPaths } }
+
+    func failTrash() {
+        state.withLock { $0.trashFails = true }
+    }
 
     func addSymlink(_ path: String) {
         state.withLock { _ = $0.symlinkPaths.insert(path) }
@@ -55,6 +60,8 @@ private final class FakeFileSystemGuard: FileSystemGuard, Sendable {
     }
 
     func trashItem(atPath path: String) throws {
+        struct TrashFailed: Error {}
+        if state.withLock({ $0.trashFails }) { throw TrashFailed() }
         state.withLock { $0.trashedPaths.append(path) }
     }
 
@@ -216,6 +223,14 @@ private let testHome = "/Users/dev"
     #expect(DevToolCacheCatalog.gradleOwnerState(from: nil) == .unknown("process list unavailable"))
     #expect(DevToolCacheCatalog.gradleOwnerState(from: [gradleDaemon()]) == .present("pid 4101 (GradleDaemon)"))
     #expect(DevToolCacheCatalog.gradleOwnerState(from: []) == .absent)
+    // A java process whose argv could not be read may be a Gradle daemon, so cleanup must not proceed.
+    let unreadJava = ProcessSnapshot(
+        id: ProcessIdentity(pid: 4160, startMicros: 3), parentPID: 1, executablePath: "/usr/bin/java",
+        arguments: [], cpuTime: .zero, diskIOBytes: 0, physFootprint: 0, listeningPorts: [],
+        establishedConnections: 0, argumentsUnreadable: true)
+    #expect(DevToolCacheCatalog.gradleOwnerState(from: [unreadJava]) == .unknown("arguments unreadable for pid 4160"))
+    #expect(DevToolCacheCatalog.gradleOwnerState(from: [unreadJava, gradleDaemon()])
+        == .present("pid 4101 (GradleDaemon)"))
     let kotlinOnly = ProcessSnapshot(
         id: ProcessIdentity(pid: 4150, startMicros: 2), parentPID: 1, executablePath: "/usr/bin/java",
         arguments: ["java", "-cp", "/c/kotlin-daemon-embeddable-2.1.0.jar",
@@ -296,4 +311,38 @@ private let testHome = "/Users/dev"
         }
         Issue.record("expected Poetry cache/artifacts path \(allowed) to be cleanable")
     }
+}
+
+@Test func failedMoveToTrashNeverFallsBackToDeleting() async {
+    let swiftCache = "\(testHome)/Library/Caches/org.swift.swiftpm"
+    let fileSystem = FakeFileSystemGuard(existing: [swiftCache])
+    fileSystem.failTrash()
+    let sink = CacheCleanupSink(fileSystem: fileSystem, home: testHome, gradleOwnerProbe: { .absent })
+
+    guard case .failed = await sink.clean(path: swiftCache) else {
+        Issue.record("expected .failed")
+        return
+    }
+    #expect(fileSystem.trashedPaths.isEmpty)
+    #expect(fileSystem.removedPaths.isEmpty)
+}
+
+@Test func checkOutcomesFollowTheSinkOrder() {
+    let order = CacheSafetyCheck.allCases
+    #expect(order.map { $0.outcome(for: nil) } == [.passed, .passed, .passed, .passed])
+    // Excluded by the user fails the allow-list step; the folder and Gradle checks never ran.
+    #expect(order.map { $0.outcome(for: .excludedByUser) } == [.passed, .failed, .notChecked, .notChecked])
+    #expect(order.map { $0.outcome(for: .symlinkInPath) } == [.passed, .passed, .failed, .notChecked])
+    #expect(order.map { $0.outcome(for: .ownerActive("pid 1")) } == [.passed, .passed, .passed, .failed])
+    #expect(order.map { $0.outcome(for: .sensitivePathProtected) } == [.failed, .notChecked, .notChecked, .notChecked])
+}
+
+@Test func cacheUsageRecencyBoundaries() {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let ago = { (seconds: TimeInterval) in CacheUsageRecency(lastModifiedAt: now - seconds, now: now) }
+    #expect(CacheUsageRecency(lastModifiedAt: nil, now: now) == .normal)
+    #expect(ago(60) == .recent)
+    #expect(ago(24 * 60 * 60) == .normal)
+    #expect(ago(14 * 24 * 60 * 60 - 1) == .normal)
+    #expect(ago(14 * 24 * 60 * 60) == .stale)
 }

@@ -68,6 +68,33 @@ private func match(_ process: ProcessSnapshot) -> ToolMatch? {
     #expect(GradleRule().evidence(for: client, ctx: ctx).contains { $0.code == .clientConnections && !$0.pointsToIdle })
 }
 
+@Test func unreadableSocketsNeverCountAsNoClients() {
+    let daemon = gradleDaemon()
+    let unread = ProcessSnapshot(
+        id: daemon.id, parentPID: daemon.parentPID, executablePath: daemon.executablePath,
+        arguments: daemon.arguments, cpuTime: .zero, diskIOBytes: 0, physFootprint: 0,
+        listeningPorts: [], establishedConnections: 0, socketsUnreadable: true)
+    let ctx = RuleContext(tree: ProcessTree([unread]))
+    for evidence in [GradleRule().evidence(for: unread, ctx: ctx), KotlinDaemonRule().evidence(for: unread, ctx: ctx)] {
+        #expect(evidence.contains { $0.code == .clientConnections && !$0.pointsToIdle })
+    }
+    // A java process whose argv could not be read may be the Gradle daemon a Kotlin daemon serves.
+    let kotlin = ProcessSnapshot(
+        id: ProcessIdentity(pid: 4150, startMicros: 2), parentPID: 1, executablePath: "/usr/bin/java",
+        arguments: ["java", KotlinDaemonRule.mainClass], cpuTime: .zero, diskIOBytes: 0, physFootprint: 0,
+        listeningPorts: [], establishedConnections: 0)
+    let unreadJava = ProcessSnapshot(
+        id: ProcessIdentity(pid: 4160, startMicros: 3), parentPID: 1, executablePath: "/usr/bin/java",
+        arguments: [], cpuTime: .zero, diskIOBytes: 0, physFootprint: 0, listeningPorts: [],
+        establishedConnections: 0, argumentsUnreadable: true)
+    let related = { (tree: [ProcessSnapshot]) in
+        KotlinDaemonRule().evidence(for: kotlin, ctx: RuleContext(tree: ProcessTree(tree)))
+            .first { $0.code == .relatedToolActive }?.pointsToIdle
+    }
+    #expect(related([kotlin]) == true)
+    #expect(related([kotlin, unreadJava]) == false)
+}
+
 @Test func extractsDirectMCPDetails() {
     let dataAgent = ProcessSnapshot(
         id: ProcessIdentity(pid: 1017, startMicros: 1),
@@ -215,4 +242,17 @@ private func match(_ process: ProcessSnapshot) -> ToolMatch? {
     #expect(tree.launchGroups([10: .observing, 11: .observing]).first?.representative == 10)
     // A protected root keeps showing Protected, matching its "Remove tool protection" button.
     #expect(tree.launchGroups([10: .protected, 11: .active([])]).first?.representative == 10)
+}
+
+@Test func argvSelectorCoversPrefixRulesAndCase() {
+    let selects = RuleRegistry.standard.argvSelector.matches
+    // Python is matched by prefix, so an exact-name set never read argv for `python3.12`.
+    for name in ["java", "node", "npx", "uvx", "python3", "python3.12", "Python", "Node"] {
+        #expect(selects(name), "\(name)")
+    }
+    for name in ["zsh", "Finder", "ruby"] {
+        #expect(!selects(name), "\(name)")
+    }
+    let literal: ArgvSelector = ["java"]
+    #expect(literal.matches("java") && !literal.matches("node"))
 }

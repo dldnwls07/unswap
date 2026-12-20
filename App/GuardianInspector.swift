@@ -106,12 +106,12 @@ struct GuardianInspectorPane: View {
                 }
             }
             LabeledContent("PID") { Text(verbatim: "\(Int(process.id.pid))").monospacedDigit() }
-            LabeledContent("Memory") {
+            LabeledContent(process.childCount > 0 ? "Total memory" : "Memory") {
                 Text(verbatim: guardianBytes(process.memoryBytes)).rollingNumber(value: process.memoryBytes)
             }
             if process.childCount > 0 {
-                LabeledContent("Child processes") {
-                    Text(verbatim: "\(process.childCount)").rollingNumber(value: process.childCount)
+                LabeledContent("Processes") {
+                    Text(verbatim: "\(process.processCount)").rollingNumber(value: process.processCount)
                 }
             }
             if let idle = process.idleDuration {
@@ -161,7 +161,7 @@ struct GuardianInspectorPane: View {
                             withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) {
                                 armedIdentity = nil
                             }
-                            Task { await monitor.clean(identity: process.id) }
+                            Task { await monitor.clean(identity: process.id, tool: process.match.tool) }
                         }
                         .unswapProminentButtonStyle()
                         .disabled(!monitor.canClean)
@@ -278,6 +278,7 @@ struct GuardianProcessRow: View {
                 .foregroundStyle(.secondary)
                 .rollingNumber(value: process.memoryBytes)
         }
+        .accessibilityElement(children: .combine)
     }
 
     private var iconStyle: Color {
@@ -314,14 +315,18 @@ struct GuardianProcessRow: View {
         HStack(spacing: 4) {
             Text(process.match.tool.displayName)
             if let parent = process.descriptor.parentName {
-                Text("·")
+                Text("·").accessibilityHidden(true)
                 Text(verbatim: parent)
             }
             if !compact, let project = process.distinctProjectName {
-                Text("·")
+                Text("·").accessibilityHidden(true)
                 Text(verbatim: project)
             }
-            Text("·")
+            if process.childCount > 0 {
+                Text("·").accessibilityHidden(true)
+                Text("\(process.processCount) processes")
+            }
+            Text("·").accessibilityHidden(true)
             Text(process.status)
         }
         .foregroundStyle(.secondary)

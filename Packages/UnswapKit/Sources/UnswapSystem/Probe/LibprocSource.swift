@@ -7,8 +7,8 @@ public struct LibprocSource: ProcessSource {
 
     public init() {}
 
-    public func snapshot(argvFor executableNames: Set<String>) async throws -> [ProcessSnapshot] {
-        try await snapshot(collectArguments: executableNames.contains)
+    public func snapshot(argvFor selector: ArgvSelector) async throws -> [ProcessSnapshot] {
+        try await snapshot(collectArguments: selector.matches)
     }
 
     public func snapshot(collectArguments: (String) -> Bool) async throws -> [ProcessSnapshot] {
@@ -73,14 +73,16 @@ public struct LibprocSource: ProcessSource {
             id: ProcessIdentity(pid: pid, startMicros: info.pbi_start_tvsec * 1_000_000 + info.pbi_start_tvusec),
             parentPID: PID(bitPattern: latest.pbi_ppid),
             executablePath: executable,
-            arguments: arguments,
+            arguments: arguments ?? [],
             cpuTime: .nanoseconds(MachTime.nanoseconds(forTicks: usage.ri_user_time + usage.ri_system_time)),
             diskIOBytes: usage.ri_diskio_bytesread + usage.ri_diskio_byteswritten,
             physFootprint: usage.ri_phys_footprint,
-            listeningPorts: sockets.listeningPorts,
-            establishedConnections: sockets.establishedConnections,
-            inboundConnections: sockets.inboundConnections,
-            workingDirectory: workingDirectory
+            listeningPorts: sockets?.listeningPorts ?? [],
+            establishedConnections: sockets?.establishedConnections ?? 0,
+            inboundConnections: sockets?.inboundConnections ?? 0,
+            workingDirectory: workingDirectory,
+            argumentsUnreadable: arguments == nil,
+            socketsUnreadable: sockets == nil
         )
     }
 
@@ -102,16 +104,17 @@ public struct LibprocSource: ProcessSource {
         return path?.isEmpty == false ? path : nil
     }
 
-    private func readArguments(_ pid: PID, capacity: Int) -> [String] {
-        guard capacity > 0 else { return [] }
+    /// nil when argv cannot be read or parsed; that is not the same as "no arguments".
+    private func readArguments(_ pid: PID, capacity: Int) -> [String]? {
+        guard capacity > 0 else { return nil }
         var mib = [CTL_KERN, KERN_PROCARGS2, pid]
         var bytes = [UInt8](repeating: 0, count: capacity + MemoryLayout<Int32>.size)
         var size = bytes.count
         let result = bytes.withUnsafeMutableBytes {
             sysctl(&mib, UInt32(mib.count), $0.baseAddress, &size, nil, 0)
         }
-        guard result == 0, size <= bytes.count else { return [] }
+        guard result == 0, size <= bytes.count else { return nil }
         bytes.removeLast(bytes.count - size)
-        return ProcArgs.parse(bytes) ?? []
+        return ProcArgs.parse(bytes)
     }
 }

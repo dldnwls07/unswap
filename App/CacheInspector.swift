@@ -107,7 +107,7 @@ struct CacheInspectorPane: View {
     private func verdictCallout(for entry: CacheEntryStatus) -> some View {
         let verdict = entry.verdict
         return VerdictCallout(tone: verdict.tone, accessibilityID: UnswapAccessibilityID.cacheInspectorVerdict) {
-            Label(verdict.headline, systemImage: verdict.symbolName)
+            Label(headline(for: entry), systemImage: verdict.symbolName)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(verdict.tint)
                 .morphSymbol()
@@ -178,44 +178,39 @@ struct CacheInspectorPane: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// Shows Core's check outcomes in its order: checks after the one that failed never ran.
     private func safetyChecksSection(for entry: CacheEntryStatus) -> some View {
-        let allowListed = isAllowListed(for: entry)
-        let nonSensitive = isNonSensitive(for: entry)
-        let pathSafe = isPathSafe(for: entry)
-        return VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 6) {
             Text("Safety checks")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-            safetyCheckRow(
-                allowListed ? "Allow-listed developer cache path" : "Blocked: outside allow-listed caches",
-                passed: allowListed
-            )
-            safetyCheckRow(
-                nonSensitive
-                    ? "Excludes source code and credential files"
-                    : "Blocked: protected user or credential path",
-                passed: nonSensitive
-            )
-            safetyCheckRow(
-                pathCheckLabel(for: entry, passed: pathSafe),
-                passed: pathSafe
-            )
-            if entry.root.requiresGradleAbsent {
-                let gradleIdle = isGradleAbsent(for: entry)
-                safetyCheckRow(
-                    gradleIdle ? "No active Gradle daemon running" : "Active Gradle process detected",
-                    passed: gradleIdle
-                )
+            ForEach(CacheSafetyCheck.allCases.filter { $0 != .ownerAbsent || entry.root.requiresGradleAbsent },
+                    id: \.self) { check in
+                safetyCheckRow(check, outcome: check.outcome(for: entry.refusalReason), refusal: entry.refusalReason)
             }
         }
     }
 
-    private func safetyCheckRow(_ title: LocalizedStringKey, passed: Bool) -> some View {
-        Label(title, systemImage: passed ? "checkmark" : "xmark")
+    private func safetyCheckRow(
+        _ check: CacheSafetyCheck, outcome: CacheCheckOutcome, refusal: CacheRefusalReason?
+    ) -> some View {
+        let title: LocalizedStringKey = switch outcome {
+        case .passed: check.passedTitle
+        case .failed: check == .notSensitive
+            ? "Blocked: protected user or credential path" : refusal?.displayMessage ?? check.passedTitle
+        case .notChecked: check.notCheckedTitle
+        }
+        let symbol = switch outcome {
+        case .passed: "checkmark"
+        case .failed: "xmark"
+        case .notChecked: "minus"
+        }
+        return Label(title, systemImage: symbol)
             .font(.caption)
-            .foregroundStyle(passed ? Color.primary : CacheVerdict.caution.tint)
+            .foregroundStyle(outcome == .failed ? CacheVerdict.caution.tint
+                : outcome == .passed ? Color.primary : Color.secondary)
             .morphSymbol()
-            .motionStateAnimation(value: passed)
+            .motionStateAnimation(value: outcome)
     }
 }
 
@@ -309,6 +304,14 @@ private extension CacheInspectorPane {
         }
     }
 
+    /// "Yes, delete now" read as a contradiction of the re-download notice under it for a cache used today.
+    func headline(for entry: CacheEntryStatus) -> LocalizedStringKey {
+        guard entry.verdict == .safe, recencyOrSizeNotice(for: entry) != nil, entry.usageRecency() == .recent else {
+            return entry.verdict.headline
+        }
+        return "Safe to delete — but it was used in the last 24 hours."
+    }
+
     func recencyOrSizeNotice(for entry: CacheEntryStatus) -> LocalizedStringKey? {
         guard entry.canClean, entry.sizeBytes > 0 || entry.fileCount > 0 else { return nil }
         switch entry.usageRecency() {
@@ -324,41 +327,28 @@ private extension CacheInspectorPane {
         }
     }
 
-    func isAllowListed(for entry: CacheEntryStatus) -> Bool {
-        switch entry.refusalReason {
-        case .outsideHome, .notInAllowList, .excludedByUser: false
-        default: true
-        }
-    }
-
-    func isNonSensitive(for entry: CacheEntryStatus) -> Bool {
-        switch entry.refusalReason {
-        case .sensitivePathProtected, .containerUserFolderAlias: false
-        default: true
-        }
-    }
-
-    func isPathSafe(for entry: CacheEntryStatus) -> Bool {
-        switch entry.refusalReason {
-        case nil, .ownerActive, .ownerUnknown: true
-        default: false
-        }
-    }
-
-    func pathCheckLabel(for entry: CacheEntryStatus, passed: Bool) -> LocalizedStringKey {
-        if passed { return "Verified real folder (not a symlink)" }
-        if entry.refusalReason == .missing { return "Cache folder not found on disk" }
-        return "Blocked by path safety check"
-    }
-
-    func isGradleAbsent(for entry: CacheEntryStatus) -> Bool {
-        if case .ownerActive = entry.refusalReason { return false }
-        if case .ownerUnknown = entry.refusalReason { return false }
-        return true
-    }
-
     func lastModifiedText(for entry: CacheEntryStatus) -> Text {
         guard let date = entry.lastModifiedAt else { return Text("Unknown") }
         return Text(date, format: .relative(presentation: .named, unitsStyle: .abbreviated))
+    }
+}
+
+private extension CacheSafetyCheck {
+    var passedTitle: LocalizedStringKey {
+        switch self {
+        case .notSensitive: "Excludes source code and credential files"
+        case .allowListed: "Allow-listed developer cache path"
+        case .realFolder: "Verified real folder (not a symlink)"
+        case .ownerAbsent: "No active Gradle daemon running"
+        }
+    }
+
+    var notCheckedTitle: LocalizedStringKey {
+        switch self {
+        case .notSensitive: passedTitle  // the first check always runs
+        case .allowListed: "Not checked: allow-listed path"
+        case .realFolder: "Not checked: real folder"
+        case .ownerAbsent: "Not checked: Gradle status"
+        }
     }
 }

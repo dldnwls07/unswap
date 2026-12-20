@@ -34,14 +34,14 @@ public actor FixtureProcessSource: ProcessSource {
     }
 
     /// Returns the current step and advances; repeats the last step once exhausted.
-    public func snapshot(argvFor executableNames: Set<String>) -> [ProcessSnapshot] {
+    public func snapshot(argvFor selector: ArgvSelector) -> [ProcessSnapshot] {
         let step = steps[min(index, steps.count - 1)]
         index += 1
         return step.processes.map { proc in
             let name = (proc.exe.split(separator: "/").last.map(String.init) ?? proc.exe).lowercased()
             return ProcessSnapshot(
                 id: ProcessIdentity(pid: proc.pid, startMicros: proc.startMicros), parentPID: proc.ppid,
-                executablePath: proc.exe, arguments: executableNames.contains(name) ? proc.argv : [],
+                executablePath: proc.exe, arguments: selector.matches(name) ? proc.argv : [],
                 cpuTime: .nanoseconds(proc.cpuNs), diskIOBytes: proc.ioBytes, physFootprint: proc.footprint,
                 listeningPorts: proc.listen, establishedConnections: proc.established,
                 inboundConnections: proc.inbound ?? 0)

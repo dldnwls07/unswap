@@ -150,9 +150,16 @@ struct DashboardView: View {
     @ViewBuilder
     private var processesSummaryText: some View {
         if let rows = monitor.processes {
-            let readyCount = rows.filter(\.ready).count
+            let readyCount = monitor.readyCount
+            let processCount = rows.reduce(0) { $0 + $1.processCount }
             VStack(alignment: .trailing, spacing: 2) {
                 Text("\(rows.count) detected").rollingNumber(value: rows.count)
+                if processCount > rows.count {
+                    Text("\(processCount) processes in total")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .rollingNumber(value: processCount)
+                }
                 if readyCount > 0 {
                     Text("\(readyCount) ready to clean")
                         .font(.caption)
@@ -201,7 +208,9 @@ struct DashboardView: View {
                 let count = monitor.history.count
                 let totalReclaimed = monitor.history.reduce(UInt64(0)) { $0 &+ ($1.reclaimedMemoryBytes ?? 0) }
                 Group {
-                    if totalReclaimed > 0 {
+                    if monitor.historyIssue == .notRead {
+                        Text("Unavailable")
+                    } else if totalReclaimed > 0 {
                         Text("\(count) records · \(guardianBytes(totalReclaimed)) reclaimed")
                     } else {
                         Text("\(count) records")

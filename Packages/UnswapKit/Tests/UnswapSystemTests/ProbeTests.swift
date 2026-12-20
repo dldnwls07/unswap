@@ -81,10 +81,18 @@ private func procArgsBuffer(argc: Int32, path: String = "/bin/tool", payload: St
     #expect(current.id.startMicros > 0)
     #expect(current.physFootprint > 0)
     #expect(current.arguments.isEmpty)
+    // argv not requested is empty, not unreadable; our own sockets are always readable.
+    #expect(!current.argumentsUnreadable && !current.socketsUnreadable)
 
     let withArgs = try await source.snapshot(argvFor: [current.executableName])
     let currentWithArgs = try #require(withArgs.first { $0.id == current.id })
     #expect(currentWithArgs.arguments.first == CommandLine.arguments.first)
+    #expect(!currentWithArgs.argumentsUnreadable)
+}
+
+@Test func socketReadFailureIsNilNotEmpty() {
+    #expect(SocketInspector.read(Int32.max) == nil)
+    #expect(SocketInspector.read(getpid()) != nil)
 }
 
 @Test func memoryReaderReturnsValidStatsAndCachesHandles() async throws {
@@ -218,7 +226,7 @@ private func procArgsBuffer(argc: Int32, path: String = "/bin/tool", payload: St
 private struct FailingPrimarySource: ProcessSource {
     let error: any Error
 
-    func snapshot(argvFor executableNames: Set<String>) async throws -> [ProcessSnapshot] {
+    func snapshot(argvFor selector: ArgvSelector) async throws -> [ProcessSnapshot] {
         throw error
     }
 }
@@ -231,7 +239,7 @@ private final class SpyFallbackSource: ProcessSource, Sendable {
         self.result = result
     }
 
-    func snapshot(argvFor executableNames: Set<String>) async throws -> [ProcessSnapshot] {
+    func snapshot(argvFor selector: ArgvSelector) async throws -> [ProcessSnapshot] {
         called.withLock { $0 = true }
         return result
     }

@@ -254,3 +254,19 @@ private func historyTestEntry(epoch: Int64, pid: PID, outcome: CleanupHistoryOut
     try keptLine.write(to: fileURL, options: .atomic)
     #expect(try await store.recent(limit: 10) == [first])
 }
+
+@Test func unreadableHistoryThrowsInsteadOfLookingEmpty() async throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let fileURL = directory.appendingPathComponent("history.jsonl")
+    try Data([0xFF, 0xFE, 0xFD]).write(to: fileURL)
+    await #expect(throws: (any Error).self) {
+        _ = try await JSONLHistoryStore(fileURL: fileURL).recent(limit: 10)
+    }
+    // Valid UTF-8 where no line decodes is unreadable too, not "no history".
+    try Data("{\"schemaVersion\": 99}\nnot json\n".utf8).write(to: fileURL)
+    await #expect(throws: (any Error).self) {
+        _ = try await JSONLHistoryStore(fileURL: fileURL).recent(limit: 10)
+    }
+}
