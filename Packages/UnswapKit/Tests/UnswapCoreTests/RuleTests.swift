@@ -192,3 +192,27 @@ private func match(_ process: ProcessSnapshot) -> ToolMatch? {
         #expect(descriptor.detail?.contains("SYNTHETIC_SECRET") != true, "\(argv[1]): \(descriptor.detail ?? "nil")")
     }
 }
+
+@Test func launchGroupShowsTheBusyServerInsteadOfItsIdleWrapper() {
+    func process(_ pid: PID, parent: PID) -> ProcessSnapshot {
+        ProcessSnapshot(id: ProcessIdentity(pid: pid, startMicros: 1), parentPID: parent,
+                        executablePath: "/opt/homebrew/bin/node", arguments: [], cpuTime: .zero, diskIOBytes: 0,
+                        physFootprint: 0, listeningPorts: [], establishedConnections: 0)
+    }
+    // npm run dev (10) → next-server (11) → helper (12); 20 is unrelated, 30 has an unlisted parent (1).
+    let tree = ProcessTree([process(10, parent: 1), process(11, parent: 10), process(12, parent: 11),
+                            process(20, parent: 1), process(30, parent: 1)])
+    let groups = tree.launchGroups([
+        10: .idle(idleFor: .seconds(300), candidate: false), 11: .active([]), 12: .observing,
+        20: .idle(idleFor: .seconds(300), candidate: false), 30: .observing
+    ])
+    #expect(groups == [
+        LaunchGroup(root: 10, representative: 11, members: [10, 11, 12]),
+        LaunchGroup(root: 20, representative: 20, members: [20]),
+        LaunchGroup(root: 30, representative: 30, members: [30])
+    ])
+    // On a tie the root stays the representative.
+    #expect(tree.launchGroups([10: .observing, 11: .observing]).first?.representative == 10)
+    // A protected root keeps showing Protected, matching its "Remove tool protection" button.
+    #expect(tree.launchGroups([10: .protected, 11: .active([])]).first?.representative == 10)
+}

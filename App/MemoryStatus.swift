@@ -29,6 +29,8 @@ final class UnswapMonitor {
     private(set) var lastCleanupResult: CleanupResult?
     private(set) var lastBatchSummary: BatchCleanupSummary?
     private(set) var scanDelayed = false
+    /// Rows were judged with settings that changed since; cleanup waits for the rescan.
+    private(set) var rowsPredateSettings = false
     private(set) var history: [CleanupHistoryEntry] = []
     private var historyWrites = 0
     private var clearingHistory = false
@@ -53,8 +55,8 @@ final class UnswapMonitor {
 
     var isCleaning: Bool { cleaningIdentity != nil || cleaningBatch }
     var canClearHistory: Bool { !isCleaning && historyWrites == 0 && !clearingHistory }
-    /// Paused rows are stale judgments, so cleanup waits until scanning resumes.
-    var canClean: Bool { !isCleaning && !isPaused }
+    /// Paused rows and rows judged under old settings are stale, so cleanup waits for a fresh scan.
+    var canClean: Bool { !isCleaning && !isPaused && !rowsPredateSettings }
 
     init() {
         startPolling()
@@ -112,11 +114,12 @@ final class UnswapMonitor {
     }
 
     /// Keeps the current rows until the rescan replaces them: clearing them left a spinner while paused
-    /// and made every stepper click flash. Cleanup rereads settings before each SIGTERM anyway.
+    /// and made every stepper click flash. Their ready state used the old threshold, so cleanup waits.
     private func applyGuardianSettings() {
         settings = settingsStore.current()
         autoCleanEnabled = settingsStore.autoCleanEnabled
         processScanFailed = false
+        rowsPredateSettings = processes != nil
         startPolling()
     }
 
@@ -217,7 +220,7 @@ final class UnswapMonitor {
 
     private func startPolling(scanNow: Bool = true) {
         polling?.cancel()
-        guard !isPaused else { return }
+        guard !isPaused, !isCleaning else { return }
         let interval: Duration = .seconds(visibleSurfaces.isEmpty ? 30 : 3)
         let guardian = guardian
         let reader = memoryReader
@@ -225,8 +228,9 @@ final class UnswapMonitor {
             if !scanNow { do { try await Task.sleep(for: interval) } catch { return } }
             while let settings = self?.settings, !Task.isCancelled {
                 self?.triggerDueUpdateCheckIfNeeded()
-                await self?.pollMemory(using: reader)
+                // Processes first: the disk read can be slow, and a rescan after cleanup waits on the rows.
                 await self?.pollProcesses(using: guardian, settings: settings)
+                await self?.pollMemory(using: reader)
                 do { try await Task.sleep(for: interval) } catch { return }
             }
         }
@@ -252,6 +256,7 @@ final class UnswapMonitor {
             let rows = try await guardian.scan(settings: settings)
             guard !Task.isCancelled else { return }
             processes = rows
+            rowsPredateSettings = false
             processScanFailed = false
             consecutiveProcessScanFailures = 0
             scanDelayed = false

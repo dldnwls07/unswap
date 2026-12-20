@@ -161,34 +161,32 @@ actor GuardianScanner {
         return Self.foldingLaunchedChildren(rows, tree: tree).sorted(by: sortOrder)
     }
 
-    /// A detect-only server and what it launched (`npm exec` wrapper → server → helper) show as one row:
-    /// the topmost keeps its title and its own Core state, and adds the children's memory and count.
+    /// Detect-only rows fold by `ProcessTree.launchGroups`: the root keeps its title, the row shows the most
+    /// active member's Core state and every member's ports, memory, and connections.
     /// Gradle and Kotlin rows are cleanup targets and never fold.
     private static func foldingLaunchedChildren(_ rows: [GuardianProcess], tree: ProcessTree) -> [GuardianProcess] {
         let detectOnly = Dictionary(
             rows.filter { !$0.cleanupTool }.map { ($0.id.pid, $0) }, uniquingKeysWith: { first, _ in first })
-        func top(of pid: PID) -> PID {
-            var current = pid
-            for _ in 0..<32 {  // ppid chains are short; the bound only guards a corrupt snapshot.
-                guard let parent = tree.processes[current]?.parentPID, parent != current,
-                      detectOnly[parent] != nil else { break }
-                current = parent
-            }
-            return current
+        let folded = tree.launchGroups(detectOnly.mapValues(\.state)).compactMap { group -> GuardianProcess? in
+            guard let root = detectOnly[group.root], let shown = detectOnly[group.representative] else { return nil }
+            let members = group.members.compactMap { detectOnly[$0] }
+            return GuardianProcess(
+                id: root.id,
+                match: root.match,
+                descriptor: root.descriptor,
+                state: shown.state,
+                evidence: shown.evidence,
+                canCleanVersion: root.canCleanVersion,
+                canCleanManually: root.canCleanManually,
+                memoryBytes: members.reduce(0) { $0 &+ $1.memoryBytes },
+                childCount: members.count - 1,
+                listeningPorts: Set(members.flatMap(\.listeningPorts)).sorted(),
+                inboundConnections: members.reduce(0) { $0 + $1.inboundConnections },
+                establishedConnections: members.reduce(0) { $0 + $1.establishedConnections },
+                workingDirectory: root.workingDirectory
+            )
         }
-        var children: [PID: [GuardianProcess]] = [:]
-        for row in detectOnly.values where top(of: row.id.pid) != row.id.pid {
-            children[top(of: row.id.pid), default: []].append(row)
-        }
-        return rows.compactMap { row in
-            guard !row.cleanupTool else { return row }
-            guard top(of: row.id.pid) == row.id.pid else { return nil }
-            guard let launched = children[row.id.pid] else { return row }
-            var folded = row
-            folded.memoryBytes = launched.reduce(row.memoryBytes) { $0 &+ $1.memoryBytes }
-            folded.childCount = launched.count
-            return folded
-        }
+        return rows.filter(\.cleanupTool) + folded
     }
 
     func resetActivity() {

@@ -148,10 +148,19 @@ public struct CleanupRecorder: Sendable {
 
         var entries: [CleanupHistoryEntry] = []
         entries.reserveCapacity(classified.count)
-        // One new daemon replaces one cleaned daemon: charge each respawn to a single entry of the batch.
+        // One new daemon replaces one cleaned daemon: each exited entry takes at most one respawn of its tool,
+        // and the last one also takes any extra, so no respawn goes uncharged.
         var chargedRespawns: Set<ProcessIdentity> = []
-        for item in classified {
-            let entry = buildEntry(for: item, context: context, chargedRespawns: &chargedRespawns)
+        let lastExitedIndexByTool = Dictionary(
+            classified.indices.filter { [.exited, .alreadyExited].contains(classified[$0].outcome) }
+                .map { (classified[$0].tool, $0) },
+            uniquingKeysWith: { max($0, $1) }
+        )
+        for (index, item) in classified.enumerated() {
+            let entry = buildEntry(
+                for: item, context: context, chargedRespawns: &chargedRespawns,
+                takesRemainingRespawns: lastExitedIndexByTool[item.tool] == index
+            )
             try? await history.append(entry)
             entries.append(entry)
         }
@@ -169,7 +178,10 @@ public struct CleanupRecorder: Sendable {
     }
 
     private func buildEntry(
-        for parsed: ClassifiedResult, context: BatchRecordContext, chargedRespawns: inout Set<ProcessIdentity>
+        for parsed: ClassifiedResult,
+        context: BatchRecordContext,
+        chargedRespawns: inout Set<ProcessIdentity>,
+        takesRemainingRespawns: Bool
     ) -> CleanupHistoryEntry {
         let beforeMemoryBytes = context.beforeSnapshots.first { $0.id == parsed.identity }?.physFootprint
         var measurement: CleanupHistoryMeasurement?
@@ -183,7 +195,7 @@ public struct CleanupRecorder: Sendable {
                 settings: context.settings
             )
             let excludedIDs = preExisting.union(context.batchTargetIDs).union([parsed.identity]).union(chargedRespawns)
-            let respawnedMatches = afterSnapshots.filter { snapshot in
+            let candidates = afterSnapshots.filter { snapshot in
                 guard !excludedIDs.contains(snapshot.id) else { return false }
                 return registry.match(
                     snapshot,
@@ -191,6 +203,7 @@ public struct CleanupRecorder: Sendable {
                     disabled: context.settings.disabledRules
                 )?.match.tool == parsed.tool
             }
+            let respawnedMatches = takesRemainingRespawns ? candidates : Array(candidates.prefix(1))
             chargedRespawns.formUnion(respawnedMatches.map(\.id))
             let reclaimed: UInt64? = beforeMemoryBytes.map { before in
                 let respawnBytes = respawnedMatches.reduce(UInt64(0)) { $0 &+ $1.physFootprint }
