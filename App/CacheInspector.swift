@@ -107,7 +107,7 @@ struct CacheInspectorPane: View {
     private func verdictCallout(for entry: CacheEntryStatus) -> some View {
         let verdict = entry.verdict
         return VerdictCallout(tone: verdict.tone, accessibilityID: UnswapAccessibilityID.cacheInspectorVerdict) {
-            Label(verdict.headline, systemImage: verdict.symbolName)
+            Label(headline(for: entry), systemImage: verdict.symbolName)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(verdict.tint)
                 .morphSymbol()
@@ -307,6 +307,14 @@ private extension CacheInspectorPane {
         case .localArtifactsPossible:
             return "Remote packages restore automatically, but local-only artifacts may exist here."
         }
+    }
+
+    /// "Yes, delete now" read as a contradiction of the re-download notice under it for a cache used today.
+    func headline(for entry: CacheEntryStatus) -> LocalizedStringKey {
+        guard entry.verdict == .safe, recencyOrSizeNotice(for: entry) != nil, entry.usageRecency() == .recent else {
+            return entry.verdict.headline
+        }
+        return "Safe to delete — but it was used in the last 24 hours."
     }
 
     func recencyOrSizeNotice(for entry: CacheEntryStatus) -> LocalizedStringKey? {

@@ -3221,6 +3221,16 @@
         }
       }
     },
+    "Safe to delete — but it was used in the last 24 hours.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "삭제해도 안전합니다 — 다만 최근 24시간 안에 쓰였습니다."
+          }
+        }
+      }
+    },
     "Safety checks": {
       "localizations": {
         "ko": {
