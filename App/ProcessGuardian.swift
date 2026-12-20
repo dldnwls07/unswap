@@ -269,9 +269,7 @@ struct GuardianProcessList: View {
 
     private var selectedCanClean: Bool { selectedProcess?.canCleanManually ?? false }
 
-    private var readyCount: Int {
-        (monitor.processes ?? []).filter(\.ready).count
-    }
+    private var readyCount: Int { monitor.readyCount }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {

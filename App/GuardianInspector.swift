@@ -278,6 +278,7 @@ struct GuardianProcessRow: View {
                 .foregroundStyle(.secondary)
                 .rollingNumber(value: process.memoryBytes)
         }
+        .accessibilityElement(children: .combine)
     }
 
     private var iconStyle: Color {
@@ -314,18 +315,18 @@ struct GuardianProcessRow: View {
         HStack(spacing: 4) {
             Text(process.match.tool.displayName)
             if let parent = process.descriptor.parentName {
-                Text("·")
+                Text("·").accessibilityHidden(true)
                 Text(verbatim: parent)
             }
             if !compact, let project = process.distinctProjectName {
-                Text("·")
+                Text("·").accessibilityHidden(true)
                 Text(verbatim: project)
             }
             if process.childCount > 0 {
-                Text("·")
+                Text("·").accessibilityHidden(true)
                 Text("\(process.processCount) processes")
             }
-            Text("·")
+            Text("·").accessibilityHidden(true)
             Text(process.status)
         }
         .foregroundStyle(.secondary)

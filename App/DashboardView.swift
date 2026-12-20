@@ -150,7 +150,7 @@ struct DashboardView: View {
     @ViewBuilder
     private var processesSummaryText: some View {
         if let rows = monitor.processes {
-            let readyCount = rows.filter(\.ready).count
+            let readyCount = monitor.readyCount
             let processCount = rows.reduce(0) { $0 + $1.processCount }
             VStack(alignment: .trailing, spacing: 2) {
                 Text("\(rows.count) detected").rollingNumber(value: rows.count)
