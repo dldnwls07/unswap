@@ -114,7 +114,7 @@ struct DashboardView: View {
                         Text("\(guardianBytes(stats.usedBytes)) used · Swap \(guardianBytes(stats.swapUsedBytes))")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                            .rollingNumber(trigger: "\(stats.usedBytes)-\(stats.swapUsedBytes)")
+                            .monospacedDigit()
                     }
                 }
                 .multilineTextAlignment(.trailing)
@@ -147,18 +147,18 @@ struct DashboardView: View {
             let readyCount = monitor.readyCount
             let processCount = rows.reduce(0) { $0 + $1.processCount }
             VStack(alignment: .trailing, spacing: 2) {
-                Text("\(rows.count) detected").rollingNumber(value: rows.count)
+                Text("\(rows.count) detected").monospacedDigit()
                 if processCount > rows.count {
                     Text("\(processCount) processes in total")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .rollingNumber(value: processCount)
+                        .monospacedDigit()
                 }
                 if readyCount > 0 {
                     Text("\(readyCount) ready to clean")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .rollingNumber(value: readyCount)
+                        .monospacedDigit()
                 }
             }
         } else if monitor.processScanFailed {
@@ -182,7 +182,7 @@ struct DashboardView: View {
                         Text("\(entries.count) caches · \(sizeText)")
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
-                            .rollingNumber(trigger: "\(entries.count)-\(totalBytes)")
+                            .monospacedDigit()
                     }
                 } else {
                     DashboardValueSkeleton(width: 112, label: "Scanning developer caches…")
@@ -213,7 +213,7 @@ struct DashboardView: View {
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
                 .foregroundStyle(count == 0 ? .secondary : .primary)
-                .rollingNumber(trigger: "\(count)-\(totalReclaimed)")
+                .monospacedDigit()
                 Button("View", action: onOpenHistory)
                     .buttonStyle(.link)
                     .fixedSize(horizontal: true, vertical: false)
@@ -237,7 +237,7 @@ struct DashboardView: View {
                 Text("\(availText) available of \(totalText)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .rollingNumber(value: monitor.disk.availableBytes)
+                    .monospacedDigit()
             }
             .multilineTextAlignment(.trailing)
         }
@@ -275,7 +275,7 @@ private extension DashboardView {
                 Text("\(duration.minutes)m")
             }
         }
-        .rollingNumber(trigger: duration)
+        .monospacedDigit()
     }
 
     func coreTierLabel(_ tier: HardwareSummary.CoreTier) -> LocalizedStringKey {

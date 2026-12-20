@@ -83,7 +83,7 @@ struct MemoryBreakdownView: View {
                     .accessibilityHidden(true)
             }
             Spacer()
-            Text(guardianBytes(segment.bytes)).rollingNumber(value: segment.bytes)
+            Text(guardianBytes(segment.bytes)).monospacedDigit()
         }
         .accessibilityElement(children: .combine)
     }
@@ -104,7 +104,7 @@ struct MemoryMenuLabel: View {
         if let pressure, let image = statusDotImage(for: pressure) {
             Label {
                 if let pressurePercent {
-                    Text(verbatim: "\(pressurePercent)%").rollingNumber(value: pressurePercent)
+                    Text(verbatim: "\(pressurePercent)%").monospacedDigit()
                 } else {
                     Text("Unswap")
                 }

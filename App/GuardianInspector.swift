@@ -107,16 +107,16 @@ struct GuardianInspectorPane: View {
             }
             LabeledContent("PID") { Text(verbatim: "\(Int(process.id.pid))").monospacedDigit() }
             LabeledContent(process.childCount > 0 ? "Total memory" : "Memory") {
-                Text(verbatim: guardianBytes(process.memoryBytes)).rollingNumber(value: process.memoryBytes)
+                Text(verbatim: guardianBytes(process.memoryBytes)).monospacedDigit()
             }
             if process.childCount > 0 {
                 LabeledContent("Processes") {
-                    Text(verbatim: "\(process.processCount)").rollingNumber(value: process.processCount)
+                    Text(verbatim: "\(process.processCount)").monospacedDigit()
                 }
             }
             if let idle = process.idleDuration {
                 let minutes = max(0, Int(idle / .seconds(60)))
-                LabeledContent("Idle time") { Text("\(minutes) min").rollingNumber(value: minutes) }
+                LabeledContent("Idle time") { Text("\(minutes) min").monospacedDigit() }
             }
             if !process.listeningPorts.isEmpty {
                 let portText = process.listeningPorts.map { ":\($0)" }.joined(separator: ", ")
@@ -264,7 +264,7 @@ struct GuardianProcessRow: View {
             Spacer(minLength: 8)
             Text(guardianBytes(process.memoryBytes))
                 .foregroundStyle(.secondary)
-                .rollingNumber(value: process.memoryBytes)
+                .monospacedDigit()
         }
         .accessibilityElement(children: .combine)
     }

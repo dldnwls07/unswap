@@ -16,7 +16,7 @@ struct MemoryStatusView: View {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(guardianBytes(stats.usedBytes))
                             .font(.title2.weight(.semibold))
-                            .rollingNumber(value: stats.usedBytes)
+                            .monospacedDigit()
                         Text("of \(guardianBytes(stats.totalBytes))")
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
@@ -29,7 +29,7 @@ struct MemoryStatusView: View {
                     HStack {
                         Text("Swap used")
                         Spacer()
-                        Text(verbatim: guardianBytes(stats.swapUsedBytes)).rollingNumber(value: stats.swapUsedBytes)
+                        Text(verbatim: guardianBytes(stats.swapUsedBytes)).monospacedDigit()
                     }
                     .font(.subheadline).foregroundStyle(.secondary)
                     .accessibilityElement(children: .combine)
@@ -60,7 +60,7 @@ struct MemoryStatusView: View {
                     Text("Pressure \(percent)%")
                         .foregroundStyle(.secondary)
                         .font(.subheadline)
-                        .rollingNumber(value: percent)
+                        .monospacedDigit()
                 }
             }
             .accessibilityElement(children: .ignore)
