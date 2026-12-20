@@ -345,6 +345,10 @@ extension DevToolCacheCatalog {
                 return .present("pid \(snapshot.id.pid) (\(marker))")
             }
         }
+        // A java process whose argv could not be read may be a Gradle daemon; unknown refuses cleanup.
+        if let unread = snapshots.first(where: { $0.argumentsUnreadable && $0.executableName == "java" }) {
+            return .unknown("arguments unreadable for pid \(unread.id.pid)")
+        }
         return .absent
     }
 }

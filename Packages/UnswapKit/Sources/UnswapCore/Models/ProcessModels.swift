@@ -33,12 +33,16 @@ public struct ProcessSnapshot: Sendable, Hashable {
     /// Activity signal for daemons; inbound is.
     public let inboundConnections: Int
     public let workingDirectory: String?
+    /// The argv read failed, so `arguments` is empty without meaning "no arguments".
+    public let argumentsUnreadable: Bool
+    /// The socket read failed, so the connection counts are zero without meaning "no clients".
+    public let socketsUnreadable: Bool
 
     public init(
         id: ProcessIdentity, parentPID: PID, executablePath: String, arguments: [String],
         cpuTime: Duration, diskIOBytes: UInt64, physFootprint: UInt64,
         listeningPorts: [UInt16], establishedConnections: Int, inboundConnections: Int = 0,
-        workingDirectory: String? = nil
+        workingDirectory: String? = nil, argumentsUnreadable: Bool = false, socketsUnreadable: Bool = false
     ) {
         self.id = id
         self.parentPID = parentPID
@@ -51,6 +55,8 @@ public struct ProcessSnapshot: Sendable, Hashable {
         self.establishedConnections = establishedConnections
         self.inboundConnections = inboundConnections
         self.workingDirectory = workingDirectory
+        self.argumentsUnreadable = argumentsUnreadable
+        self.socketsUnreadable = socketsUnreadable
     }
 
     /// Executable file name ("java", "node"), the RuleRegistry index key.

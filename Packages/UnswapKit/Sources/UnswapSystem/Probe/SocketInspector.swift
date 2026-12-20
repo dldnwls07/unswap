@@ -4,17 +4,16 @@ enum SocketInspector {
     typealias Socket = (state: Int32, localPort: UInt16)
 
     struct Counts {
-        static let empty = Counts(listeningPorts: [], establishedConnections: 0, inboundConnections: 0)
-
         let listeningPorts: [UInt16]
         let establishedConnections: Int
         let inboundConnections: Int
     }
 
-    static func read(_ pid: pid_t) -> Counts {
+    /// nil when the descriptor list cannot be read; that is not the same as "no sockets".
+    static func read(_ pid: pid_t) -> Counts? {
         let stride = MemoryLayout<proc_fdinfo>.stride
         let size = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nil, 0)
-        guard size > 0 else { return .empty }
+        guard size > 0 else { return nil }
 
         var capacity = Int(size) / stride + 16
         var fds: [proc_fdinfo]
@@ -24,7 +23,7 @@ enum SocketInspector {
             let sizeRead = fds.withUnsafeMutableBytes {
                 proc_pidinfo(pid, PROC_PIDLISTFDS, 0, $0.baseAddress, Int32($0.count))
             }
-            guard sizeRead > 0 else { return .empty }
+            guard sizeRead > 0 else { return nil }
             count = Int(sizeRead) / stride
             if count < capacity { break }
             capacity *= 2

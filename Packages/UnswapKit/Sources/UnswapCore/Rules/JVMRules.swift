@@ -21,7 +21,7 @@ public struct GradleRule: ToolRule {
         let workers = ctx.tree.children(of: process.id.pid)
             .filter { !$0.arguments.contains(KotlinDaemonRule.mainClass) }.count
         return [
-            Evidence(.clientConnections, pointsToIdle: process.inboundConnections == 0,
+            Evidence(.clientConnections, pointsToIdle: process.hasNoKnownClients,
                      value: Double(process.inboundConnections)),
             Evidence(.workerChildren, pointsToIdle: workers == 0, value: Double(workers)),
             // The daemon's own LISTEN port is normal, not activity.
@@ -32,6 +32,11 @@ public struct GradleRule: ToolRule {
     public func cleanupPlan(for match: ToolMatch) -> CleanupPlan? {
         .terminate(grace: .seconds(10), order: 0)
     }
+}
+
+private extension ProcessSnapshot {
+    /// An unreadable socket list proves nothing, so it never counts as "no clients".
+    var hasNoKnownClients: Bool { !socketsUnreadable && inboundConnections == 0 }
 }
 
 public struct KotlinDaemonRule: ToolRule {
@@ -57,8 +62,10 @@ public struct KotlinDaemonRule: ToolRule {
 
     public func evidence(for process: ProcessSnapshot, ctx: RuleContext) -> [Evidence] {
         [
-            Evidence(.relatedToolActive, pointsToIdle: !ctx.activeTools.contains(.gradle)),
-            Evidence(.clientConnections, pointsToIdle: process.inboundConnections == 0,
+            // A java process with unreadable argv may be a building Gradle daemon that could not be matched.
+            Evidence(.relatedToolActive, pointsToIdle: !ctx.activeTools.contains(.gradle)
+                && !ctx.tree.processes.values.contains { $0.argumentsUnreadable && $0.executableName == "java" }),
+            Evidence(.clientConnections, pointsToIdle: process.hasNoKnownClients,
                      value: Double(process.inboundConnections))
         ]
     }

@@ -81,10 +81,18 @@ private func procArgsBuffer(argc: Int32, path: String = "/bin/tool", payload: St
     #expect(current.id.startMicros > 0)
     #expect(current.physFootprint > 0)
     #expect(current.arguments.isEmpty)
+    // argv not requested is empty, not unreadable; our own sockets are always readable.
+    #expect(!current.argumentsUnreadable && !current.socketsUnreadable)
 
     let withArgs = try await source.snapshot(argvFor: [current.executableName])
     let currentWithArgs = try #require(withArgs.first { $0.id == current.id })
     #expect(currentWithArgs.arguments.first == CommandLine.arguments.first)
+    #expect(!currentWithArgs.argumentsUnreadable)
+}
+
+@Test func socketReadFailureIsNilNotEmpty() {
+    #expect(SocketInspector.read(Int32.max) == nil)
+    #expect(SocketInspector.read(getpid()) != nil)
 }
 
 @Test func memoryReaderReturnsValidStatsAndCachesHandles() async throws {

@@ -216,6 +216,14 @@ private let testHome = "/Users/dev"
     #expect(DevToolCacheCatalog.gradleOwnerState(from: nil) == .unknown("process list unavailable"))
     #expect(DevToolCacheCatalog.gradleOwnerState(from: [gradleDaemon()]) == .present("pid 4101 (GradleDaemon)"))
     #expect(DevToolCacheCatalog.gradleOwnerState(from: []) == .absent)
+    // A java process whose argv could not be read may be a Gradle daemon, so cleanup must not proceed.
+    let unreadJava = ProcessSnapshot(
+        id: ProcessIdentity(pid: 4160, startMicros: 3), parentPID: 1, executablePath: "/usr/bin/java",
+        arguments: [], cpuTime: .zero, diskIOBytes: 0, physFootprint: 0, listeningPorts: [],
+        establishedConnections: 0, argumentsUnreadable: true)
+    #expect(DevToolCacheCatalog.gradleOwnerState(from: [unreadJava]) == .unknown("arguments unreadable for pid 4160"))
+    #expect(DevToolCacheCatalog.gradleOwnerState(from: [unreadJava, gradleDaemon()])
+        == .present("pid 4101 (GradleDaemon)"))
     let kotlinOnly = ProcessSnapshot(
         id: ProcessIdentity(pid: 4150, startMicros: 2), parentPID: 1, executablePath: "/usr/bin/java",
         arguments: ["java", "-cp", "/c/kotlin-daemon-embeddable-2.1.0.jar",
