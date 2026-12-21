@@ -122,7 +122,8 @@ public struct ProcessDescriptor: Hashable, Sendable {
                   let parent = tree.processes[currentPID] else {
                 break
             }
-            let name = parent.executableName
+            // A Kotlin daemon's parent is a Gradle daemon; "java" told the user nothing.
+            let name = parent.arguments.contains(GradleRule.mainClass) ? "Gradle" : parent.executableName
             fallback = fallback ?? name
             let lower = name.lowercased()
             let isWrapper = wrapperNames.contains(lower)

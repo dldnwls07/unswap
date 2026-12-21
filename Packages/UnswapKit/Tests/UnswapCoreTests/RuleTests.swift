@@ -324,3 +324,16 @@ private func match(_ process: ProcessSnapshot) -> ToolMatch? {
     let literal: ArgvSelector = ["java"]
     #expect(literal.matches("java") && !literal.matches("node"))
 }
+
+@Test func kotlinDaemonNamesGradleAsItsLauncherInsteadOfJava() throws {
+    // Synthetic: a Kotlin daemon whose parent is a Gradle daemon (both run as `java`).
+    let gradle = ProcessSnapshot(
+        id: ProcessIdentity(pid: 300, startMicros: 1), parentPID: 1,
+        executablePath: "/opt/jdk/bin/java", arguments: ["java", GradleRule.mainClass, "9.9.0"],
+        cpuTime: .zero, diskIOBytes: 0, physFootprint: 0, listeningPorts: [], establishedConnections: 0
+    )
+    let kotlin = snap("/opt/jdk/bin/java", ["java", KotlinDaemonRule.mainClass], ppid: 300)
+    let tree = ProcessTree([gradle, kotlin])
+    let kotlinMatch = try #require(RuleRegistry.standard.match(kotlin, in: tree)?.match)
+    #expect(ProcessDescriptor.describe(kotlin, in: tree, match: kotlinMatch).parentName == "Gradle")
+}

@@ -97,4 +97,5 @@ Notion 08 "Gate 0 실험 절차"와 02 "Gate 0에서 측정으로 확정할 값"
 - **정리**: 인스펙터 2단계 확인 → SIGTERM. 확인 클릭부터 프로세스 종료까지 0.76초 (클릭 왕복 포함), 강제 종료 없음. 데몬 로그는 "terminated in response to a user interrupt".
 - **registry**: 데몬이 종료하면서 자기 주소를 지웠다 (`~/.gradle/daemon/9.9.0/registry.bin` 421 → 9바이트). 다음 `gradle help`는 새 데몬으로 2초에 정상 실행됐다.
 - **기록**: `exited`, 10초 뒤 재측정, `respawned: false`, 회수 525.6MB.
+- **Kotlin 데몬 (Kotlin Gradle Plugin 2.2.21)**: `kotlin-daemon` 2.2.21로 인식, 정리 지원. 실제 `compileKotlin` 빌드가 시작된 같은 샘플에서 Gradle과 Kotlin 데몬이 함께 `active`로 바뀌었다 (Gradle이 활동하면 Kotlin도 Active 규칙). Gradle 데몬을 앱에서 정리하면(0.69초) Kotlin 데몬은 약 20초 안에 스스로 종료했다.
 
