@@ -173,7 +173,7 @@ SafeCandidate → Approved → Revalidated (PID + 시작 시각 · uid 일치, �
 
 - 다른 프로세스의 환경변수는 읽지 않는다 (`KERN_PROCARGS2`는 argc만큼만 파싱하고 나머지는 즉시 폐기).
 - `~/.npmrc`처럼 토큰이 있을 수 있는 설정 파일은 읽지 않는다.
-- History에는 경로와 명령줄 인자를 기록하지 않는다. 로그는 `os.Logger`, 경로 · 인자는 private.
+- History에는 경로와 명령줄 인자를 기록하지 않는다. 도구, PID와 시작 시각, 결과(건너뛰면 이유 코드), 정리 전 메모리, 10초 뒤 회수량과 재생성 여부만 남긴다. 버전과 근거 코드는 남기지 않는다: 정리된 항목의 근거는 정의상 모두 유휴라 새 정보가 없다. 로그는 `os.Logger`, 경로 · 인자는 private.
 
 ## 진단 · fixture 포맷 (schema 1)
 

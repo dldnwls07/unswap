@@ -69,7 +69,7 @@ Notion 08 "Gate 0 실험 절차"와 02 "Gate 0에서 측정으로 확정할 값"
 | CPU · I/O · 소켓 측정, CPU 기준선 | 완료 (CPU 2% 확인, I/O 2MB/min 유지) |
 | 리스닝 포트와 클라이언트 연결 구분 | 완료 (inbound 분리) |
 | 빌드 중 Safe 판정 없음 | fixture 불변식 테스트로 고정, 실데몬은 빌드 중 `active` 확인 |
-| SIGTERM 종료 시간, registry 잔여 | 완료 (SignalTerminator SIGTERM 단일 경로 + CleanupExecutor 재검증, 10초 재측정 이월 반영) |
+| SIGTERM 종료 시간, registry 잔여 | 완료. 2026-12-22 실데몬: 확인 클릭부터 종료까지 0.76초, registry에서 자기 주소 제거 (아래 실측) |
 | 유휴 30분 기준선, 90초 조용한 구간 | 미측정 (잠정값 유지, 사람 실사용 체감 검증 남음) |
 | 1시간 App Nap 간격, 화면 켜짐·꺼짐 | 셸 앱에서 수집 중 (실사용 장기 검증 남음) |
 | Hardened Runtime의 libproc 조회, SIGTERM | 일회용 동일 UID 대상에서 통과; Unswap.app(`flags=0x10002(adhoc,runtime)`) 실빌드 실행 확인 |
@@ -88,3 +88,13 @@ Notion 08 "Gate 0 실험 절차"와 02 "Gate 0에서 측정으로 확정할 값"
 - **Unswap.app 실행 번들 확인**: Xcode 27.2 Debug 빌드(`arm64`, `flags=0x10002(adhoc,runtime)`, `Runtime Version=27.2.0`, `LSUIElement = 1`)를 실제 실행해 메뉴 막대/대시보드 창 동시 기동을 확인했다 (실측 RSS 약 84 MiB).
 - **CLI 및 폴백 프로브 확인**: `unswap-cli watch --interval 0.2 --count 1 --json`, `unswap-cli caches --json`, `unswap-cli clean 1 --dry-run`(PID 1 안전 거부)과 `PSFallback`의 현재 UID 제한 실행을 확인했다.
 - **남은 사람 확인 항목**: 장시간(30분 유휴/잠자기/App Nap) 실사용 체감 검증과 브라우저 다운로드 직후 Gatekeeper '확인 없이 열기' UI 문구 확인만 사람 검증으로 남아 있다.
+
+## v0.1 실데몬 정리 흐름 (2026-12-22)
+
+`/tmp`의 합성 프로젝트(`settings.gradle.kts`만 있음)에서 Gradle 9.9.0 데몬(JDK 21)을 띄우고, 설치된 Release 빌드로 탐지부터 기록까지 한 번에 돌렸다. 유휴 기준은 측정 동안만 15분으로 낮췄다.
+
+- **탐지 · 판정**: `gradle (daemon)`, 버전 9.9.0 정리 지원. 근거 5개 모두 조용함. 관찰 중 → 유휴 → 시작 16분 37초 뒤 정리 가능 (기준 15분 + 첫 관측 지연과 90초 조용한 구간).
+- **정리**: 인스펙터 2단계 확인 → SIGTERM. 확인 클릭부터 프로세스 종료까지 0.76초 (클릭 왕복 포함), 강제 종료 없음. 데몬 로그는 "terminated in response to a user interrupt".
+- **registry**: 데몬이 종료하면서 자기 주소를 지웠다 (`~/.gradle/daemon/9.9.0/registry.bin` 421 → 9바이트). 다음 `gradle help`는 새 데몬으로 2초에 정상 실행됐다.
+- **기록**: `exited`, 10초 뒤 재측정, `respawned: false`, 회수 525.6MB.
+
