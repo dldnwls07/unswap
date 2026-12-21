@@ -71,8 +71,8 @@ Notion 08 "Gate 0 실험 절차"와 02 "Gate 0에서 측정으로 확정할 값"
 | 빌드 중 Safe 판정 없음 | fixture 불변식 테스트로 고정, 실데몬은 빌드 중 `active` 확인 |
 | SIGTERM 종료 시간, registry 잔여 | 완료. 2026-12-22 실데몬: 확인 클릭부터 종료까지 0.76초, registry에서 자기 주소 제거 (아래 실측) |
 | 유휴 30분 기준선, 90초 조용한 구간 | 미측정 (잠정값 유지, 사람 실사용 체감 검증 남음) |
-| 1시간 App Nap 간격, 화면 켜짐·꺼짐 | 셸 앱에서 수집 중 (실사용 장기 검증 남음) |
-| Hardened Runtime의 libproc 조회, SIGTERM | 일회용 동일 UID 대상에서 통과; Unswap.app(`flags=0x10002(adhoc,runtime)`) 실빌드 실행 확인 |
+| 1시간 App Nap 간격, 화면 켜짐·꺼짐 | 완료. 2026-12-22 메인 창을 닫고 1시간: 간격 중앙값 31초, p95 32초, 최대 33초 (60초 이내 100%), 타이머 변경 불필요 |
+| Hardened Runtime의 libproc 조회, SIGTERM | 완료. 2026-12-22 `flags=adhoc,runtime` Release 빌드로 실제 Gradle · Kotlin 데몬 조회와 SIGTERM 정리 성공 |
 | 미서명 빌드 설치 대화상자, 로그인 항목 | Safari 다운로드 차단과 터미널 다운로드 실행 확인. 로그인 항목 교체 검증 완료 (차단 직후 UI 문구는 사람 확인 남음) |
 
 ## 2주차 셸 앱 중간 실측
@@ -98,4 +98,7 @@ Notion 08 "Gate 0 실험 절차"와 02 "Gate 0에서 측정으로 확정할 값"
 - **registry**: 데몬이 종료하면서 자기 주소를 지웠다 (`~/.gradle/daemon/9.9.0/registry.bin` 421 → 9바이트). 다음 `gradle help`는 새 데몬으로 2초에 정상 실행됐다.
 - **기록**: `exited`, 10초 뒤 재측정, `respawned: false`, 회수 525.6MB.
 - **Kotlin 데몬 (Kotlin Gradle Plugin 2.2.21)**: `kotlin-daemon` 2.2.21로 인식, 정리 지원. 실제 `compileKotlin` 빌드가 시작된 같은 샘플에서 Gradle과 Kotlin 데몬이 함께 `active`로 바뀌었다 (Gradle이 활동하면 Kotlin도 Active 규칙). Gradle 데몬을 앱에서 정리하면(0.69초) Kotlin 데몬은 약 20초 안에 스스로 종료했다.
+- **가장 작은 빌드 (`gradle help`)**: 데워진 데몬에서 약 32ms (데몬 로그 기준). CPU 증가분이 기준선(2%)에 못 미치고 클라이언트 연결도 샘플 사이에 열렸다 닫혀 Active로 잡히지 않았다. 유휴 시간이 리셋되지 않지만 안전 문제는 아니다: 빌드 사이 정리는 다음 빌드만 늦추고(새 데몬 2초), 실제 컴파일 빌드는 같은 샘플에서 Active로 잡혔다.
+- **App Nap (메인 창 닫음, 1시간)**: 앱의 누적 CPU 시간을 1초마다 `ps`로 읽고, 증가 시점 사이 간격을 스캔 간격으로 봤다 (앱 코드 수정 없음). 121개 간격 중앙값 31초, p95 32초, 최대 33초. 60초 이내 100%라 02 페이지 규칙대로 타이머를 그대로 둔다. 같은 1시간 앱 CPU 사용 5.4초 (평균 0.15%).
+- **누수 측정 주의**: 접근성 클라이언트(VoiceOver, UI 자동화 도구)가 툴바를 읽으면 AppKit 내부(`NSToolbarItemViewer accessibilityCustomActions`)에서 `NSAccessibilityCustomAction`이 해제되지 않는다. 툴바 화면에서 트리를 5회 읽으면 약 50개 늘고, 읽지 않으면 늘지 않는다. 앱 코드가 아니며 `allowsUserCustomization = false`로도 사라지지 않았다. 누수 예산은 접근성 클라이언트가 없는 상태에서 잰다 (0건).
 
