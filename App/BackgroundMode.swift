@@ -176,6 +176,11 @@ struct SidebarView: View {
                 .accessibilityIdentifier(UnswapAccessibilityID.sidebarDashboard)
             Label("Development processes", systemImage: "list.bullet.rectangle")
                 .badge(monitor.readyCount)
+                // The badge alone read as "1 Development processes"; say what the number counts.
+                .accessibilityLabel(Text("Development processes"))
+                .accessibilityValue(
+                    monitor.readyCount > 0 ? Text("\(monitor.readyCount) ready to clean") : Text(verbatim: "")
+                )
                 .tag(AppPage.processes)
                 .accessibilityIdentifier(UnswapAccessibilityID.sidebarProcesses)
             Label("Caches", systemImage: "internaldrive")
