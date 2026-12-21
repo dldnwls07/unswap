@@ -81,13 +81,21 @@ private func procArgsBuffer(argc: Int32, path: String = "/bin/tool", payload: St
     #expect(current.id.startMicros > 0)
     #expect(current.physFootprint > 0)
     #expect(current.arguments.isEmpty)
-    // argv not requested is empty, not unreadable; our own sockets are always readable.
-    #expect(!current.argumentsUnreadable && !current.socketsUnreadable)
+    // argv not requested is empty, not unreadable; sockets were skipped, so mark them unreadable.
+    #expect(!current.argumentsUnreadable && current.socketsUnreadable)
+
+    let withSocketsOnly = try await source.snapshot(
+        collectArguments: { _ in false },
+        collectSockets: { $0 == current.executableName }
+    )
+    let currentSocketsOnly = try #require(withSocketsOnly.first { $0.id == current.id })
+    #expect(currentSocketsOnly.arguments.isEmpty)
+    #expect(!currentSocketsOnly.argumentsUnreadable && !currentSocketsOnly.socketsUnreadable)
 
     let withArgs = try await source.snapshot(argvFor: [current.executableName])
     let currentWithArgs = try #require(withArgs.first { $0.id == current.id })
     #expect(currentWithArgs.arguments.first == CommandLine.arguments.first)
-    #expect(!currentWithArgs.argumentsUnreadable)
+    #expect(!currentWithArgs.argumentsUnreadable && !currentWithArgs.socketsUnreadable)
 }
 
 @Test func socketReadFailureIsNilNotEmpty() {
@@ -216,11 +224,15 @@ private func procArgsBuffer(argc: Int32, path: String = "/bin/tool", payload: St
     #expect(first.executablePath == "/Applications/My App.app/Contents/MacOS/My App")
     #expect(first.physFootprint == 10240 * 1024)
     #expect(first.arguments.isEmpty)
+    #expect(first.argumentsUnreadable)
+    #expect(first.socketsUnreadable)
 
     let second = parsed[1]
     #expect(second.id.pid == 777)
     #expect(second.executableName == "python3")
     #expect(second.physFootprint == 4096 * 1024)
+    #expect(second.argumentsUnreadable)
+    #expect(second.socketsUnreadable)
 }
 
 private struct FailingPrimarySource: ProcessSource {
@@ -284,4 +296,40 @@ private final class SpyFallbackSource: ProcessSource, Sendable {
         _ = try await cancelled.snapshot(argvFor: [])
     }
     #expect(cancelSpy.called.withLock { !$0 })
+}
+
+@Test func procArgsParsesNonZeroBasedArraySlice() {
+    let raw = [0xAA, 0xBB, 0xCC] + procArgsBuffer(argc: 2, path: "/bin/java", payload: "java\0Main\0")
+    let slice = raw[3...]
+    #expect(ProcArgs.parse(slice) == ["java", "Main"])
+}
+
+@Test func redactedHomeRespectsPathBoundariesAndReportUsesOtherFallback() throws {
+    #expect(redactedHome("/Users/alice/project", home: "/Users/al") == "/Users/alice/project")
+    #expect(redactedHome("/Users/al/project", home: "/Users/al") == "~/project")
+    #expect(redactedHome("/Users/al", home: "/Users/al") == "~")
+    #expect(redactedHome("--dir=/Users/al/src:/Users/al2", home: "/Users/al") == "--dir=~/src:/Users/al2")
+    #expect(redactedHome("/Users/al-backup/file", home: "/Users/al") == "/Users/al-backup/file")
+    #expect(redactedHome("-Durl=file:///Users/alice/repo", home: "/Users/alice") == "-Durl=file://~/repo")
+    #expect(redactedHome("file:///Users/alice2/repo", home: "/Users/alice") == "file:///Users/alice2/repo")
+    #expect(redactedHome("--roots=/Users/alice/a,/Users/alice/b", home: "/Users/alice") == "--roots=~/a,~/b")
+    #expect(redactedHome("/Users/alice/a;/Users/alice/b", home: "/Users/alice") == "~/a;~/b")
+    #expect(redactedHome("[/Users/alice/a](/Users/alice){/Users/alice}", home: "/Users/alice") == "[~/a](~){~}")
+
+    #expect(reportExecutableName("java") == "java")
+    #expect(reportExecutableName("python3.12") == "python")
+    #expect(reportExecutableName("custom-tool") == "other")
+    let firstSnap = ProcessSnapshot(
+        id: ProcessIdentity(pid: 55, startMicros: 1), parentPID: 1,
+        executablePath: "/usr/local/bin/custom-tool", arguments: [],
+        cpuTime: .zero, diskIOBytes: 0, physFootprint: 10, listeningPorts: [], establishedConnections: 0
+    )
+    let customNode = ProcessSnapshot(
+        id: ProcessIdentity(pid: 56, startMicros: 1), parentPID: 1,
+        executablePath: "/usr/local/bin/mystery-runtime", arguments: [],
+        cpuTime: .zero, diskIOBytes: 0, physFootprint: 10, listeningPorts: [], establishedConnections: 0
+    )
+    let indexed = ScanSample.indexByIdentity([firstSnap, firstSnap, customNode])
+    #expect(indexed.count == 2)
+    #expect(indexed[firstSnap.id]?.executablePath == firstSnap.executablePath)
 }

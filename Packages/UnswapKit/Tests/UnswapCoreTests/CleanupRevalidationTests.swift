@@ -83,6 +83,91 @@ import Testing
     #expect(terminator.calls.count == 1)
 }
 
+@Test func sleepOrStaleGapDuringRevalidationSkipsAsObservationStale() async throws {
+    let daemon = gradleDaemon()
+    let candidate = try #require(makeSafeCandidate(for: daemon))
+    let terminator = SpyTerminator()
+    let executor = CleanupExecutor(
+        source: MutableProcessSource([daemon]), terminator: terminator,
+        time: FakeTimeSource(reading(3710, awake: 3703)), ownPID: 9999
+    )
+    let slept = await executor.execute(
+        candidate,
+        since: ScanObservation(snapshots: [daemon], time: reading(3700, awake: 3700)),
+        settings: CoreSettings()
+    )
+    #expect(slept == .skipped(daemon.id, .gradle, .observationStale))
+
+    let staleExecutor = CleanupExecutor(
+        source: MutableProcessSource([daemon]), terminator: terminator,
+        time: FakeTimeSource(reading(3821, awake: 3821)), ownPID: 9999
+    )
+    let stale = await staleExecutor.execute(
+        candidate,
+        since: ScanObservation(snapshots: [daemon], time: reading(3700, awake: 3700)),
+        settings: CoreSettings()
+    )
+    #expect(stale == .skipped(daemon.id, .gradle, .observationStale))
+    #expect(terminator.calls.isEmpty)
+}
+
+@Test func newlySpawnedUnbaselinedGradleBlocksKotlinRevalidation() async throws {
+    let kotlin = kotlinDaemon(pid: 4150, start: 2)
+    let kotlinCandidate = try #require(makeSafeCandidate(for: kotlin))
+    let newGradle = gradleDaemon(pid: 4200, start: 99)
+    let terminator = SpyTerminator()
+    let executor = CleanupExecutor(
+        source: MutableProcessSource([kotlin, newGradle]), terminator: terminator,
+        time: FakeTimeSource(reading(3760)), ownPID: 9999
+    )
+    let result = await executor.execute(
+        kotlinCandidate,
+        since: ScanObservation(snapshots: [kotlin], time: reading(3700)),
+        settings: CoreSettings()
+    )
+    guard case .skipped(_, .kotlinDaemon, .becameActive(let evidence)) = result else {
+        Issue.record("expected Kotlin skipped due to unbaselined Gradle, got \(result)")
+        return
+    }
+    #expect(evidence.contains { $0.code == .relatedToolActive })
+    #expect(terminator.calls.isEmpty)
+}
+
+@Test func cancellationDuringRateWindowAndDiskIOSpikeBlockCleanup() async throws {
+    let daemon = gradleDaemon()
+    let candidate = try #require(makeSafeCandidate(for: daemon))
+    let terminator = SpyTerminator()
+
+    let cancelExecutor = CleanupExecutor(
+        source: MutableProcessSource([daemon]), terminator: terminator,
+        time: FakeTimeSource(reading(3700)), ownPID: 9999,
+        sleeper: { _ in throw CancellationError() }
+    )
+    let cancelled = await cancelExecutor.execute(
+        candidate,
+        since: ScanObservation(snapshots: [daemon], time: reading(3700)),
+        settings: CoreSettings()
+    )
+    #expect(cancelled == .failed(daemon.id, .gradle, "cancelled"))
+
+    let ioSpike = gradleDaemon(ioBytes: 3 * 1024 * 1024)
+    let ioExecutor = CleanupExecutor(
+        source: MutableProcessSource([ioSpike]), terminator: terminator,
+        time: FakeTimeSource(reading(3760)), ownPID: 9999
+    )
+    let ioResult = await ioExecutor.execute(
+        candidate,
+        since: ScanObservation(snapshots: [daemon], time: reading(3700)),
+        settings: CoreSettings()
+    )
+    guard case .skipped(_, .gradle, .becameActive(let evidence)) = ioResult else {
+        Issue.record("expected disk I/O spike to skip cleanup, got \(ioResult)")
+        return
+    }
+    #expect(evidence.contains { $0.code == .diskIORate })
+    #expect(terminator.calls.isEmpty)
+}
+
 extension CleanupExecutor {
     /// Revalidates against a one-minute-old baseline equal to the live processes: no new CPU or disk use.
     func executeQuiet(_ candidate: SafeCandidate, settings: some SettingsSource) async -> CleanupResult {

@@ -29,8 +29,10 @@ import Testing
     #expect(fileGuard.hasSymlinkBelowHome(nestedUnderSymlink.path, home: root.path))
 
     let missingLeaf = symlinkTarget.appendingPathComponent("nonexistent/child")
-    #expect(fileGuard.resolveSymlinks(atPath: missingLeaf.path)
-        == cleanTarget.resolvingSymlinksInPath().appendingPathComponent("nonexistent/child").path)
+    let resolvedPtr = try #require(realpath(cleanTarget.path, nil))
+    defer { free(resolvedPtr) }
+    let resolvedClean = String(cString: resolvedPtr)
+    #expect(fileGuard.resolveSymlinks(atPath: missingLeaf.path) == resolvedClean + "/nonexistent/child")
     #expect(fileGuard.hasSymlinkBelowHome(missingLeaf.path, home: root.path))
 
     let lockedFile = root.appendingPathComponent("immutable.txt")
@@ -70,9 +72,10 @@ private func makeStubUpdateChecker(suite: String, state: StubFetchState) -> Upda
         fetch: { request in
             state.requestCount.withLock { $0 += 1 }
             let code = state.statusCode.withLock { $0 }
-            let response = HTTPURLResponse(
-                url: request.url!, statusCode: code, httpVersion: nil, headerFields: nil
-            )!
+            let url = try #require(request.url)
+            let response = try #require(HTTPURLResponse(
+                url: url, statusCode: code, httpVersion: nil, headerFields: nil
+            ))
             return (Data(sampleReleaseJSON.utf8), response)
         }
     )
@@ -268,5 +271,119 @@ private func historyTestEntry(epoch: Int64, pid: PID, outcome: CleanupHistoryOut
     try Data("{\"schemaVersion\": 99}\nnot json\n".utf8).write(to: fileURL)
     await #expect(throws: (any Error).self) {
         _ = try await JSONLHistoryStore(fileURL: fileURL).recent(limit: 10)
+    }
+}
+
+@Test func historyStoreHandlesTornLinesSymlinksFutureSchemaAndSummary() async throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("unswap-hist-hardening-\(UUID())")
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+
+    let fileURL = dir.appendingPathComponent("history.jsonl")
+    try Data("{\"truncated".utf8).write(to: fileURL)
+    let store = JSONLHistoryStore(fileURL: fileURL, maxEntries: 50)
+    let first = CleanupHistoryEntry(
+        recordedAtEpochSeconds: 100,
+        process: CleanupHistoryProcess(pid: 101, startMicros: 1, tool: .gradle, beforeMemoryBytes: 500),
+        outcome: .exited,
+        measurement: CleanupHistoryMeasurement(reclaimedMemoryBytes: 400, respawned: false, measuredAfterSeconds: 10)
+    )
+    let second = CleanupHistoryEntry(
+        recordedAtEpochSeconds: 100,
+        process: CleanupHistoryProcess(pid: 101, startMicros: 1, tool: .gradle, beforeMemoryBytes: 300),
+        outcome: .exited,
+        measurement: CleanupHistoryMeasurement(reclaimedMemoryBytes: 250, respawned: false, measuredAfterSeconds: 10)
+    )
+    try await store.append(first)
+    try await store.append(second)
+    let result = try await store.recentWithSummary(limit: 1)
+    #expect(result.entries == [second])
+    #expect(result.summary == CleanupHistorySummary(totalCount: 2, totalReclaimedMemoryBytes: 650))
+
+    let symlinkURL = dir.appendingPathComponent("link.jsonl")
+    try FileManager.default.createSymbolicLink(at: symlinkURL, withDestinationURL: fileURL)
+    let symlinkStore = JSONLHistoryStore(fileURL: symlinkURL)
+    await #expect(throws: POSIXError.self) {
+        try await symlinkStore.append(first)
+    }
+    await #expect(throws: POSIXError.self) {
+        _ = try await symlinkStore.recent(limit: 10)
+    }
+
+    let futureURL = dir.appendingPathComponent("future.jsonl")
+    let futureJSON = """
+    {"schemaVersion":99,"recordedAtEpochSeconds":100,\
+    "process":{"pid":1,"startMicros":1,"tool":"gradle","beforeMemoryBytes":10},"outcome":"exited"}
+    """
+    try Data((futureJSON + "\n").utf8).write(to: futureURL)
+    await #expect(throws: (any Error).self) {
+        _ = try await JSONLHistoryStore(fileURL: futureURL).recent(limit: 10)
+    }
+}
+
+@Test func historyStoreTailReadsOversizedFilesAndSerializesConcurrentAccess() async throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("unswap-hist-big-\(UUID())")
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+
+    let entry = CleanupHistoryEntry(
+        recordedAtEpochSeconds: 100,
+        process: CleanupHistoryProcess(pid: 101, startMicros: 1, tool: .gradle, beforeMemoryBytes: 500),
+        outcome: .exited,
+        measurement: CleanupHistoryMeasurement(reclaimedMemoryBytes: 400, respawned: false, measuredAfterSeconds: 10)
+    )
+    let bigURL = dir.appendingPathComponent("big.jsonl")
+    var bigData = Data((String(repeating: "x", count: 8 * 1024 * 1024 + 1024) + "\n").utf8)
+    bigData.append(try JSONEncoder().encode(entry))
+    bigData.append(0x0A)
+    try bigData.write(to: bigURL)
+    let tail = try await JSONLHistoryStore(fileURL: bigURL).recentWithSummary(limit: 10)
+    #expect(tail.entries == [entry])
+    #expect(tail.summary == CleanupHistorySummary(totalCount: 1, totalReclaimedMemoryBytes: 400))
+
+    let concurrentURL = dir.appendingPathComponent("concurrent.jsonl")
+    let writer = JSONLHistoryStore(fileURL: concurrentURL, maxEntries: 50)
+    let clearer = JSONLHistoryStore(fileURL: concurrentURL, maxEntries: 50)
+    await withTaskGroup(of: Void.self) { group in
+        for index in 0..<10 {
+            group.addTask {
+                let item = historyTestEntry(epoch: Int64(100 + index), pid: PID(200 + index), outcome: .exited)
+                try? await writer.append(item)
+            }
+            if index.isMultiple(of: 3) {
+                group.addTask { try? await clearer.clear() }
+            }
+        }
+    }
+    if FileManager.default.fileExists(atPath: concurrentURL.path) {
+        let attrs = try FileManager.default.attributesOfItem(atPath: concurrentURL.path)
+        #expect(attrs[.posixPermissions] as? Int == 0o600)
+    }
+}
+
+@Test func updateCheckerCancellationDoesNotBurnWeeklyBackoff() async throws {
+    let suite = "unswap-update-tests.\(UUID())"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+
+    let requestCount = Mutex(0)
+    let cancelledChecker = UpdateChecker(
+        currentVersion: "0.1.0",
+        suiteName: suite,
+        fetch: { _ in
+            requestCount.withLock { $0 += 1 }
+            throw CancellationError()
+        }
+    )
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    #expect(await cancelledChecker.checkIfDue(now: now) == nil)
+    #expect(requestCount.withLock { $0 } == 1)
+
+    let recoveredChecker = makeStubUpdateChecker(suite: suite, state: StubFetchState())
+    let offered = await recoveredChecker.checkIfDue(now: now.addingTimeInterval(60))
+    if case .available(let offer, _) = offered {
+        #expect(offer.version == "0.3.0")
+    } else {
+        Issue.record("expected retry after cancellation, got \(String(describing: offered))")
     }
 }

@@ -12,6 +12,13 @@ public struct LibprocSource: ProcessSource {
     }
 
     public func snapshot(collectArguments: (String) -> Bool) async throws -> [ProcessSnapshot] {
+        try await snapshot(collectArguments: collectArguments, collectSockets: collectArguments)
+    }
+
+    func snapshot(
+        collectArguments: (String) -> Bool,
+        collectSockets: (String) -> Bool
+    ) async throws -> [ProcessSnapshot] {
         let uid = getuid()
         let pidSize = MemoryLayout<PID>.stride
         // Filter at the kernel boundary so we only inspect current-UID processes and avoid EPERM scans.
@@ -35,22 +42,45 @@ public struct LibprocSource: ProcessSource {
         }
 
         let argMax = sysconf(_SC_ARG_MAX)
+        let context = ScanContext(uid: uid, argMax: argMax)
+        var buffers = ScanBuffers(
+            path: [UInt8](repeating: 0, count: 4 * Int(MAXPATHLEN)),
+            args: []
+        )
         return try pids.prefix(count).compactMap { pid in
             try Task.checkCancellation()
-            return read(pid, ownedBy: uid, argMax: argMax, collectArguments: collectArguments)
+            return read(
+                pid,
+                context: context,
+                buffers: &buffers,
+                collectArguments: collectArguments,
+                collectSockets: collectSockets
+            )
         }
     }
 
-    private func read(
-        _ pid: PID, ownedBy uid: uid_t, argMax: Int, collectArguments: (String) -> Bool
-    ) -> ProcessSnapshot? {
-        guard pid > 0, let info = bsdInfo(pid), info.pbi_uid == uid else { return nil }
+    private struct ScanContext {
+        let uid: uid_t
+        let argMax: Int
+    }
 
-        var path = [UInt8](repeating: 0, count: 4 * Int(MAXPATHLEN))
-        guard path.withUnsafeMutableBytes({ proc_pidpath(pid, $0.baseAddress, UInt32($0.count)) }) > 0 else {
-            return nil
-        }
-        let executable = String(decoding: path.prefix { $0 != 0 }, as: Unicode.UTF8.self)
+    private struct ScanBuffers {
+        var path: [UInt8]
+        var args: [UInt8]
+    }
+
+    private func read(
+        _ pid: PID,
+        context: ScanContext,
+        buffers: inout ScanBuffers,
+        collectArguments: (String) -> Bool,
+        collectSockets: (String) -> Bool
+    ) -> ProcessSnapshot? {
+        guard pid > 0, let info = bsdInfo(pid), info.pbi_uid == context.uid else { return nil }
+
+        let pathLen = buffers.path.withUnsafeMutableBytes { proc_pidpath(pid, $0.baseAddress, UInt32($0.count)) }
+        guard pathLen > 0 else { return nil }
+        let executable = String(decoding: buffers.path.prefix(Int(pathLen)).prefix { $0 != 0 }, as: Unicode.UTF8.self)
         let name = executable.split(separator: "/").last.map(String.init) ?? executable
 
         var usage = rusage_info_v4()
@@ -61,11 +91,12 @@ public struct LibprocSource: ProcessSource {
         }
         guard result == 0 else { return nil }
 
-        let needContext = collectArguments(name)
-        let arguments = needContext ? readArguments(pid, capacity: argMax) : []
-        let workingDirectory = needContext ? readWorkingDirectory(pid) : nil
-        let sockets = SocketInspector.read(pid)
-        guard let latest = bsdInfo(pid), latest.pbi_uid == uid,
+        let needArguments = collectArguments(name)
+        let needSockets = collectSockets(name)
+        let arguments = needArguments ? readArguments(pid, capacity: context.argMax, buffer: &buffers.args) : []
+        let workingDirectory = needArguments ? readWorkingDirectory(pid) : nil
+        let sockets = needSockets ? SocketInspector.read(pid) : nil
+        guard let latest = bsdInfo(pid), latest.pbi_uid == context.uid,
               latest.pbi_start_tvsec == info.pbi_start_tvsec,
               latest.pbi_start_tvusec == info.pbi_start_tvusec else { return nil }
 
@@ -82,7 +113,7 @@ public struct LibprocSource: ProcessSource {
             inboundConnections: sockets?.inboundConnections ?? 0,
             workingDirectory: workingDirectory,
             argumentsUnreadable: arguments == nil,
-            socketsUnreadable: sockets == nil
+            socketsUnreadable: needSockets ? (sockets == nil) : true
         )
     }
 
@@ -105,16 +136,18 @@ public struct LibprocSource: ProcessSource {
     }
 
     /// nil when argv cannot be read or parsed; that is not the same as "no arguments".
-    private func readArguments(_ pid: PID, capacity: Int) -> [String]? {
+    private func readArguments(_ pid: PID, capacity: Int, buffer: inout [UInt8]) -> [String]? {
         guard capacity > 0 else { return nil }
+        let needed = capacity + MemoryLayout<Int32>.size
+        if buffer.count < needed {
+            buffer = [UInt8](repeating: 0, count: needed)
+        }
         var mib = [CTL_KERN, KERN_PROCARGS2, pid]
-        var bytes = [UInt8](repeating: 0, count: capacity + MemoryLayout<Int32>.size)
-        var size = bytes.count
-        let result = bytes.withUnsafeMutableBytes {
+        var size = needed
+        let result = buffer.withUnsafeMutableBytes {
             sysctl(&mib, UInt32(mib.count), $0.baseAddress, &size, nil, 0)
         }
-        guard result == 0, size <= bytes.count else { return nil }
-        bytes.removeLast(bytes.count - size)
-        return ProcArgs.parse(bytes)
+        guard result == 0, size <= needed else { return nil }
+        return ProcArgs.parse(buffer[..<size])
     }
 }

@@ -41,10 +41,22 @@ func runClean(_ options: CleanOptions) async throws -> Int32 {
     return try await performObservedCleanup(identity: process.id, diagnosis: diagnosis)
 }
 
+func formatProcessSummary(
+    pid: PID, toolName: String, version: String?, memoryBytes: UInt64, stateCode: String
+) -> String {
+    let versionText = version.map { " \($0)" } ?? ""
+    let memory = ByteCountFormatter.string(fromByteCount: Int64(clamping: memoryBytes), countStyle: .memory)
+    return "PID \(pid) · \(toolName)\(versionText) · \(memory) · \(stateCode)"
+}
+
 func printSummary(process: ProcessSnapshot, diagnosis: ProcessDiagnosis) {
-    let version = diagnosis.match.version.map { " \($0)" } ?? ""
-    let memory = ByteCountFormatter.string(fromByteCount: Int64(clamping: process.physFootprint), countStyle: .memory)
-    print("PID \(process.id.pid) · \(diagnosis.toolName)\(version) · \(memory) · \(diagnosis.state.code)")
+    print(formatProcessSummary(
+        pid: process.id.pid,
+        toolName: diagnosis.toolName,
+        version: diagnosis.match.version,
+        memoryBytes: process.physFootprint,
+        stateCode: diagnosis.state.code
+    ))
 }
 
 private func eligibilityFailure(for diagnosis: ProcessDiagnosis, pid: PID) -> String? {
@@ -147,47 +159,109 @@ private func observeQuietCandidate(
     return nil
 }
 
-private func stepFailure(state: ProcessState?, pid: PID) -> String? {
-    guard let state else {
-        return "PID \(pid) exited before cleanup could run."
-    }
-    switch state {
-    case .protected:
-        return "PID \(pid) became protected. Stopping."
-    case .active:
-        return "PID \(pid) resumed activity during observation. Stopping."
-    case .unknown:
-        return "PID \(pid) is no longer recognized. Stopping."
-    default:
-        return nil
+// Presentation-only helpers kept separate from UnswapCore enums so UnswapCLITests can cover every message.
+enum CleanStepInterruption: Equatable {
+    case exited
+    case protected
+    case active
+    case unknown
+}
+
+struct CleanOutcomeReport: Equatable {
+    let stdoutLines: [String]
+    let stderrLine: String?
+    let exitCode: Int32
+}
+
+func formatStepFailure(_ interruption: CleanStepInterruption, pid: PID) -> String {
+    switch interruption {
+    case .exited: "PID \(pid) exited before cleanup could run."
+    case .protected: "PID \(pid) became protected. Stopping."
+    case .active: "PID \(pid) resumed activity during observation. Stopping."
+    case .unknown: "PID \(pid) is no longer recognized. Stopping."
     }
 }
 
+private func stepFailure(state: ProcessState?, pid: PID) -> String? {
+    guard let state else {
+        return formatStepFailure(.exited, pid: pid)
+    }
+    switch state {
+    case .protected: return formatStepFailure(.protected, pid: pid)
+    case .active: return formatStepFailure(.active, pid: pid)
+    case .unknown: return formatStepFailure(.unknown, pid: pid)
+    default: return nil
+    }
+}
+
+func formatSuccessOutcome(
+    pid: PID,
+    toolName: String,
+    alreadyExited: Bool,
+    reclaimedMemoryBytes: UInt64?,
+    respawned: Bool
+) -> CleanOutcomeReport {
+    var lines = [alreadyExited
+        ? "PID \(pid) (\(toolName)) had already exited."
+        : "Stopped PID \(pid) (\(toolName)) via SIGTERM."]
+    if let reclaimed = reclaimedMemoryBytes {
+        let formatted = ByteCountFormatter.string(fromByteCount: Int64(clamping: reclaimed), countStyle: .memory)
+        lines.append("Reclaimed memory (10s check): \(formatted)")
+    }
+    if respawned {
+        lines.append("Warning: a new \(toolName) process spawned within 10s.")
+    }
+    return CleanOutcomeReport(stdoutLines: lines, stderrLine: nil, exitCode: 0)
+}
+
+enum CleanFailureKind: Equatable {
+    case timedOut
+    case skipped
+    case failed
+}
+
+func formatFailureOutcome(pid: PID, detail: String, kind: CleanFailureKind) -> CleanOutcomeReport {
+    let message: String
+    switch kind {
+    case .timedOut:
+        message = "Timed out waiting for PID \(pid) to exit (no SIGKILL sent)."
+    case .skipped:
+        message = "Skipped PID \(pid): \(detail)"
+    case .failed:
+        message = "Failed to clean PID \(pid): \(detail)"
+    }
+    return CleanOutcomeReport(stdoutLines: [], stderrLine: message, exitCode: 1)
+}
+
 private func reportOutcome(result: CleanupResult, entry: CleanupHistoryEntry, toolName: String) -> Int32 {
+    let report: CleanOutcomeReport
     switch result {
     case .exited(let identity, _):
-        print("Stopped PID \(identity.pid) (\(toolName)) via SIGTERM.")
+        report = formatSuccessOutcome(
+            pid: identity.pid,
+            toolName: toolName,
+            alreadyExited: false,
+            reclaimedMemoryBytes: entry.reclaimedMemoryBytes,
+            respawned: entry.respawned
+        )
     case .alreadyExited(let identity, _):
-        print("PID \(identity.pid) (\(toolName)) had already exited.")
+        report = formatSuccessOutcome(
+            pid: identity.pid,
+            toolName: toolName,
+            alreadyExited: true,
+            reclaimedMemoryBytes: entry.reclaimedMemoryBytes,
+            respawned: entry.respawned
+        )
     case .timedOut(let identity, _):
-        writeCLIStderr("Timed out waiting for PID \(identity.pid) to exit (no SIGKILL sent).")
-        return 1
+        report = formatFailureOutcome(pid: identity.pid, detail: "", kind: .timedOut)
     case .skipped(let identity, _, let reason):
-        writeCLIStderr("Skipped PID \(identity.pid): \(reason)")
-        return 1
+        report = formatFailureOutcome(pid: identity.pid, detail: "\(reason)", kind: .skipped)
     case .failed(let identity, _, let message):
-        writeCLIStderr("Failed to clean PID \(identity.pid): \(message)")
-        return 1
+        report = formatFailureOutcome(pid: identity.pid, detail: message, kind: .failed)
     }
-
-    if let reclaimed = entry.reclaimedMemoryBytes {
-        let formatted = ByteCountFormatter.string(fromByteCount: Int64(clamping: reclaimed), countStyle: .memory)
-        print("Reclaimed memory (10s check): \(formatted)")
-    }
-    if entry.respawned {
-        print("Warning: a new \(toolName) process spawned within 10s.")
-    }
-    return 0
+    for line in report.stdoutLines { print(line) }
+    if let errorLine = report.stderrLine { writeCLIStderr(errorLine) }
+    return report.exitCode
 }
 
 private extension ProcessState {

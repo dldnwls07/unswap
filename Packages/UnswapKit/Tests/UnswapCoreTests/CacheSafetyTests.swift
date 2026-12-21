@@ -346,3 +346,38 @@ private let testHome = "/Users/dev"
     #expect(ago(14 * 24 * 60 * 60 - 1) == .normal)
     #expect(ago(14 * 24 * 60 * 60) == .stale)
 }
+
+@Test func gradleOwnerStateDetectsCaseVariantUnreadableJava() {
+    for exe in ["/usr/bin/Java", "/usr/bin/JAVA"] {
+        let unreadJava = ProcessSnapshot(
+            id: ProcessIdentity(pid: 4160, startMicros: 3), parentPID: 1, executablePath: exe,
+            arguments: [], cpuTime: .zero, diskIOBytes: 0, physFootprint: 0, listeningPorts: [],
+            establishedConnections: 0, argumentsUnreadable: true
+        )
+        #expect(DevToolCacheCatalog.gradleOwnerState(from: [unreadJava])
+            == .unknown("arguments unreadable for pid 4160"))
+    }
+}
+
+@Test func symlinkedHomeStillRefusesSensitivePathsAndContainerAliases() async {
+    let symlinkHome = "/var/fakehome"
+    let realHome = "/private/var/fakehome"
+    let caches = "\(symlinkHome)/.gradle/caches"
+    let containerAlias = "\(symlinkHome)/Library/Containers/com.example/Data/Downloads"
+    let fileSystem = FakeFileSystemGuard(
+        existing: [caches, containerAlias],
+        resolved: [
+            symlinkHome: realHome,
+            caches: "\(realHome)/.aws/cli/cache",
+            containerAlias: "\(realHome)/Library/Containers/com.example/Data/Documents"
+        ]
+    )
+    let sink = CacheCleanupSink(fileSystem: fileSystem, home: symlinkHome, gradleOwnerProbe: { .absent })
+    #expect(await sink.dryRun(path: caches) == .refused(.sensitivePathProtected))
+    #expect(await sink.dryRun(path: containerAlias) == .refused(.containerUserFolderAlias))
+    #expect(DevToolCacheCatalog.isContainerUserFolderAlias(
+        lexicalPath: "\(realHome)/.gradle/caches",
+        resolvedPath: "\(realHome)/Library/Containers/com.example/Data/Documents",
+        home: realHome
+    ))
+}

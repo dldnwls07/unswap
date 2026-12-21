@@ -207,6 +207,1195 @@
    ]
   },
   {
+   "t": 240,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 12240000000,
+     "ioBytes": 40016521,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 360,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 12360000000,
+     "ioBytes": 40016659,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 480,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 12480000000,
+     "ioBytes": 40016796,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 600,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 12600000000,
+     "ioBytes": 40016933,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 720,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 12720000000,
+     "ioBytes": 40017070,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 840,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 12840000000,
+     "ioBytes": 40017208,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 960,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 12960000000,
+     "ioBytes": 40017345,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 1080,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 13080000000,
+     "ioBytes": 40017482,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 1200,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 13200000000,
+     "ioBytes": 40017620,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 1320,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 13320000000,
+     "ioBytes": 40017757,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 1440,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 13440000000,
+     "ioBytes": 40017894,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 1560,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 13560000000,
+     "ioBytes": 40018032,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 1680,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 13680000000,
+     "ioBytes": 40018169,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 1800,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 13800000000,
+     "ioBytes": 40018306,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 1920,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 13920000000,
+     "ioBytes": 40018443,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 2040,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 14040000000,
+     "ioBytes": 40018581,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 2160,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 14160000000,
+     "ioBytes": 40018718,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 2280,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 14280000000,
+     "ioBytes": 40018855,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 2400,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 14400000000,
+     "ioBytes": 40018993,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 2520,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 14520000000,
+     "ioBytes": 40019130,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 2640,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 14640000000,
+     "ioBytes": 40019267,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 2760,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 14760000000,
+     "ioBytes": 40019405,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 2880,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 14880000000,
+     "ioBytes": 40019542,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 3000,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 15000000000,
+     "ioBytes": 40019679,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 3120,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 15120000000,
+     "ioBytes": 40019816,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 3240,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 15240000000,
+     "ioBytes": 40019954,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 3360,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 15360000000,
+     "ioBytes": 40020091,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 3480,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 15480000000,
+     "ioBytes": 40020228,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 3580,
+   "processes": [
+    {
+     "pid": 4101,
+     "ppid": 1,
+     "startMicros": 1764000000000000,
+     "exe": "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+     "argv": [
+      "/opt/homebrew/Cellar/openjdk@21/21.0.12.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+      "--add-opens=java.base/java.lang=ALL-UNNAMED",
+      "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+      "--add-opens=java.base/java.util=ALL-UNNAMED",
+      "--add-opens=java.prefs/java.util.prefs=ALL-UNNAMED",
+      "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
+      "-XX:MaxMetaspaceSize=384m",
+      "-XX:+HeapDumpOnOutOfMemoryError",
+      "-Xms256m",
+      "-Xmx512m",
+      "-Dfile.encoding=UTF-8",
+      "-Duser.country=US",
+      "-Duser.language=en",
+      "-Duser.variant",
+      "-cp",
+      "/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/gradle-daemon-main-9.9.0.jar",
+      "-javaagent:/opt/homebrew/Cellar/gradle/9.9.0/libexec/lib/agents/gradle-instrumentation-agent-9.9.0.jar",
+      "org.gradle.launcher.daemon.bootstrap.GradleDaemon",
+      "9.9.0"
+     ],
+     "cpuNs": 15580000000,
+     "ioBytes": 40020343,
+     "footprint": 773849088,
+     "listen": [
+      60431,
+      60651
+     ],
+     "established": 18,
+     "inbound": 0
+    }
+   ]
+  },
+  {
    "t": 3700,
    "processes": [
     {

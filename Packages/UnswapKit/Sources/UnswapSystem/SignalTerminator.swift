@@ -21,8 +21,10 @@ public struct SignalTerminator: ProcessTerminator, Sendable {
 
     public func terminate(_ target: RevalidatedTarget, grace: Duration) async -> TerminationOutcome {
         guard !Task.isCancelled else { return .failed("cancelled") }
-        if let rejected = preflightCheck(target) {
-            return rejected
+        let pid = target.identity.pid
+        guard pid > 1, pid != getpid() else {
+            return Self.preflightDecision(for: target, live: nil, ownPID: getpid(), uid: getuid())
+                ?? .failed("refused invalid target")
         }
 
         let coordinator = TerminationCoordinator()
@@ -31,7 +33,7 @@ public struct SignalTerminator: ProcessTerminator, Sendable {
                 dispatchAndWatch(target: target, grace: grace, coordinator: coordinator, continuation: continuation)
             }
         } onCancel: {
-            coordinator.complete(with: .failed("cancelled"))
+            coordinator.cancelIfIdle()
         }
     }
 
@@ -42,7 +44,7 @@ public struct SignalTerminator: ProcessTerminator, Sendable {
         continuation: CheckedContinuation<TerminationOutcome, Never>
     ) {
         if Task.isCancelled || coordinator.isCompleted {
-            coordinator.complete(with: .failed("cancelled"))
+            coordinator.cancelIfIdle()
             coordinator.start(continuation: continuation, source: nil, timeoutTask: nil)
             return
         }
@@ -53,11 +55,22 @@ public struct SignalTerminator: ProcessTerminator, Sendable {
         source.setEventHandler {
             coordinator.complete(with: .exited)
         }
-        // Watch before signaling so an immediate exit cannot race past the listener.
+        // Watch before preflight and signaling so an immediate exit cannot race past the listener.
         source.resume()
 
         if Task.isCancelled || coordinator.isCompleted {
-            coordinator.complete(with: .failed("cancelled"))
+            coordinator.cancelIfIdle()
+            coordinator.start(continuation: continuation, source: source, timeoutTask: nil)
+            return
+        }
+
+        if let rejected = preflightCheck(target) {
+            coordinator.complete(with: rejected)
+            coordinator.start(continuation: continuation, source: source, timeoutTask: nil)
+            return
+        }
+
+        guard coordinator.beginSignaling(taskCancelled: Task.isCancelled) else {
             coordinator.start(continuation: continuation, source: source, timeoutTask: nil)
             return
         }
@@ -75,7 +88,8 @@ public struct SignalTerminator: ProcessTerminator, Sendable {
                 try await Task.sleep(for: clampedGrace)
                 coordinator.complete(with: .timedOut)
             } catch {
-                // Cancellation is driven by coordinator cleanup or outer task cancellation.
+                // Cancellation is driven only by coordinator cleanup; once signaling begins,
+                // outer task cancellation waits for the real exit or timeout outcome.
             }
         }
 
@@ -143,23 +157,76 @@ public struct SignalTerminator: ProcessTerminator, Sendable {
 }
 
 private final class TerminationCoordinator: Sendable {
+    private enum Phase {
+        case idle
+        case signaling
+        case completed(TerminationOutcome)
+    }
+
     private struct State: @unchecked Sendable {
         var continuation: CheckedContinuation<TerminationOutcome, Never>?
         var source: (any DispatchSourceProcess)?
         var timeoutTask: Task<Void, Never>?
-        var outcome: TerminationOutcome?
+        var phase: Phase = .idle
+
+        mutating func takePending() -> PendingCleanup {
+            let cleanup = PendingCleanup(
+                continuation: continuation,
+                source: source,
+                timeoutTask: timeoutTask
+            )
+            continuation = nil
+            source = nil
+            timeoutTask = nil
+            return cleanup
+        }
     }
 
     private struct PendingCleanup: @unchecked Sendable {
         let continuation: CheckedContinuation<TerminationOutcome, Never>?
         let source: (any DispatchSourceProcess)?
         let timeoutTask: Task<Void, Never>?
+
+        func finish(with outcome: TerminationOutcome) {
+            source?.cancel()
+            timeoutTask?.cancel()
+            continuation?.resume(returning: outcome)
+        }
     }
 
     private let lock = Mutex(State())
 
     var isCompleted: Bool {
-        lock.withLock { $0.outcome != nil }
+        lock.withLock {
+            if case .completed = $0.phase { return true }
+            return false
+        }
+    }
+
+    /// Serializes cancellation against entry into `Darwin.kill`: either cancel wins and no signal is
+    /// sent, or signaling wins and cancellation waits for the real outcome.
+    func beginSignaling(taskCancelled: Bool) -> Bool {
+        let transition: (entered: Bool, cleanup: PendingCleanup?) = lock.withLock { state in
+            guard case .idle = state.phase else { return (false, nil) }
+            if taskCancelled {
+                state.phase = .completed(.failed("cancelled"))
+                return (false, state.takePending())
+            }
+            state.phase = .signaling
+            return (true, nil)
+        }
+        transition.cleanup?.finish(with: .failed("cancelled"))
+        return transition.entered
+    }
+
+    func cancelIfIdle() {
+        let outcome: TerminationOutcome = .failed("cancelled")
+        let pending = lock.withLock { state -> PendingCleanup? in
+            guard case .idle = state.phase else { return nil }
+            state.phase = .completed(outcome)
+            return state.takePending()
+        }
+        pending?.finish(with: outcome)
     }
 
     func start(
@@ -168,7 +235,7 @@ private final class TerminationCoordinator: Sendable {
         timeoutTask: Task<Void, Never>?
     ) {
         let earlyOutcome = lock.withLock { state -> TerminationOutcome? in
-            if let decided = state.outcome {
+            if case .completed(let decided) = state.phase {
                 return decided
             }
             state.continuation = continuation
@@ -186,21 +253,11 @@ private final class TerminationCoordinator: Sendable {
 
     func complete(with outcome: TerminationOutcome) {
         let pending = lock.withLock { state -> PendingCleanup? in
-            guard state.outcome == nil else { return nil }
-            state.outcome = outcome
-            let cleanup = PendingCleanup(
-                continuation: state.continuation,
-                source: state.source,
-                timeoutTask: state.timeoutTask
-            )
-            state.continuation = nil
-            state.source = nil
-            state.timeoutTask = nil
-            return cleanup
+            if case .completed = state.phase { return nil }
+            state.phase = .completed(outcome)
+            return state.takePending()
         }
 
-        pending?.source?.cancel()
-        pending?.timeoutTask?.cancel()
-        pending?.continuation?.resume(returning: outcome)
+        pending?.finish(with: outcome)
     }
 }

@@ -10,11 +10,15 @@ final class AppUpdateMonitor {
     private(set) var cadence: UpdateCadence
     private(set) var state: UpdateCheckState = .idle
     private(set) var checkingManually = false
-    @ObservationIgnored private var automaticCheck: Task<Void, Never>?
+    @ObservationIgnored nonisolated(unsafe) private var automaticCheck: Task<Void, Never>?
     @ObservationIgnored private var hasStarted = false
 
     init() {
         cadence = checker.cadence
+    }
+
+    deinit {
+        automaticCheck?.cancel()
     }
 
     func setCadence(_ cadence: UpdateCadence) {

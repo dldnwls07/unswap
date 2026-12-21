@@ -52,29 +52,37 @@ struct ProcessGuideView: View {
     }
 
     private func verdictCallout() -> some View {
-        let verdict = process.verdict
+        let judgment = process.judgment
+        let verdict = judgment.verdict
         let staleTitle: LocalizedStringKey? =
-            monitor.isPaused ? "Scanning paused" : (monitor.scanDelayed ? "Scan delayed" : nil)
+            monitor.isPaused ? "Scanning paused"
+            : monitor.scanDelayed ? "Scan delayed"
+            : monitor.rowsPredateSettings ? "Updating verdict…"
+            : nil
         let tone = staleTitle == nil ? verdict.tone : .caution
         return VerdictCallout(tone: tone, accessibilityID: UnswapAccessibilityID.processInspectorVerdict) {
             Label(
-                staleTitle ?? verdict.headline(for: process, idleThresholdMinutes: monitor.idleMinutes),
+                staleTitle ?? verdict.headline(thresholdMinutes: judgment.thresholdMinutes),
                 systemImage: staleTitle == nil ? verdict.symbolName : "clock"
             )
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(tone.color)
             .morphSymbol()
-            Text(staleTitle == nil ? verdict.description(for: process) : "The evidence below is from the last scan.")
+            Text(
+                staleTitle == nil
+                    ? verdict.description(canCleanManually: process.canCleanManually)
+                    : "The evidence below is from the last scan."
+            )
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-        .motionStateAnimation(value: verdict)
+        .motionStateAnimation(value: judgment)
         .motionStateAnimation(value: staleTitle != nil)
     }
 
     private func explanationSection() -> some View {
         let guide = process.guide
-        let stopTint = process.cleanupTool ? Color.secondary : ProcessVerdict.cautionTint
+        let stopTint = process.cleanupTool ? Color.secondary : UnswapTone.caution.color
         let stopSymbol = process.cleanupTool ? "arrow.clockwise" : "exclamationmark.circle"
         return VStack(alignment: .leading, spacing: 10) {
             InspectorItem(
@@ -105,7 +113,7 @@ struct ProcessGuideView: View {
                 ForEach(process.evidence, id: \.code) { evidence in
                     Label(evidence.displayName, systemImage: evidence.pointsToIdle ? "checkmark" : "xmark")
                         .font(.caption)
-                        .foregroundStyle(evidence.pointsToIdle ? Color.primary : ProcessVerdict.cautionTint)
+                        .foregroundStyle(evidence.pointsToIdle ? Color.primary : UnswapTone.caution.color)
                         .morphSymbol()
                         .motionStateAnimation(value: evidence.pointsToIdle)
                         .accessibilityValue(Text(evidence.pointsToIdle ? "Consistent with idle" : "Indicates activity"))
@@ -115,30 +123,35 @@ struct ProcessGuideView: View {
     }
 }
 
-private enum ProcessVerdict: Hashable {
-    case safeToClean
-    case idle
-    case observing
-    case active
-    case detectOnly
-    case unsupportedVersion
-    case protected
+extension ProcessJudgment.Verdict {
+    var rowStatus: LocalizedStringKey {
+        switch self {
+        case .safeToClean: "Ready to clean"
+        case .idleBelowThreshold, .idleWakeHold: "Idle"
+        case .observing: "Observing"
+        case .active: "In use"
+        case .detectOnlyActive, .detectOnlyIdle, .unsupportedVersion: "Detection only"
+        case .protected: "Protected"
+        }
+    }
 
-    func headline(for process: GuardianProcess, idleThresholdMinutes: Int) -> LocalizedStringKey {
+    func headline(thresholdMinutes: Int?) -> LocalizedStringKey {
         switch self {
         case .safeToClean:
             "Ready to clean"
-        case .idle:
-            if let idle = process.idleDuration, idle < .seconds(idleThresholdMinutes * 60) {
-                "Idle, below the cleanup threshold of \(idleThresholdMinutes) min."
+        case .idleBelowThreshold:
+            if let thresholdMinutes {
+                "Idle, below the cleanup threshold of \(thresholdMinutes) min."
             } else {
-                "Idle. Cleanup is temporarily on hold."
+                "Idle, below the cleanup threshold."
             }
+        case .idleWakeHold:
+            "Idle. Cleanup is temporarily on hold."
         case .observing:
             "Still observing activity"
         case .active:
             "In use right now"
-        case .detectOnly, .unsupportedVersion:
+        case .detectOnlyActive, .detectOnlyIdle, .unsupportedVersion:
             "Detection only"
         case .protected:
             "Protected"
@@ -148,10 +161,10 @@ private enum ProcessVerdict: Hashable {
     var symbolName: String {
         switch self {
         case .safeToClean: "checkmark.shield"
-        case .idle: "clock"
+        case .idleBelowThreshold, .idleWakeHold: "clock"
         case .observing: "hourglass"
         case .active: "nosign"
-        case .detectOnly, .unsupportedVersion: "eye"
+        case .detectOnlyActive, .detectOnlyIdle, .unsupportedVersion: "eye"
         case .protected: "lock.shield"
         }
     }
@@ -159,22 +172,19 @@ private enum ProcessVerdict: Hashable {
     var tone: UnswapTone {
         switch self {
         case .safeToClean: .safe
-        case .idle, .observing, .detectOnly, .unsupportedVersion: .caution
+        case .idleBelowThreshold, .idleWakeHold, .observing,
+             .detectOnlyActive, .detectOnlyIdle, .unsupportedVersion: .caution
         case .active: .critical
         case .protected: .protected
         }
     }
 
-    var tint: Color { tone.color }
-
-    static var cautionTint: Color { UnswapTone.caution.color }
-
-    func description(for process: GuardianProcess) -> LocalizedStringKey {
+    func description(canCleanManually: Bool) -> LocalizedStringKey {
         switch self {
         case .safeToClean:
             "Unswap checks for activity again before sending SIGTERM."
-        case .idle:
-            if process.canCleanManually {
+        case .idleBelowThreshold, .idleWakeHold:
+            if canCleanManually {
                 "You can clean it manually from this panel."
             } else {
                 "Unswap is waiting for another assessment before allowing cleanup."
@@ -183,12 +193,10 @@ private enum ProcessVerdict: Hashable {
             "Unswap is collecting activity samples for this process."
         case .active:
             "Stopping it now could interrupt running work."
-        case .detectOnly:
-            if process.isActive {
-                "Currently active and shown for memory visibility only. Stop it from the app that started it."
-            } else {
-                "Shown for memory visibility only. Close it from the app or terminal that started it if needed."
-            }
+        case .detectOnlyActive:
+            "Currently active and shown for memory visibility only. Stop it from the app that started it."
+        case .detectOnlyIdle:
+            "Shown for memory visibility only. Close it from the app or terminal that started it if needed."
         case .unsupportedVersion:
             "This version is outside Unswap's verified cleanup range, so it is shown for visibility only."
         case .protected:
@@ -255,20 +263,6 @@ private enum ProcessGuideCatalog {
 }
 
 private extension GuardianProcess {
-    var verdict: ProcessVerdict {
-        if state == .protected { return .protected }
-        if !cleanupTool { return .detectOnly }
-        if !canCleanVersion && !isActive { return .unsupportedVersion }
-        switch state {
-        case .safeToClean: return .safeToClean
-        case .idle: return .idle
-        case .observing: return .observing
-        case .active: return .active
-        case .protected: return .protected
-        case .unknown: return .detectOnly
-        }
-    }
-
     var guide: ProcessGuide { ProcessGuideCatalog.guide(for: match.tool) }
 }
 

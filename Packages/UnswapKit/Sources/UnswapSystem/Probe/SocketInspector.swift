@@ -1,6 +1,8 @@
 import Darwin
 
 enum SocketInspector {
+    private static let maxFDBytes = 1_048_576
+
     typealias Socket = (state: Int32, localPort: UInt16)
 
     struct Counts {
@@ -12,10 +14,13 @@ enum SocketInspector {
     /// nil when the descriptor list cannot be read; that is not the same as "no sockets".
     static func read(_ pid: pid_t) -> Counts? {
         let stride = MemoryLayout<proc_fdinfo>.stride
+        let maxFDCapacity = Self.maxFDBytes / stride
         let size = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nil, 0)
         guard size > 0 else { return nil }
 
-        var capacity = Int(size) / stride + 16
+        let initial = Int(size) / stride + 16
+        guard initial > 0, initial <= maxFDCapacity else { return nil }
+        var capacity = initial
         var fds: [proc_fdinfo]
         var count: Int
         while true {
@@ -26,7 +31,8 @@ enum SocketInspector {
             guard sizeRead > 0 else { return nil }
             count = Int(sizeRead) / stride
             if count < capacity { break }
-            capacity *= 2
+            guard capacity < maxFDCapacity else { return nil }
+            capacity = min(capacity * 2, maxFDCapacity)
         }
 
         var sockets: [Socket] = []

@@ -102,14 +102,19 @@ public struct CacheCleanupSink: Sendable {
             return .failure(.outsideHome)
         }
 
+        let resolvedHome = DevToolCacheCatalog.normalizeLexicalPath(fileSystem.resolveSymlinks(atPath: normalizedHome))
+            ?? normalizedHome
         let resolvedPath = fileSystem.resolveSymlinks(atPath: path)
         if DevToolCacheCatalog.isSensitivePath(normalizedPath, home: normalizedHome)
-            || DevToolCacheCatalog.isSensitivePath(resolvedPath, home: normalizedHome) {
+            || DevToolCacheCatalog.isSensitivePath(resolvedPath, home: normalizedHome)
+            || DevToolCacheCatalog.isSensitivePath(resolvedPath, home: resolvedHome) {
             return .failure(.sensitivePathProtected)
         }
         if DevToolCacheCatalog.isContainerUserFolderAlias(
             lexicalPath: normalizedPath, resolvedPath: resolvedPath, home: normalizedHome
-        ) {
+        ) || (resolvedHome != normalizedHome && DevToolCacheCatalog.isContainerUserFolderAlias(
+            lexicalPath: normalizedPath, resolvedPath: resolvedPath, home: resolvedHome
+        )) {
             return .failure(.containerUserFolderAlias)
         }
         guard let root = DevToolCacheCatalog.exactRoot(forPath: path, home: normalizedHome) else {

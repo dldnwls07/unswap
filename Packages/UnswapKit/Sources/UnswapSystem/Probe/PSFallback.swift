@@ -64,7 +64,9 @@ public struct PSFallback: ProcessSource, Sendable {
             physFootprint: rssKiB &* 1024,
             listeningPorts: [],
             establishedConnections: 0,
-            inboundConnections: 0
+            inboundConnections: 0,
+            argumentsUnreadable: true,
+            socketsUnreadable: true
         )
     }
 

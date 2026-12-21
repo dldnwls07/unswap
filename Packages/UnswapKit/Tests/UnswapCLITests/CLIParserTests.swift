@@ -32,9 +32,59 @@ import Testing
         }
     }
 
-    @Test(arguments: [["scan", "--help"], ["explain", "42", "-h"], ["caches", "clean", "--help"]])
+    @Test(arguments: [
+        ["scan", "--help"],
+        ["scan", "-h"],
+        ["explain", "-h"],
+        ["clean", "--help"],
+        ["caches", "--help"],
+        ["caches", "clean", "--help"],
+        ["caches", "clean", "-h"],
+        ["watch", "--help"]
+    ])
     func subcommandHelpParsesToHelpCommand(args: [String]) throws {
         #expect(try CLICommand.parse(args[...]) == .help)
+    }
+
+    @Test func versionRejectsTrailingArguments() {
+        expectRejected([
+            (["--version", "bogus"], "Unexpected argument: bogus"),
+            (["-v", "extra"], "Unexpected argument: extra"),
+            (["--version", "--help"], "Unknown option: --help")
+        ], usage: "--version | -v")
+    }
+
+    @Test func helpRejectsTrailingArgumentsAndUnknownFlagsBeforeHelp() {
+        expectRejected([
+            (["--help", "extra"], "Unexpected argument: extra"),
+            (["-h", "extra"], "Unexpected argument: extra"),
+            (["help", "scan"], "Unexpected argument: scan")
+        ], usage: "--help | -h | help")
+
+        #expect(throws: CommandError.unknownCommand("bogus")) {
+            _ = try CLICommand.parse(["bogus", "--help"])
+        }
+        expectRejected([
+            (["scan", "--bogus", "--help"], "Unknown option: --bogus"),
+            (["scan", "--help", "extra"], "Unknown option: --help")
+        ], usage: "scan [--json [--raw] [--all]] [--interval <sec>]")
+        expectRejected([
+            (["explain", "42", "-h"], "Unknown option: -h")
+        ], usage: "explain <pid> [--interval <sec>]")
+        expectRejected([
+            (["caches", "--help", "extra"], "Unknown option: --help"),
+            (["caches", "clean", "swiftpm", "--help"], "Unknown option: --help")
+        ], usage: "caches [--json] | caches clean <id> [--dry-run]")
+        expectRejected([
+            (["watch", "--bogus", "-h"], "Unknown option: --bogus")
+        ], usage: "watch [--interval <sec>] [--count <n>] [--json]")
+    }
+
+    @Test func versionConstantAndUsageTextStayConsistent() {
+        #expect(!UnswapCLIVersion.current.isEmpty)
+        #expect(UnswapCLI.usageText.contains("unswap-cli caches [--json]"))
+        #expect(UnswapCLI.usageText.contains("unswap-cli caches clean <id> [--dry-run]"))
+        #expect(UnswapCLI.usageText.contains("unswap-cli --help | -h | help | --version | -v"))
     }
 
     @Test func usageErrorPrintsReasonAboveUsageLine() {

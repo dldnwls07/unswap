@@ -20,8 +20,14 @@ struct OnboardingView: View {
 
     init(monitor: UnswapMonitor) {
         self.monitor = monitor
-        let current = monitor.idleMinutes
-        _selectedIdleMinutes = State(initialValue: Self.idleOptions.contains(current) ? current : 60)
+        _selectedIdleMinutes = State(initialValue: monitor.idleMinutes)
+    }
+
+    private var idleOptions: [Int] {
+        if Self.idleOptions.contains(monitor.idleMinutes) {
+            return Self.idleOptions
+        }
+        return (Self.idleOptions + [monitor.idleMinutes]).sorted()
     }
 
     private var showsMenuBarHint: Bool {
@@ -29,17 +35,29 @@ struct OnboardingView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 0) {
             headerSection
+                .padding(.horizontal, 24)
+                .padding(.top, 18)
+                .padding(.bottom, 12)
             Divider()
-            capabilitiesSection
-            preferencesSection
-            noticesSection
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 16) {
+                    capabilitiesSection
+                    preferencesSection
+                    noticesSection
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 16)
+            }
+            .scrollBounceBehavior(.basedOnSize)
             Divider()
             footerSection
+                .padding(.horizontal, 24)
+                .padding(.vertical, 12)
         }
-        .padding(24)
         .frame(width: 480)
+        .frame(maxHeight: 420)
         .onAppear { loginStatus = SMAppService.mainApp.status }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             loginStatus = SMAppService.mainApp.status
@@ -55,7 +73,7 @@ struct OnboardingView: View {
                         .interpolation(.high)
                 } else {
                     Image(systemName: "memorychip")
-                        .font(.system(size: 36))
+                        .font(.largeTitle)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -96,18 +114,26 @@ struct OnboardingView: View {
                 Text("Idle cleanup threshold")
                     .font(.subheadline.weight(.medium))
                 Picker("Idle cleanup threshold", selection: $selectedIdleMinutes) {
-                    ForEach(Self.idleOptions, id: \.self) { minutes in
+                    ForEach(idleOptions, id: \.self) { minutes in
                         Text(idleOptionLabel(minutes)).tag(minutes)
                     }
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
+                .accessibilityIdentifier(UnswapAccessibilityID.onboardingIdleThreshold)
+                Text(
+                    "Applies to Gradle and Kotlin only. Unswap counts from when it started observing the process."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
 
             Toggle("Start at Mac login", isOn: Binding(
                 get: { loginStatus == .enabled || loginStatus == .requiresApproval },
                 set: updateLoginItem
             ))
+            .accessibilityIdentifier(UnswapAccessibilityID.onboardingLaunchAtLogin)
             if loginStatus == .requiresApproval {
                 Button("Approve in System Settings") {
                     SMAppService.openSystemSettingsLoginItems()
@@ -117,7 +143,7 @@ struct OnboardingView: View {
             if let loginError {
                 Text(verbatim: loginError)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(UnswapTone.caution.color)
             }
         }
         .padding(14)
@@ -129,6 +155,17 @@ struct OnboardingView: View {
             Label(
                 "Unswap does not collect source code, API keys, or usage data. All data stays on this Mac.",
                 systemImage: "lock.shield"
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+
+            Label(
+                """
+                After setup, pressing Cmd+Q closes the window and keeps Unswap in the menu bar. \
+                Press Option+Cmd+Q to quit.
+                """,
+                systemImage: "menubar.arrow.up.rectangle"
             )
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -154,6 +191,7 @@ struct OnboardingView: View {
                 dismiss()
             }
             .unswapControlButtonStyle()
+            .keyboardShortcut(.cancelAction)
             .accessibilityIdentifier(UnswapAccessibilityID.onboardingSkip)
             Button("Get Started") {
                 if selectedIdleMinutes != monitor.idleMinutes {

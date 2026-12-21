@@ -40,13 +40,15 @@ actor GuardianScanner {
         let tree = ProcessTree(snapshots)
         let rows = snapshots.compactMap { process -> GuardianProcess? in
             guard let state = states[process.id], state != .unknown,
-                  let (match, support) = engine.latestMatches[process.id] else { return nil }
+                  let (match, support) = engine.latestMatches[process.id],
+                  let judgment = engine.latestJudgments[process.id] else { return nil }
             let descriptor = ProcessDescriptor.describe(process, in: tree, match: match)
             return GuardianProcess(
                 id: process.id,
                 match: match,
                 descriptor: descriptor,
                 state: state,
+                judgment: judgment,
                 evidence: engine.latestEvidence[process.id] ?? [],
                 support: support,
                 canCleanManually: latestManualCandidates[process.id] != nil,
@@ -74,6 +76,7 @@ actor GuardianScanner {
                 match: root.match,
                 descriptor: root.descriptor,
                 state: shown.state,
+                judgment: shown.judgment,
                 evidence: shown.evidence,
                 support: root.support,
                 canCleanManually: root.canCleanManually,
@@ -119,17 +122,19 @@ actor GuardianScanner {
 
     func recordBatchCleanup(
         results: [CleanupResult], beforeSnapshots: [ProcessSnapshot], settings: CoreSettings
-    ) async -> (history: [CleanupHistoryEntry]?, saved: Bool) {
+    ) async -> (history: (entries: [CleanupHistoryEntry], summary: CleanupHistorySummary)?, saved: Bool) {
         let recorder = CleanupRecorder(source: source, time: time, history: historyStore, registry: engine.registry)
         let recorded = await recorder.recordBatch(
             results: results, beforeSnapshots: beforeSnapshots, settings: settings, measureDelay: .seconds(10)
         )
-        return (try? await loadHistory(limit: 50), recorded.writeError == nil)
+        return (try? await loadHistoryWithSummary(limit: 50), recorded.writeError == nil)
     }
 
     /// Throws when the file exists but cannot be read, so the app can say so instead of showing it empty.
-    func loadHistory(limit: Int = 50) async throws -> [CleanupHistoryEntry] {
-        try await historyStore.recent(limit: limit)
+    func loadHistoryWithSummary(
+        limit: Int = 50
+    ) async throws -> (entries: [CleanupHistoryEntry], summary: CleanupHistorySummary) {
+        try await historyStore.recentWithSummary(limit: limit)
     }
 
     func clearHistory() async throws {

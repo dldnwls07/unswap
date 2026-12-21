@@ -25,7 +25,7 @@ enum BackgroundMode: String, CaseIterable, Identifiable, Sendable {
 
     var summary: LocalizedStringKey {
         switch self {
-        case .alwaysKeepRunning: "Keep running in the menu bar even on Cmd+Q and Cmd+W"
+        case .alwaysKeepRunning: "Keep running in the menu bar on Cmd+Q and Cmd+W (Option+Cmd+Q to quit)"
         case .closeWindowOnly: "Keep running when closing windows (Cmd+W), but quit on Cmd+Q"
         case .allowSystemQuit: "Allow quitting normally with Cmd+Q or when closing the last window"
         }
@@ -155,5 +155,93 @@ struct BackgroundModePopoverButton: View {
                 .frame(width: 290)
                 .padding(8)
         }
+    }
+}
+
+struct SidebarView: View {
+    let monitor: UnswapMonitor
+    @Binding var page: AppPage?
+    let backgroundMode: BackgroundMode
+    let onOpenBugReport: () -> Void
+    let onQuit: () -> Void
+
+    private var quitHelp: LocalizedStringKey {
+        backgroundMode.keepsRunningOnQuitShortcut ? "Quit Unswap (⌥⌘Q)" : "Quit Unswap (⌘Q)"
+    }
+
+    var body: some View {
+        List(selection: $page) {
+            Label("Dashboard", systemImage: "square.grid.2x2")
+                .tag(AppPage.dashboard)
+                .accessibilityIdentifier(UnswapAccessibilityID.sidebarDashboard)
+            Label("Development processes", systemImage: "list.bullet.rectangle")
+                .badge(monitor.readyCount)
+                .tag(AppPage.processes)
+                .accessibilityIdentifier(UnswapAccessibilityID.sidebarProcesses)
+            Label("Caches", systemImage: "internaldrive")
+                .tag(AppPage.caches)
+                .accessibilityIdentifier(UnswapAccessibilityID.sidebarCaches)
+            Label("History", systemImage: "clock.arrow.circlepath")
+                .tag(AppPage.history)
+                .accessibilityIdentifier(UnswapAccessibilityID.sidebarHistory)
+            Label("Memory", systemImage: "memorychip")
+                .tag(AppPage.memory)
+                .accessibilityIdentifier(UnswapAccessibilityID.sidebarMemory)
+            Label("Settings", systemImage: "gearshape")
+                .tag(AppPage.settings)
+                .accessibilityIdentifier(UnswapAccessibilityID.sidebarSettings)
+        }
+        .listStyle(.sidebar)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            sidebarBottomBar
+        }
+        .navigationSplitViewColumnWidth(min: 230, ideal: 240, max: 265)
+    }
+
+    private var sidebarBottomBar: some View {
+        SidebarFooterBar {
+            Button {
+                page = .settings
+            } label: {
+                Label("Settings", systemImage: "gearshape")
+                    .labelStyle(.iconOnly)
+            }
+            .help("Settings (⌘,)")
+            .accessibilityIdentifier(UnswapAccessibilityID.sidebarFooterSettings)
+
+            Button(action: onOpenBugReport) {
+                Label("Report a Bug", systemImage: "ladybug")
+                    .labelStyle(.iconOnly)
+            }
+            .help("Report a Bug")
+            .accessibilityIdentifier(UnswapAccessibilityID.sidebarFooterBugReport)
+
+            pauseButton
+
+            Spacer()
+
+            Button(action: onQuit) {
+                Label("Quit Unswap", systemImage: "power")
+                    .labelStyle(.iconOnly)
+            }
+            .help(quitHelp)
+            .accessibilityIdentifier(UnswapAccessibilityID.sidebarFooterQuit)
+        }
+    }
+
+    private var pauseButton: some View {
+        Button {
+            monitor.setPaused(!monitor.isPaused)
+        } label: {
+            Label(
+                monitor.isPaused ? "Resume Scanning" : "Pause Scanning",
+                systemImage: monitor.isPaused ? "play.fill" : "pause.fill"
+            )
+            .labelStyle(.iconOnly)
+            .morphSymbol()
+        }
+        .motionStateAnimation(value: monitor.isPaused)
+        .help(monitor.isPaused ? "Resume Scanning (⇧⌘P)" : "Pause Scanning (⇧⌘P)")
+        .accessibilityIdentifier(UnswapAccessibilityID.sidebarFooterPauseToggle)
     }
 }

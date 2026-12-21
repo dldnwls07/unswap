@@ -158,13 +158,14 @@ public struct UpdatePolicy: Hashable, Sendable {
         includeSkipped: Bool
     ) -> UpdateOffer? {
         guard let installed = SemanticVersion(currentVersion) else { return nil }
-        guard let latest = releases.filter(isStableAppRelease).max(by: { lhs, rhs in
-            SemanticVersion(lhs.tagName)! < SemanticVersion(rhs.tagName)!
-        }),
-        let latestVersion = SemanticVersion(latest.tagName),
-        latestVersion > installed else {
+        guard let latestEntry = releases.filter(isStableAppRelease)
+            .compactMap({ release in SemanticVersion(release.tagName).map { (release: release, version: $0) } })
+            .max(by: { $0.version < $1.version }),
+        latestEntry.version > installed else {
             return nil
         }
+        let latest = latestEntry.release
+        let latestVersion = latestEntry.version
 
         if !includeSkipped, let skippedVersion {
             let normalizedSkipped = SemanticVersion(skippedVersion)?.normalized ?? skippedVersion
@@ -186,7 +187,7 @@ public struct UpdatePolicy: Hashable, Sendable {
         let matchingChecksum = primaryArchive.flatMap { archive in
             let expected = archive.name.lowercased() + ".sha256"
             return checksums.first { $0.name.lowercased() == expected }
-        } ?? checksums.first
+        }
 
         let trimmedNotes = latest.body?.trimmingCharacters(in: .whitespacesAndNewlines)
         return UpdateOffer(
@@ -208,11 +209,29 @@ public struct UpdatePolicy: Hashable, Sendable {
     }
 
     private func isTrustedGitHubURL(_ url: URL, pathPrefix: String) -> Bool {
-        url.scheme?.lowercased() == "https"
-            && url.host?.lowercased() == "github.com"
-            && url.user == nil
-            && url.password == nil
-            && url.port == nil
-            && url.path.lowercased().hasPrefix("/\(repository.lowercased())\(pathPrefix)")
+        guard url.scheme?.lowercased() == "https",
+              url.host?.lowercased() == "github.com",
+              url.user == nil,
+              url.password == nil,
+              url.port == nil,
+              let encodedPath = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath else {
+            return false
+        }
+        let lowerEncoded = encodedPath.lowercased()
+        let lowerPath = url.path.lowercased()
+        let expectedPrefix = "/\(repository.lowercased())\(pathPrefix)"
+        guard lowerEncoded.hasPrefix(expectedPrefix),
+              lowerPath.hasPrefix(expectedPrefix),
+              !lowerEncoded.contains("%2e"),
+              !lowerEncoded.contains("%5c"),
+              !lowerEncoded.contains("%2f"),
+              !lowerEncoded.contains("\\"),
+              !lowerPath.contains("\\") else {
+            return false
+        }
+        let rawSegments = encodedPath.split(separator: "/", omittingEmptySubsequences: false)
+        let decodedSegments = url.path.split(separator: "/", omittingEmptySubsequences: false)
+        return !rawSegments.contains { $0 == "." || $0 == ".." }
+            && !decodedSegments.contains { $0 == "." || $0 == ".." }
     }
 }

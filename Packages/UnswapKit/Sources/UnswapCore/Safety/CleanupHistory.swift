@@ -1,4 +1,5 @@
 // Privacy-safe cleanup measurement and history models + recorder. Never stores paths or argv.
+import Foundation
 
 /// Final disposition recorded for a cleanup attempt.
 public enum CleanupHistoryOutcome: String, Codable, Hashable, Sendable {
@@ -63,16 +64,33 @@ public struct CleanupHistoryMeasurement: Codable, Hashable, Sendable {
     }
 }
 
+public struct CleanupHistorySummary: Equatable, Sendable {
+    public let totalCount: Int
+    public let totalReclaimedMemoryBytes: UInt64
+
+    public init(totalCount: Int = 0, totalReclaimedMemoryBytes: UInt64 = 0) {
+        self.totalCount = totalCount
+        self.totalReclaimedMemoryBytes = totalReclaimedMemoryBytes
+    }
+}
+
 /// Single JSONL-serializable cleanup record without paths, working directories, or CLI arguments.
 public struct CleanupHistoryEntry: Codable, Hashable, Sendable, Identifiable {
     public let schemaVersion: Int
+    public let eventID: UUID?
     public let recordedAtEpochSeconds: Int64
     public let process: CleanupHistoryProcess
     public let outcome: CleanupHistoryOutcome
     public let skipReasonCode: String?
     public let measurement: CleanupHistoryMeasurement?
 
-    public var id: String { "\(recordedAtEpochSeconds)-\(process.pid)-\(process.startMicros)" }
+    public var id: String {
+        if let eventID {
+            return eventID.uuidString
+        }
+        let suffix = skipReasonCode ?? ""
+        return "\(recordedAtEpochSeconds)-\(process.pid)-\(process.startMicros)-\(outcome.rawValue)-\(suffix)"
+    }
     public var pid: PID { process.pid }
     public var startMicros: UInt64 { process.startMicros }
     public var tool: ToolID { process.tool }
@@ -82,6 +100,7 @@ public struct CleanupHistoryEntry: Codable, Hashable, Sendable, Identifiable {
     public var measuredAfterSeconds: Int? { measurement?.measuredAfterSeconds }
 
     public init(
+        eventID: UUID? = UUID(),
         recordedAtEpochSeconds: Int64,
         process: CleanupHistoryProcess,
         outcome: CleanupHistoryOutcome,
@@ -89,11 +108,31 @@ public struct CleanupHistoryEntry: Codable, Hashable, Sendable, Identifiable {
         measurement: CleanupHistoryMeasurement? = nil
     ) {
         self.schemaVersion = 1
+        self.eventID = eventID
         self.recordedAtEpochSeconds = recordedAtEpochSeconds
         self.process = process
         self.outcome = outcome
         self.skipReasonCode = skipReasonCode
         self.measurement = measurement
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let version = try container.decode(Int.self, forKey: .schemaVersion)
+        guard version == 1 else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .schemaVersion,
+                in: container,
+                debugDescription: "Unsupported cleanup history schemaVersion: \(version)"
+            )
+        }
+        self.schemaVersion = version
+        self.eventID = try container.decodeIfPresent(UUID.self, forKey: .eventID)
+        self.recordedAtEpochSeconds = try container.decode(Int64.self, forKey: .recordedAtEpochSeconds)
+        self.process = try container.decode(CleanupHistoryProcess.self, forKey: .process)
+        self.outcome = try container.decode(CleanupHistoryOutcome.self, forKey: .outcome)
+        self.skipReasonCode = try container.decodeIfPresent(String.self, forKey: .skipReasonCode)
+        self.measurement = try container.decodeIfPresent(CleanupHistoryMeasurement.self, forKey: .measurement)
     }
 }
 
@@ -175,10 +214,14 @@ public struct CleanupRecorder: Sendable {
 
         let recordedAt = Int64(time.now().wall / .seconds(1))
         let delaySeconds = max(0, Int(measureDelay / .seconds(1)))
+        let preExistingByTool = afterSnapshots == nil ? [:] : preExistingMap(
+            for: classified, in: beforeSnapshots, settings: settings
+        )
         let context = BatchRecordContext(
             beforeSnapshots: beforeSnapshots,
             afterSnapshots: afterSnapshots,
             afterTree: afterSnapshots.map(ProcessTree.init),
+            preExistingByTool: preExistingByTool,
             batchTargetIDs: Set(classified.map(\.identity)),
             settings: settings,
             recordedAt: recordedAt,
@@ -211,10 +254,31 @@ public struct CleanupRecorder: Sendable {
         return (entries, writeError)
     }
 
+    private func preExistingMap(
+        for classified: [ClassifiedResult],
+        in beforeSnapshots: [ProcessSnapshot],
+        settings: CoreSettings
+    ) -> [ToolID: Set<ProcessIdentity>] {
+        let exitedTools = Set(classified.lazy.filter {
+            $0.outcome == .exited || $0.outcome == .alreadyExited
+        }.map(\.tool))
+        guard !exitedTools.isEmpty else { return [:] }
+        let beforeTree = ProcessTree(beforeSnapshots)
+        var map: [ToolID: Set<ProcessIdentity>] = [:]
+        for snapshot in beforeSnapshots {
+            guard let tool = registry.match(
+                snapshot, in: beforeTree, disabled: settings.disabledRules
+            )?.match.tool, exitedTools.contains(tool) else { continue }
+            map[tool, default: []].insert(snapshot.id)
+        }
+        return map
+    }
+
     private struct BatchRecordContext {
         let beforeSnapshots: [ProcessSnapshot]
         let afterSnapshots: [ProcessSnapshot]?
         let afterTree: ProcessTree?
+        let preExistingByTool: [ToolID: Set<ProcessIdentity>]
         let batchTargetIDs: Set<ProcessIdentity>
         let settings: CoreSettings
         let recordedAt: Int64
@@ -233,11 +297,7 @@ public struct CleanupRecorder: Sendable {
         if exited,
            let afterSnapshots = context.afterSnapshots,
            let afterTree = context.afterTree {
-            let preExisting = matchingToolIDs(
-                in: context.beforeSnapshots,
-                tool: parsed.tool,
-                settings: context.settings
-            )
+            let preExisting = context.preExistingByTool[parsed.tool] ?? []
             let excludedIDs = preExisting.union(context.batchTargetIDs).union([parsed.identity]).union(chargedRespawns)
             let candidates = afterSnapshots.filter { snapshot in
                 guard !excludedIDs.contains(snapshot.id) else { return false }
@@ -274,22 +334,6 @@ public struct CleanupRecorder: Sendable {
         )
     }
 
-    private func matchingToolIDs(
-        in snapshots: [ProcessSnapshot],
-        tool: ToolID,
-        settings: CoreSettings
-    ) -> Set<ProcessIdentity> {
-        let tree = ProcessTree(snapshots)
-        return Set(snapshots.compactMap { snapshot in
-            let matchTool = registry.match(
-                snapshot,
-                in: tree,
-                disabled: settings.disabledRules
-            )?.match.tool
-            return matchTool == tool ? snapshot.id : nil
-        })
-    }
-
     private struct ClassifiedResult {
         let identity: ProcessIdentity
         let tool: ToolID
@@ -314,6 +358,7 @@ public struct CleanupRecorder: Sendable {
         case .protected: "protected"
         case .identityChanged: "identityChanged"
         case .becameActive: "becameActive"
+        case .observationStale: "observationStale"
         }
     }
 }

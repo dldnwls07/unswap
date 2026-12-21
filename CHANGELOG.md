@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Added a calm 2-step confirmation strip for batch `Clean ready (N)` in both the menu bar popover and `Development processes`, listing target names, PIDs, and combined memory before revalidating and sending `SIGTERM`.
+- Added `Shift+Cmd+P` (`Pause Scanning` / `Resume Scanning`), `Option+Cmd+I` (`Toggle Inspector`), Help-menu `Report a Bug`, `Esc` cancel shortcuts for confirmation strips and onboarding skip, and `UnswapAccessibilityID` coverage across interactive controls.
+- `unswap-cli scan` prints a readable summary of detected development processes without `--json` (`--raw` and `--all` still require `--json`) (#25).
+- `unswap-cli watch --json` includes additive schema-1 fields (`schema: 1` and UTC ISO-8601 `timestamp`) alongside `epochSeconds`.
+- Expanded `UnswapCLITests` coverage for strict `--version`/`--help` parsing, `caches` JSON and refusal/error formatting, `watch` NDJSON and delayed-warning deduplication, `explain` formatting, and `clean` outcome/step-failure formatting.
+- Release workflow injects the git tag version into `UnswapCLIVersion.current`, verifies the built CLI `--version` output, and fails if the Release app contains `com.apple.security.get-task-allow`.
+
+### Changed
+- Drove both process list rows and inspector verdicts directly from Core's `ProcessJudgment`, pinned `GuardianInspector` actions in a bottom safe-area inset, made the menu bar popover body scrollable within screen height, and displayed lifetime history totals from `recentWithSummary(limit: 50)` on the Dashboard.
+- Cached menu bar pressure dot images, isolated `MenuBarExtra` and sidebar views from 3 s polling, reserved stable chart height in `MemoryStatusView`, computed filtered lists once per render, moved breakdown palette colors into `UnswapTokens.MemoryPalette`, and raised Light `availableMemory` contrast to `white: 0.50`.
+- Polished EN pluralization, KO translations (including fixing the unsupported-version notice), VoiceOver labels/help text, post-cleanup measurement feedback, stale-settings hints, semantic banner tones with icons, `Open Trash`, and Onboarding/Settings guidance.
+- Centralized `SignalTerminator` preflight checks behind a pure tested decision function, unified cleanup wiring with `ScanObservation` / `CleanupExecutor.signaling` / `AutoCleanGate.batch`, moved cache state into `CacheMonitor`, and removed duplicated CLI/app helpers (#27).
+- `unswap-cli` argument errors print the rejection reason above the usage line, cap `--interval` at 60 s (half of `IdlePolicy.maxGap`), name both possible causes for unavailable PIDs, and display local ISO-8601 timestamps in `watch` text output (#25).
+- `unswap-cli watch` reloads `SettingsStore` on every scan cycle, emits `Warning: scan delayed` once when entering the delayed state (plus a recovery notice), and writes JSON encoding failures to stderr instead of discarding them.
+- `unswap-cli caches --json` uses `.withoutEscapingSlashes` (matching `scan --json`) and reports encoding errors on stderr with exit code 1.
+- Documented `unswap-cli help`, aligned `docs/architecture.md` two-line `caches` usage, and clarified `Cmd+W` / `Cmd+Q` / `Cmd+Opt+Q` keyboard shortcut behavior in `README.md` and `README.ko.md`.
+
+### Fixed
+- Fixed popover row navigation under active filters/search, preserved a user-closed Inspector across 3 s refreshes, prevented launch focus theft on Login Item launches, and stopped `Cmd+Q` from closing `NSSavePanel` dialogs or windows with attached sheets.
+- Preserved Settings `Idle threshold` drafts on tab switches, reset app defaults before attempting Login Items unregister, preserved non-standard `idleMinutes` in Onboarding, cancelled background tasks in `deinit`, halted pulsing skeletons when paused or under Reduce Motion, and removed force-unwraps from bug report URL construction.
+- Disabled injected base entitlements in ad-hoc Hardened Runtime Release builds (`CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO`) so `com.apple.security.get-task-allow` is not shipped.
+- Dropped `.contentTransition(.numericText)` rolling number animations that caused CoreGraphics glyph caches to grow memory without bound (#28).
+- Failed closed when socket or `argv` reads fail, required revalidation baselines, used `ArgvSelector` consistently with `RuleRegistry.match`, exposed ordered cache safety check statuses from Core, reported history read/write failures instead of swallowing them, and kept Core judgments as the single source of truth (#26).
+- Honored external quit Apple Events (`osascript`, Activity Monitor, Homebrew Cask) when Background Mode is set to keep running (#24).
+- Rejected trailing arguments after `--version`/`-v`, `--help`/`-h`/`help`, and unknown flags placed before `--help`/`-h` in `unswap-cli`.
+
 ## [0.1.0] - 2026-12-19
 
 ### Added

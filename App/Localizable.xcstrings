@@ -41,32 +41,22 @@
         }
       }
     },
-    "%lld %@ cores": {
+    "%lld blocked": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld %@ 코어"
+            "value": "%lld개 차단됨"
           }
         }
       }
     },
-    "%lld caches · %@": {
+    "%lld caution": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld개 · %@"
-          }
-        }
-      }
-    },
-    "%lld cores, %lld threads": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 코어, %lld 스레드"
+            "value": "%lld개 주의"
           }
         }
       }
@@ -81,32 +71,12 @@
         }
       }
     },
-    "%lld efficiency cores": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 효율 코어"
-          }
-        }
-      }
-    },
     "%lld min": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld분"
-          }
-        }
-      }
-    },
-    "%lld performance cores": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 성능 코어"
           }
         }
       }
@@ -121,52 +91,12 @@
         }
       }
     },
-    "%lld processes in total": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "프로세스 총 %lld개"
-          }
-        }
-      }
-    },
     "%lld ready to clean": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld개 정리 가능"
-          }
-        }
-      }
-    },
-    "%lld records": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld건"
-          }
-        }
-      }
-    },
-    "%lld records · %@ reclaimed": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld건 · %@ 확보"
-          }
-        }
-      }
-    },
-    "%lld super cores": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 슈퍼 코어"
           }
         }
       }
@@ -311,12 +241,12 @@
         }
       }
     },
-    "A quiet supported process can meet cleanup criteria after this time.": {
+    "Activity resumed before stopping": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "지원하는 프로세스가 이 시간 동안 유휴 상태일 때 정리 기준을 충족할 수 있습니다."
+            "value": "종료 전 활동이 재개되었습니다"
           }
         }
       }
@@ -337,6 +267,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "삭제하면 생기는 일"
+          }
+        }
+      }
+    },
+    "After setup, pressing Cmd+Q closes the window and keeps Unswap in the menu bar. Press Option+Cmd+Q to quit.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정을 마치면 Cmd+Q로 창을 닫아도 Unswap이 메뉴 막대에 남습니다. 완전히 종료하려면 Option+Cmd+Q를 누르세요."
           }
         }
       }
@@ -417,6 +357,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "이미 설치된 패키지는 그대로 동작하며, 향후 pip install 시 패키지를 다시 받습니다."
+          }
+        }
+      }
+    },
+    "And ^[%lld more process](inflect: true)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "외 %lld개 프로세스"
           }
         }
       }
@@ -591,12 +541,32 @@
         }
       }
     },
+    "Blocked: Gradle process is active (%@)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단됨: Gradle 프로세스가 실행 중입니다 (%@)"
+          }
+        }
+      }
+    },
     "Blocked: cannot verify Gradle status": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "차단됨: Gradle 상태를 확인할 수 없습니다"
+          }
+        }
+      }
+    },
+    "Blocked: cannot verify Gradle status (%@)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단됨: Gradle 상태를 확인할 수 없습니다 (%@)"
           }
         }
       }
@@ -961,6 +931,16 @@
         }
       }
     },
+    "Cleanup history unavailable": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 기록을 불러올 수 없습니다"
+          }
+        }
+      }
+    },
     "Cleanup tools": {
       "localizations": {
         "ko": {
@@ -1031,12 +1011,12 @@
         }
       }
     },
-    "Command": {
+    "Collecting samples…": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "실행 명령"
+            "value": "샘플 수집 중…"
           }
         }
       }
@@ -1111,6 +1091,16 @@
         }
       }
     },
+    "Confirm cleanup (^[%lld process](inflect: true))": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 확인 (프로세스 %lld개)"
+          }
+        }
+      }
+    },
     "Consistent with idle": {
       "localizations": {
         "ko": {
@@ -1147,16 +1137,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "작업 폴더 복사"
-          }
-        }
-      }
-    },
-    "Current version": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "현재 버전"
           }
         }
       }
@@ -1207,6 +1187,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "데이터"
+          }
+        }
+      }
+    },
+    "Deleting now means your next build will re-download it.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 삭제하면 다음 빌드에서 다시 다운로드됩니다."
           }
         }
       }
@@ -1681,6 +1671,16 @@
         }
       }
     },
+    "Gradle": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gradle"
+          }
+        }
+      }
+    },
     "Gradle build & dependency cache": {
       "localizations": {
         "ko": {
@@ -1751,32 +1751,12 @@
         }
       }
     },
-    "Idle for %lld min": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld분 유휴"
-          }
-        }
-      }
-    },
     "Idle threshold": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "유휴 기준"
-          }
-        }
-      }
-    },
-    "Idle threshold: %lld min": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "유휴 기준 %lld분"
           }
         }
       }
@@ -1797,6 +1777,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "유휴 상태지만 정리 기준(%lld분)에 아직 못 미쳤습니다."
+          }
+        }
+      }
+    },
+    "Idle, below the cleanup threshold.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "유휴 상태이며 정리 기준 시간 미만입니다."
           }
         }
       }
@@ -1891,12 +1881,12 @@
         }
       }
     },
-    "Keep running in the menu bar even on Cmd+Q and Cmd+W": {
+    "Keep running in the menu bar on Cmd+Q and Cmd+W (Option+Cmd+Q to quit)": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cmd+Q와 Cmd+W를 눌러도 창만 닫고 메뉴 막대에서 계속 실행합니다"
+            "value": "Cmd+Q와 Cmd+W를 눌러도 창만 닫고 메뉴 막대에서 계속 실행합니다 (종료: Option+Cmd+Q)"
           }
         }
       }
@@ -1907,6 +1897,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "창을 닫을 때(Cmd+W)만 백그라운드에 유지하고, Cmd+Q로는 종료합니다"
+          }
+        }
+      }
+    },
+    "Kotlin": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kotlin"
           }
         }
       }
@@ -1931,6 +1931,16 @@
         }
       }
     },
+    "Last cleanup not saved": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "마지막 정리 기록이 저장되지 않았습니다"
+          }
+        }
+      }
+    },
     "Last modified": {
       "localizations": {
         "ko": {
@@ -1941,22 +1951,12 @@
         }
       }
     },
-    "Launched by": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "실행 앱"
-          }
-        }
-      }
-    },
     "Launched by %@ in %@.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ 앱이 %2$@ 폴더에서 실행했습니다."
+            "value": "실행 주체: %1$@ (작업 폴더: %2$@)."
           }
         }
       }
@@ -1966,7 +1966,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 앱이 실행했습니다. 작업 폴더 정보는 확인할 수 없습니다."
+            "value": "실행 주체: %@. 작업 폴더 정보는 확인할 수 없습니다."
           }
         }
       }
@@ -2021,6 +2021,16 @@
         }
       }
     },
+    "MCP": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP"
+          }
+        }
+      }
+    },
     "Maven local repository": {
       "localizations": {
         "ko": {
@@ -2037,6 +2047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "로컬 아티팩트 포함 가능"
+          }
+        }
+      }
+    },
+    "Measuring reclaimed memory…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확보된 메모리 측정 중…"
           }
         }
       }
@@ -2061,12 +2081,22 @@
         }
       }
     },
-    "Memory pressure": {
+    "Memory pressure %@": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "메모리 압력"
+            "value": "메모리 압박 %@"
+          }
+        }
+      }
+    },
+    "Memory pressure %@, %lld%%": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리 압박 %1$@, %2$lld%%"
           }
         }
       }
@@ -2077,16 +2107,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "메모리 사용량"
-          }
-        }
-      }
-    },
-    "Memory usage over recent samples": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "최근 메모리 사용량"
           }
         }
       }
@@ -2131,12 +2151,22 @@
         }
       }
     },
+    "Moved %@ (%@) to Trash. Empty the Trash to free the space.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 항목(%2$@)을 휴지통으로 옮겼습니다. 휴지통을 비우면 공간이 확보됩니다."
+          }
+        }
+      }
+    },
     "Moved %@ to Trash. Empty the Trash to free the space.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@을(를) 휴지통으로 옮겼습니다. 휴지통을 비우면 공간이 확보됩니다."
+            "value": "%@ 항목을 휴지통으로 옮겼습니다. 휴지통을 비우면 공간이 확보됩니다."
           }
         }
       }
@@ -2147,6 +2177,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "영구 삭제하지 않고 macOS 휴지통으로 옮기므로 언제든 되돌릴 수 있습니다."
+          }
+        }
+      }
+    },
+    "Moving to Trash…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴지통으로 이동 중…"
           }
         }
       }
@@ -2231,7 +2271,7 @@
         }
       }
     },
-    "No active Gradle daemon running": {
+    "No active Gradle process running": {
       "localizations": {
         "ko": {
           "stringUnit": {
@@ -2347,6 +2387,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "지원하는 개발 프로세스를 찾지 못했습니다"
+          }
+        }
+      }
+    },
+    "Node.js": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Node.js"
           }
         }
       }
@@ -2531,12 +2581,42 @@
         }
       }
     },
+    "Open Settings": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정 열기"
+          }
+        }
+      }
+    },
+    "Open Trash": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "휴지통 열기"
+          }
+        }
+      }
+    },
     "Open Unswap": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "Unswap 열기"
+          }
+        }
+      }
+    },
+    "Open Unswap (⌘O)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap 열기 (⌘O)"
           }
         }
       }
@@ -2627,6 +2707,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "스캔 일시정지"
+          }
+        }
+      }
+    },
+    "Pause Scanning (⇧⌘P)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스캔 일시 정지 (⇧⌘P)"
           }
         }
       }
@@ -2727,6 +2817,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "이전에 다운로드한 Python wheel 파일과 HTTP 응답 캐시입니다."
+          }
+        }
+      }
+    },
+    "Process already exited": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세스가 이미 종료되었습니다"
+          }
+        }
+      }
+    },
+    "Process identity changed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세스 식별 정보가 변경되었습니다"
           }
         }
       }
@@ -2881,22 +2991,12 @@
         }
       }
     },
-    "Protect Gradle": {
+    "Protect %@": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gradle 보호"
-          }
-        }
-      }
-    },
-    "Protect Kotlin": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kotlin 보호"
+            "value": "%@ 보호"
           }
         }
       }
@@ -2941,6 +3041,16 @@
         }
       }
     },
+    "Protected user or credential path": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보호된 사용자 또는 인증 경로"
+          }
+        }
+      }
+    },
     "Protection blocks cleanup for this process.": {
       "localizations": {
         "ko": {
@@ -2961,12 +3071,42 @@
         }
       }
     },
+    "Python": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Python"
+          }
+        }
+      }
+    },
     "Quit Unswap": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "Unswap 종료"
+          }
+        }
+      }
+    },
+    "Quit Unswap (⌘Q)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap 종료 (⌘Q)"
+          }
+        }
+      }
+    },
+    "Quit Unswap (⌥⌘Q)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap 종료 (⌥⌘Q)"
           }
         }
       }
@@ -3031,6 +3171,16 @@
         }
       }
     },
+    "Refresh (⌘R)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "새로고침 (⌘R)"
+          }
+        }
+      }
+    },
     "Refresh Caches": {
       "localizations": {
         "ko": {
@@ -3081,12 +3231,22 @@
         }
       }
     },
+    "Removed %@ (%@).": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 항목(%2$@)을 삭제했습니다."
+          }
+        }
+      }
+    },
     "Removed %@.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@을(를) 삭제했습니다."
+            "value": "%@ 항목을 삭제했습니다."
           }
         }
       }
@@ -3141,6 +3301,16 @@
         }
       }
     },
+    "Restricted process": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제한된 프로세스입니다"
+          }
+        }
+      }
+    },
     "Resume": {
       "localizations": {
         "ko": {
@@ -3157,6 +3327,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "스캔 재개"
+          }
+        }
+      }
+    },
+    "Resume Scanning (⇧⌘P)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스캔 재개 (⇧⌘P)"
           }
         }
       }
@@ -3221,12 +3401,12 @@
         }
       }
     },
-    "Safe to delete — but it was used in the last 24 hours.": {
+    "Safe to delete — used in the last 24 hours.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "삭제해도 안전합니다 — 다만 최근 24시간 안에 쓰였습니다."
+            "value": "안전하게 삭제할 수 있습니다 — 최근 24시간 내에 사용되었습니다."
           }
         }
       }
@@ -3321,22 +3501,22 @@
         }
       }
     },
-    "Select a process to inspect what it is doing.": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "프로세스를 선택하면 실행 맥락과 활동을 확인할 수 있습니다."
-          }
-        }
-      }
-    },
     "Settings": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "설정"
+          }
+        }
+      }
+    },
+    "Settings (⌘,)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정 (⌘,)"
           }
         }
       }
@@ -3481,12 +3661,32 @@
         }
       }
     },
+    "Skipped PID %@: sleep or missed scans occurred, so activity must be observed again.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PID %@ 건너뜀: 잠자기 또는 스캔 누락이 있어 활동을 다시 관찰해야 합니다."
+          }
+        }
+      }
+    },
     "Skipped PID %@: tool or process is protected.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "PID %@ 건너뜀: 보호된 도구 또는 프로세스입니다."
+          }
+        }
+      }
+    },
+    "Sleep or missed scans occurred; activity must be observed again": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠자기 또는 스캔 누락이 있어 활동을 다시 관찰해야 합니다"
           }
         }
       }
@@ -3521,6 +3721,16 @@
         }
       }
     },
+    "Stop %lld": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개 종료"
+          }
+        }
+      }
+    },
     "Stopped": {
       "localizations": {
         "ko": {
@@ -3531,22 +3741,22 @@
         }
       }
     },
-    "Stopped %lld processes.": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld개 프로세스를 종료했습니다."
-          }
-        }
-      }
-    },
     "Stopped %lld, %lld failed or timed out.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld개 종료, %lld개 실패 또는 시간 초과."
+          }
+        }
+      }
+    },
+    "Stopped %lld, skipped %lld, %lld failed or timed out.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld개를 종료하고 %2$lld개를 건너뛰었으며 %3$lld개는 실패하거나 시간 초과됐습니다."
           }
         }
       }
@@ -3567,6 +3777,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "PID %@ 프로세스를 종료했습니다."
+          }
+        }
+      }
+    },
+    "Stopped ^[%lld process](inflect: true).": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개 프로세스를 종료했습니다."
           }
         }
       }
@@ -3621,16 +3841,6 @@
         }
       }
     },
-    "Supported for cleanup": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "정리 지원 버전"
-          }
-        }
-      }
-    },
     "Swap used": {
       "localizations": {
         "ko": {
@@ -3667,6 +3877,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "아래 근거는 마지막 스캔에서 수집했습니다."
+          }
+        }
+      }
+    },
+    "The history file could not be read. Clearing history in Settings resets it.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기록 파일을 읽을 수 없습니다. 설정에서 기록을 지우면 초기화됩니다."
           }
         }
       }
@@ -3711,6 +3931,16 @@
         }
       }
     },
+    "These tools are monitored for memory visibility only and are never stopped automatically.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 도구들은 메모리 확인용으로만 감지하며 자동으로 종료하지 않습니다."
+          }
+        }
+      }
+    },
     "This Mac": {
       "localizations": {
         "ko": {
@@ -3746,7 +3976,17 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 버전은 Unswap의 자동 정리 검증 범위 밖이므로 확인용으로만 표시합니다."
+            "value": "이 버전은 Unswap의 정리 검증 범위 밖이므로 확인용으로만 표시합니다."
+          }
+        }
+      }
+    },
+    "Those processes were no longer ready to clean.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 프로세스가 더 이상 정리 가능 상태가 아닙니다."
           }
         }
       }
@@ -3791,12 +4031,12 @@
         }
       }
     },
-    "Tool": {
+    "Toggle Inspector (⌥⌘I)": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "도구"
+            "value": "상세 정보 보기 전환 (⌥⌘I)"
           }
         }
       }
@@ -3807,6 +4047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "도구 · 런타임 바이너리"
+          }
+        }
+      }
+    },
+    "Tool or process is protected": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보호된 도구 또는 프로세스입니다"
           }
         }
       }
@@ -3971,12 +4221,92 @@
         }
       }
     },
-    "Updates": {
+    "Unswap — memory pressure": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "업데이트"
+            "value": "Unswap — 메모리 압박"
+          }
+        }
+      }
+    },
+    "Unswap — memory pressure %lld%%": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap — 메모리 압박 %lld%%"
+          }
+        }
+      }
+    },
+    "Unswap — scanning paused": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap — 스캔 일시 정지됨"
+          }
+        }
+      }
+    },
+    "Unswap, %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap, %@"
+          }
+        }
+      }
+    },
+    "Unswap, memory pressure %@, %lld%%": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap, 메모리 압박 %1$@, %2$lld%%"
+          }
+        }
+      }
+    },
+    "Unswap, scanning paused": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap, 스캔 일시 정지됨"
+          }
+        }
+      }
+    },
+    "Unswap, scanning paused, %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap, 스캔 일시 정지됨, %@"
+          }
+        }
+      }
+    },
+    "Unswap, scanning paused, memory pressure %@, %lld%%": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap, 스캔 일시 정지됨, 메모리 압박 %1$@, %2$lld%%"
+          }
+        }
+      }
+    },
+    "Updating verdict…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "판정 업데이트 중…"
           }
         }
       }
@@ -4001,12 +4331,12 @@
         }
       }
     },
-    "Used within the last 24 hours — deleting now will re-download on your next build.": {
+    "Valid range: %lld–%lld min.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "최근 24시간 내에 사용되었습니다 — 지금 지우면 다음 빌드 시 다시 내려받습니다."
+            "value": "허용 범위: %1$lld–%2$lld분"
           }
         }
       }
@@ -4261,12 +4591,112 @@
         }
       }
     },
+    "^[%lld %@ core](inflect: true)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ 코어 %1$lld개"
+          }
+        }
+      }
+    },
+    "^[%lld cache](inflect: true) · %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld개 · %2$@"
+          }
+        }
+      }
+    },
+    "^[%lld core](inflect: true), ^[%lld thread](inflect: true)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 코어, %2$lld 스레드"
+          }
+        }
+      }
+    },
+    "^[%lld efficiency core](inflect: true)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "효율 코어 %lld개"
+          }
+        }
+      }
+    },
     "^[%lld file](inflect: true)": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld개 파일"
+          }
+        }
+      }
+    },
+    "^[%lld performance core](inflect: true)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "성능 코어 %lld개"
+          }
+        }
+      }
+    },
+    "^[%lld process](inflect: true)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세스 %lld개"
+          }
+        }
+      }
+    },
+    "^[%lld process](inflect: true) in total": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세스 총 %lld개"
+          }
+        }
+      }
+    },
+    "^[%lld record](inflect: true)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld건"
+          }
+        }
+      }
+    },
+    "^[%lld record](inflect: true) · %@ reclaimed": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld건 · %2$@ 확보"
+          }
+        }
+      }
+    },
+    "^[%lld super core](inflect: true)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "슈퍼 코어 %lld개"
           }
         }
       }

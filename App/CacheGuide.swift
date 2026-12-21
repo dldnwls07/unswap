@@ -362,14 +362,22 @@ extension CacheRecoveryMode {
 extension CacheRefusalReason {
     var displayMessage: LocalizedStringKey {
         switch self {
-        case .ownerActive: "Blocked: Gradle process is active"
-        case .ownerUnknown: "Blocked: cannot verify Gradle status"
+        case .ownerActive(let detail):
+            detail.isEmpty
+                ? "Blocked: Gradle process is active"
+                : "Blocked: Gradle process is active (\(detail))"
+        case .ownerUnknown(let detail):
+            detail.isEmpty
+                ? "Blocked: cannot verify Gradle status"
+                : "Blocked: cannot verify Gradle status (\(detail))"
         case .symlinkInPath: "Blocked: symlink in path"
         case .systemProtected: "Blocked: protected by macOS"
         case .excludedByUser: "Blocked: excluded in settings"
         case .missing: "Not found on disk"
-        case .outsideHome, .notInAllowList, .sensitivePathProtected, .containerUserFolderAlias:
+        case .outsideHome, .notInAllowList:
             "Blocked: path is outside allowed caches"
+        case .sensitivePathProtected, .containerUserFolderAlias:
+            "Blocked: protected user or credential path"
         }
     }
 
@@ -381,8 +389,10 @@ extension CacheRefusalReason {
         case .systemProtected: "Protected by macOS"
         case .excludedByUser: "Excluded in settings"
         case .missing: "Not found on disk"
-        case .outsideHome, .notInAllowList, .sensitivePathProtected, .containerUserFolderAlias:
+        case .outsideHome, .notInAllowList:
             "Outside allowed caches"
+        case .sensitivePathProtected, .containerUserFolderAlias:
+            "Protected user or credential path"
         }
     }
 }

@@ -30,6 +30,7 @@ final class UnswapMonitor {
     /// Rows were judged with settings that changed since; cleanup waits for the rescan.
     private(set) var rowsPredateSettings = false
     private(set) var history: [CleanupHistoryEntry] = []
+    private(set) var historySummary = CleanupHistorySummary()
     /// Set when the history file could not be written or read; the History page shows it.
     private(set) var historyIssue: HistoryIssue?
     private var historyWrites = 0
@@ -41,14 +42,18 @@ final class UnswapMonitor {
     private let guardian: GuardianScanner
     private let memoryReader: any MemorySource
     private let settingsStore = SettingsStore()
-    @ObservationIgnored private var polling: Task<Void, Never>?
-    @ObservationIgnored private var historyTask: Task<Void, Never>?
+    @ObservationIgnored nonisolated(unsafe) private var polling: Task<Void, Never>?
+    @ObservationIgnored nonisolated(unsafe) private var historyTask: Task<Void, Never>?
     /// Surfaces showing live data; any of them switches polling to 3 s.
     @ObservationIgnored private var visibleSurfaces: Set<LiveSurface> = []
     @ObservationIgnored private var consecutiveProcessScanFailures = 0
     @ObservationIgnored private var autoCleanGate = AutoCleanGate()
+    @ObservationIgnored private var deferredAutoCleanIDs: Set<ProcessIdentity> = []
+    @ObservationIgnored private var manuallyAttemptedIDs: Set<ProcessIdentity> = []
 
     var isCleaning: Bool { cleaningIdentity != nil || cleaningBatch }
+    var isMeasuringCleanup: Bool { historyWrites > 0 }
+    var readyProcesses: [GuardianProcess] { processes?.filter(\.ready) ?? [] }
     var readyCount: Int { processes?.filter(\.ready).count ?? 0 }
     var canClearHistory: Bool { !isCleaning && historyWrites == 0 && !clearingHistory }
     /// Paused rows and rows judged under old settings are stale, so cleanup waits for a fresh scan.
@@ -66,6 +71,11 @@ final class UnswapMonitor {
         startPolling()
         reloadHistory()
         cacheMonitor.refreshCaches()
+    }
+
+    deinit {
+        polling?.cancel()
+        historyTask?.cancel()
     }
 
     func setVisible(_ visible: Bool, surface: LiveSurface) {
@@ -115,6 +125,8 @@ final class UnswapMonitor {
         settingsStore.setAutoCleanEnabled(enabled)
         autoCleanEnabled = enabled
         autoCleanGate.reset()
+        deferredAutoCleanIDs.removeAll()
+        manuallyAttemptedIDs.removeAll()
     }
 
     /// Keeps the current rows until the rescan replaces them: clearing them left a spinner while paused
@@ -129,6 +141,8 @@ final class UnswapMonitor {
 
     func clean(identity: ProcessIdentity, tool: ToolID) async {
         guard canClean else { return }
+        manuallyAttemptedIDs.insert(identity)
+        deferredAutoCleanIDs.remove(identity)
         cleaningIdentity = identity
         polling?.cancel()
         let cleanSettings = settings
@@ -140,16 +154,40 @@ final class UnswapMonitor {
         recordHistory([outcome.result], before: outcome.beforeSnapshots, settings: cleanSettings)
     }
 
-    /// `only` limits an automatic batch to the identities the gate just offered.
-    func cleanAllReady(only identities: Set<ProcessIdentity>? = nil) async {
+    /// `only` limits cleanup to confirmed targets (manual confirmation) or the gate's batch (automatic).
+    func cleanAllReady(only identities: Set<ProcessIdentity>? = nil, automatic: Bool = false) async {
         // An automatic batch queued before the toggle was turned off must not run.
-        guard canClean, identities == nil || autoCleanEnabled else { return }
+        guard canClean, !automatic || autoCleanEnabled else {
+            if automatic, autoCleanEnabled, let identities {
+                deferredAutoCleanIDs.formUnion(identities.subtracting(manuallyAttemptedIDs))
+            }
+            return
+        }
+        let targetIdentities: Set<ProcessIdentity>?
+        if automatic, let identities {
+            let eligible = identities.subtracting(manuallyAttemptedIDs)
+            guard !eligible.isEmpty else { return }
+            targetIdentities = eligible
+        } else {
+            if let identities {
+                manuallyAttemptedIDs.formUnion(identities)
+                deferredAutoCleanIDs.subtract(identities)
+            } else {
+                deferredAutoCleanIDs.removeAll()
+            }
+            targetIdentities = identities
+        }
         cleaningBatch = true
         polling?.cancel()
         let cleanSettings = settings
-        let outcome = await guardian.cleanAllReady(settings: settingsStore, only: identities)
+        let outcome = await guardian.cleanAllReady(settings: settingsStore, only: targetIdentities)
         lastCleanupResult = nil
-        lastBatchSummary = outcome.results.isEmpty ? nil : BatchCleanupSummary(results: outcome.results)
+        if outcome.results.isEmpty {
+            lastBatchSummary = (!automatic && targetIdentities != nil) ? .allUnavailable : nil
+        } else {
+            let unavailableCount = !automatic ? max(0, (targetIdentities?.count ?? 0) - outcome.results.count) : 0
+            lastBatchSummary = BatchCleanupSummary(results: outcome.results, unavailableCount: unavailableCount)
+        }
         cleaningBatch = false
         startPolling()
         guard !outcome.results.isEmpty else { return }
@@ -186,6 +224,7 @@ final class UnswapMonitor {
             record(stats)
             // Off the main actor: the important-usage capacity key can block on a system service.
             let latestDisk = await Task.detached(priority: .utility) { HardwareInfoReader.readDiskInfo() }.value
+            guard !Task.isCancelled else { return }
             if latestDisk != disk { disk = latestDisk }
         } catch {
             guard !Task.isCancelled else { return }
@@ -206,8 +245,16 @@ final class UnswapMonitor {
             // Same batch path as the "Clean ready" button, so every target is revalidated right before SIGTERM.
             // A separate Task: cleanAllReady cancels this polling task, and cancellation must not reach the executor.
             // The gate offers each ready daemon once, so one that survives SIGTERM is not re-signaled.
-            let fresh = autoCleanGate.batch(states: rows.map(\.state), enabled: autoCleanEnabled, allowed: canClean)
-            if !fresh.isEmpty { Task { await cleanAllReady(only: fresh) } }
+            let readyIDs = Set(rows.lazy.filter(\.ready).map(\.id))
+            deferredAutoCleanIDs.formIntersection(readyIDs)
+            manuallyAttemptedIDs.formIntersection(readyIDs)
+            var fresh = autoCleanGate.batch(states: rows.map(\.state), enabled: autoCleanEnabled, allowed: canClean)
+            if autoCleanEnabled, canClean, !deferredAutoCleanIDs.isEmpty {
+                fresh.formUnion(deferredAutoCleanIDs)
+                deferredAutoCleanIDs.removeAll()
+            }
+            fresh.subtract(manuallyAttemptedIDs)
+            if !fresh.isEmpty { Task { await cleanAllReady(only: fresh, automatic: true) } }
         } catch {
             guard !Task.isCancelled else { return }
             consecutiveProcessScanFailures += 1
@@ -240,7 +287,10 @@ extension UnswapMonitor {
                 results: results, beforeSnapshots: before, settings: settings
             )
             self?.historyWrites -= 1
-            if let history = recorded.history { self?.history = history }
+            if let loaded = recorded.history {
+                self?.history = loaded.entries
+                self?.historySummary = loaded.summary
+            }
             self?.noteHistory(saved: recorded.saved, read: recorded.history != nil)
         }
     }
@@ -251,6 +301,7 @@ extension UnswapMonitor {
         defer { clearingHistory = false }
         try await guardian.clearHistory()
         history = []
+        historySummary = CleanupHistorySummary()
         historyIssue = nil
         reloadHistory()
     }
@@ -269,10 +320,13 @@ extension UnswapMonitor {
         historyTask?.cancel()
         let guardian = guardian
         historyTask = Task { [weak self] in
-            let entries = try? await guardian.loadHistory(limit: 50)
+            let loaded = try? await guardian.loadHistoryWithSummary(limit: 50)
             guard !Task.isCancelled else { return }
-            if let entries { self?.history = entries }
-            self?.noteHistory(saved: true, read: entries != nil)
+            if let loaded {
+                self?.history = loaded.entries
+                self?.historySummary = loaded.summary
+            }
+            self?.noteHistory(saved: true, read: loaded != nil)
         }
     }
 }

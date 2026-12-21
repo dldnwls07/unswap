@@ -100,19 +100,21 @@ struct CacheInspectorPane: View {
 
     private func verdictCallout(for entry: CacheEntryStatus) -> some View {
         let verdict = entry.verdict
+        let recency = entry.usageRecency()
+        let notice = recencyOrSizeNotice(for: entry, recency: recency)
         return VerdictCallout(tone: verdict.tone, accessibilityID: UnswapAccessibilityID.cacheInspectorVerdict) {
-            Label(headline(for: entry), systemImage: verdict.symbolName)
+            Label(headline(for: entry, recency: recency, hasNotice: notice != nil), systemImage: verdict.symbolName)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(verdict.tint)
                 .morphSymbol()
             Text(verdictDescription(for: entry))
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            if let notice = recencyOrSizeNotice(for: entry) {
+            if let notice {
                 Text(notice)
                     .font(.caption)
                     .foregroundStyle(
-                        entry.usageRecency() == .stale ? CacheVerdict.safe.tint : CacheVerdict.caution.tint
+                        recency == .stale ? CacheVerdict.safe.tint : CacheVerdict.caution.tint
                     )
             }
         }
@@ -178,7 +180,7 @@ struct CacheInspectorPane: View {
         }
         return Label(title, systemImage: symbol)
             .font(.caption)
-            .foregroundStyle(outcome == .failed ? CacheVerdict.caution.tint
+            .foregroundStyle(outcome == .failed ? UnswapTone.critical.color
                 : outcome == .passed ? Color.primary : Color.secondary)
             .morphSymbol()
             .motionStateAnimation(value: outcome)
@@ -214,51 +216,62 @@ private extension CacheInspectorPane {
     func actionsSection(for entry: CacheEntryStatus) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Button("Show in Finder", systemImage: "folder") {
-                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: entry.fullPath)])
+                if FileManager.default.fileExists(atPath: entry.fullPath) {
+                    NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: entry.fullPath)])
+                } else {
+                    monitor.cacheMonitor.refreshCaches()
+                }
             }
             .unswapControlButtonStyle()
             .accessibilityIdentifier(UnswapAccessibilityID.cacheInspectorShowInFinder)
             if monitor.cacheMonitor.cleaningCacheID == entry.id {
                 StoppingIndicator().motionActionTransition()
             } else if entry.canClean {
-                if armedCacheID == entry.id {
-                    Text("Move this cache to Trash? You can put it back from Trash anytime.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .motionActionTransition()
-                    HStack(spacing: 8) {
-                        Button("Confirm Trash", role: .destructive) {
-                            withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) { armedCacheID = nil }
-                            Task { await monitor.cacheMonitor.cleanCache(rootID: entry.id) }
-                        }
-                        .unswapProminentButtonStyle()
-                        .disabled(monitor.cacheMonitor.cleaningCacheID != nil)
-                        .accessibilityIdentifier(UnswapAccessibilityID.cacheInspectorConfirmTrash)
-                        .motionMatchedGeometry(id: "trashAction", in: actionNamespace, reduceMotion: reduceMotion)
-
-                        Button("Cancel") {
-                            withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) { armedCacheID = nil }
-                        }
-                        .unswapControlButtonStyle()
-                        .accessibilityIdentifier(UnswapAccessibilityID.cacheInspectorCancelTrash)
-                        .motionActionTransition()
-                    }
-                } else {
-                    Button("Move to Trash", role: .destructive) {
-                        withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) { armedCacheID = entry.id }
-                    }
-                    .unswapControlButtonStyle()
-                    .disabled(monitor.cacheMonitor.cleaningCacheID != nil)
-                    .accessibilityIdentifier(UnswapAccessibilityID.cacheInspectorMoveToTrash)
-                    .motionMatchedGeometry(id: "trashAction", in: actionNamespace, reduceMotion: reduceMotion)
-                }
+                trashActionControls(for: entry)
             } else if case .ownerActive = entry.refusalReason {
                 Button("Open Development Processes", action: onOpenProcesses)
                     .unswapControlButtonStyle()
+                    .accessibilityIdentifier(UnswapAccessibilityID.cacheInspectorOpenProcesses)
             }
         }
         .animation(UnswapMotion.snappySpring(reduceMotion: reduceMotion), value: armedCacheID == entry.id)
         .motionStateAnimation(value: monitor.cacheMonitor.cleaningCacheID == entry.id)
+    }
+
+    @ViewBuilder
+    func trashActionControls(for entry: CacheEntryStatus) -> some View {
+        if armedCacheID == entry.id {
+            Text("Move this cache to Trash? You can put it back from Trash anytime.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .motionActionTransition()
+            HStack(spacing: 8) {
+                Button("Confirm Trash", role: .destructive) {
+                    withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) { armedCacheID = nil }
+                    Task { await monitor.cacheMonitor.cleanCache(rootID: entry.id) }
+                }
+                .unswapProminentButtonStyle()
+                .disabled(monitor.cacheMonitor.cleaningCacheID != nil)
+                .accessibilityIdentifier(UnswapAccessibilityID.cacheInspectorConfirmTrash)
+                .motionMatchedGeometry(id: "trashAction", in: actionNamespace, reduceMotion: reduceMotion)
+
+                Button("Cancel") {
+                    withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) { armedCacheID = nil }
+                }
+                .unswapControlButtonStyle()
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier(UnswapAccessibilityID.cacheInspectorCancelTrash)
+                .motionActionTransition()
+            }
+        } else {
+            Button("Move to Trash", role: .destructive) {
+                withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) { armedCacheID = entry.id }
+            }
+            .unswapControlButtonStyle()
+            .disabled(monitor.cacheMonitor.cleaningCacheID != nil)
+            .accessibilityIdentifier(UnswapAccessibilityID.cacheInspectorMoveToTrash)
+            .motionMatchedGeometry(id: "trashAction", in: actionNamespace, reduceMotion: reduceMotion)
+        }
     }
 
     func verdictDescription(for entry: CacheEntryStatus) -> LocalizedStringKey {
@@ -276,18 +289,18 @@ private extension CacheInspectorPane {
     }
 
     /// "Yes, delete now" read as a contradiction of the re-download notice under it for a cache used today.
-    func headline(for entry: CacheEntryStatus) -> LocalizedStringKey {
-        guard entry.verdict == .safe, recencyOrSizeNotice(for: entry) != nil, entry.usageRecency() == .recent else {
+    func headline(for entry: CacheEntryStatus, recency: CacheUsageRecency, hasNotice: Bool) -> LocalizedStringKey {
+        guard entry.verdict == .safe, hasNotice, recency == .recent else {
             return entry.verdict.headline
         }
-        return "Safe to delete — but it was used in the last 24 hours."
+        return "Safe to delete — used in the last 24 hours."
     }
 
-    func recencyOrSizeNotice(for entry: CacheEntryStatus) -> LocalizedStringKey? {
+    func recencyOrSizeNotice(for entry: CacheEntryStatus, recency: CacheUsageRecency) -> LocalizedStringKey? {
         guard entry.canClean, entry.sizeBytes > 0 || entry.fileCount > 0 else { return nil }
-        switch entry.usageRecency() {
+        switch recency {
         case .recent:
-            return "Used within the last 24 hours — deleting now will re-download on your next build."
+            return "Deleting now means your next build will re-download it."
         case .stale:
             return "Not modified for over 2 weeks — a strong candidate for freeing disk space."
         case .normal:
@@ -310,7 +323,7 @@ private extension CacheSafetyCheck {
         case .notSensitive: "Excludes source code and credential files"
         case .allowListed: "Allow-listed developer cache path"
         case .realFolder: "Verified real folder (not a symlink)"
-        case .ownerAbsent: "No active Gradle daemon running"
+        case .ownerAbsent: "No active Gradle process running"
         }
     }
 

@@ -32,8 +32,37 @@ jobs:
           fi
 
       - name: Build unswap-cli release binary
-        working-directory: Packages/UnswapKit
-        run: swift build -c release --arch arm64 --product unswap-cli -Xswiftc -warnings-as-errors
+        run: |
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            CLI_VERSION="${GITHUB_REF_NAME#v}"
+            python3 - "${CLI_VERSION}" <<'PY'
+          import pathlib, re, sys
+          version = sys.argv[1]
+          if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?", version):
+              sys.exit(f"error: invalid SemVer tag version: {version!r}")
+          path = pathlib.Path("Packages/UnswapKit/Sources/unswap-cli/UnswapCLI.swift")
+          text = path.read_text(encoding="utf-8")
+          updated, count = re.subn(
+              r'(static let current = ")[^"]*(")',
+              lambda match: f"{match.group(1)}{version}{match.group(2)}",
+              text,
+          )
+          if count != 1:
+              sys.exit(f"error: expected 1 UnswapCLIVersion.current declaration, got {count}")
+          path.write_text(updated, encoding="utf-8")
+          PY
+          fi
+          (cd Packages/UnswapKit && swift build -c release --arch arm64 --product unswap-cli -Xswiftc -warnings-as-errors)
+          BIN_PATH="Packages/UnswapKit/.build/arm64-apple-macosx/release/unswap-cli"
+          ACTUAL_CLI_VERSION="$("${BIN_PATH}" --version)"
+          echo "Built CLI version: ${ACTUAL_CLI_VERSION}"
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            EXPECTED_CLI_VERSION="unswap-cli ${GITHUB_REF_NAME#v}"
+            if [[ "${ACTUAL_CLI_VERSION}" != "${EXPECTED_CLI_VERSION}" ]]; then
+              echo "error: expected '${EXPECTED_CLI_VERSION}', got '${ACTUAL_CLI_VERSION}'" >&2
+              exit 1
+            fi
+          fi
 
       - name: Package unswap-cli archive and SHA-256
         run: |
@@ -61,10 +90,16 @@ jobs:
           fi
           xcodebuild -project Unswap.xcodeproj -scheme Unswap -configuration Release \
             -destination 'generic/platform=macOS' -derivedDataPath .build/release-derived \
-            ARCHS=arm64 CODE_SIGN_IDENTITY="-" ENABLE_HARDENED_RUNTIME=YES \
-            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES MARKETING_VERSION="${APP_VERSION}" \
-            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER:-1}" build
+            ARCHS=arm64 CODE_SIGN_IDENTITY="-" CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO \
+            ENABLE_HARDENED_RUNTIME=YES SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+            MARKETING_VERSION="${APP_VERSION}" CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER:-1}" build
           APP_PATH=".build/release-derived/Build/Products/Release/Unswap.app"
+          codesign --verify --strict "${APP_PATH}"
+          entitlements="$(codesign -d --entitlements - "${APP_PATH}" 2>&1)"
+          if grep -q "com.apple.security.get-task-allow" <<<"${entitlements}"; then
+            echo "error: Release app must not include com.apple.security.get-task-allow" >&2
+            exit 1
+          fi
           APP_ARCHIVE="Unswap-${VERSION}-macos-arm64.zip"
           ditto -c -k --sequesterRsrc --keepParent "${APP_PATH}" "dist/${APP_ARCHIVE}"
           (cd dist && shasum -a 256 "${APP_ARCHIVE}" > "${APP_ARCHIVE}.sha256")

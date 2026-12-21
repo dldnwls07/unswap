@@ -23,8 +23,48 @@ private func rate(_ after: UInt64, since before: UInt64?, over elapsed: Double, 
 
 /// Replaces the home directory with `~` so paths shown or exported do not carry the user name.
 public func redactedHome(_ text: String) -> String {
-    let home = NSHomeDirectory()
-    return home == "/" ? text : text.replacingOccurrences(of: home, with: "~")
+    redactedHome(text, home: NSHomeDirectory())
+}
+
+private func isHomePrefixBoundary(_ character: Character) -> Bool {
+    character.isWhitespace || "=:\"',;()[]{}".contains(character)
+}
+
+private func isHomeSuffixBoundary(_ character: Character) -> Bool {
+    character.isWhitespace || "/:\"',;()[]{}".contains(character)
+}
+
+func redactedHome(_ text: String, home: String) -> String {
+    guard home != "/", !home.isEmpty else { return text }
+    let normalizedHome = home.hasSuffix("/") ? String(home.dropLast()) : home
+    guard !normalizedHome.isEmpty else { return text }
+    var result = ""
+    var searchStart = text.startIndex
+    while let range = text.range(of: normalizedHome, range: searchStart..<text.endIndex) {
+        let validPrefixBoundary: Bool
+        if range.lowerBound == text.startIndex {
+            validPrefixBoundary = true
+        } else {
+            let prefix = text[..<range.lowerBound]
+            validPrefixBoundary = isHomePrefixBoundary(text[text.index(before: range.lowerBound)])
+                || prefix.hasSuffix("file://")
+        }
+        let validSuffixBoundary: Bool
+        if range.upperBound == text.endIndex {
+            validSuffixBoundary = true
+        } else {
+            validSuffixBoundary = isHomeSuffixBoundary(text[range.upperBound])
+        }
+        if validPrefixBoundary && validSuffixBoundary {
+            result.append(contentsOf: text[searchStart..<range.lowerBound])
+            result.append("~")
+        } else {
+            result.append(contentsOf: text[searchStart..<range.upperBound])
+        }
+        searchStart = range.upperBound
+    }
+    result.append(contentsOf: text[searchStart...])
+    return result
 }
 
 private func reportVersion(_ version: String?) -> String? {
@@ -74,12 +114,13 @@ private func processRow(_ process: ProcessSnapshot, sample: ScanSample, mode: Sc
     return row
 }
 
-private func reportExecutableName(_ executable: String) -> String {
+func reportExecutableName(_ executable: String) -> String {
     // Executable basenames and argv-derived detail can contain arbitrary personal text.
     let lower = executable.lowercased()
     switch lower {
     case "java", "node", "npm", "npx", "uvx": return lower
-    default: return "python"
+    case let name where name.hasPrefix("python"): return "python"
+    default: return "other"
     }
 }
 

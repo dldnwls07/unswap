@@ -9,13 +9,19 @@ final class CacheMonitor {
     private(set) var caches: [CacheEntryStatus]?
     private(set) var isRefreshingCaches = false
     private(set) var cleaningCacheID: String?
+    private(set) var pendingRemovedCacheIDs: Set<String> = []
     private(set) var lastCacheOutcome: CacheCleanupOutcome?
+    private(set) var lastCleanedSizeBytes: UInt64?
     private let cacheScanner: CacheScanner
-    @ObservationIgnored private var cacheTask: Task<Void, Never>?
+    @ObservationIgnored nonisolated(unsafe) private var cacheTask: Task<Void, Never>?
     @ObservationIgnored private var lastCacheScanAt: ContinuousClock.Instant?
 
     init(scanner: CacheScanner = CacheScanner()) {
         cacheScanner = scanner
+    }
+
+    deinit {
+        cacheTask?.cancel()
     }
 
     func refreshCaches(ifOlderThan maxAge: Duration? = nil) {
@@ -34,6 +40,7 @@ final class CacheMonitor {
             let entries = await withTaskCancellationHandler { await scan.value } onCancel: { scan.cancel() }
             guard !Task.isCancelled else { return }
             self?.caches = entries
+            self?.pendingRemovedCacheIDs.removeAll()
             self?.lastCacheScanAt = ContinuousClock().now
             self?.isRefreshingCaches = false
         }
@@ -41,15 +48,25 @@ final class CacheMonitor {
 
     func cleanCache(rootID: String) async {
         guard cleaningCacheID == nil else { return }
+        let removedBytes = caches?.first(where: { $0.id == rootID })?.sizeBytes
         cleaningCacheID = rootID
         let scanner = cacheScanner
         let outcome = await Task.detached(priority: .userInitiated) {
             await scanner.clean(rootID: rootID)
         }.value
+        if case .cleaned = outcome {
+            lastCleanedSizeBytes = removedBytes
+            pendingRemovedCacheIDs.insert(rootID)
+        } else {
+            lastCleanedSizeBytes = nil
+        }
         lastCacheOutcome = outcome
         cleaningCacheID = nil
         refreshCaches()
     }
 
-    func dismissCacheOutcome() { lastCacheOutcome = nil }
+    func dismissCacheOutcome() {
+        lastCacheOutcome = nil
+        lastCleanedSizeBytes = nil
+    }
 }

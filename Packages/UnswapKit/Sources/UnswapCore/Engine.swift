@@ -7,6 +7,7 @@ public struct Engine: Sendable {
     public private(set) var latestEvidence: [ProcessIdentity: [Evidence]] = [:]
     /// What each judged process was identified as in the last `evaluate`; disabled rules are left out.
     public private(set) var latestMatches: [ProcessIdentity: (match: ToolMatch, support: ToolSupport)] = [:]
+    public private(set) var latestJudgments: [ProcessIdentity: ProcessJudgment] = [:]
     private let validator = SafetyValidator()
 
     public init(registry: RuleRegistry = .standard, policy: IdlePolicy = IdlePolicy()) {
@@ -21,6 +22,7 @@ public struct Engine: Sendable {
         manualCandidates = [:]
         latestEvidence = [:]
         latestMatches = [:]
+        latestJudgments = [:]
     }
 
     public mutating func scan(
@@ -41,22 +43,24 @@ public struct Engine: Sendable {
             registry.match(process, in: tree).map { (process, $0.rule, $0.match) }
         }
         let tracker = self.tracker
+        let rates = matched.map { process, _, _ in tracker.rateEvidence(for: process) }
         func evidence(_ activeTools: Set<ToolID>) -> [[Evidence]] {
             let ctx = RuleContext(tree: tree, activeTools: activeTools)
-            return matched.map { process, rule, _ in
-                tracker.rateEvidence(for: process) + rule.evidence(for: process, ctx: ctx)
+            return zip(matched, rates).map { entry, rate in
+                rate + entry.1.evidence(for: entry.0, ctx: ctx)
             }
         }
         // ponytail: two passes resolve one level of cross-tool dependency (Kotlin → Gradle).
         let firstPass = evidence([])
         let activeTools = Set(zip(matched, firstPass).filter { $1.contains { !$0.pointsToIdle } }.map { $0.0.1.id })
-        let finalEvidence = evidence(activeTools)
+        let finalEvidence = activeTools.isEmpty ? firstPass : evidence(activeTools)
 
         var states = Dictionary(
             snapshots.map { ($0.id, ProcessState.unknown) }, uniquingKeysWith: { first, _ in first })
         var nextManual: [ProcessIdentity: SafeCandidate] = [:]
         latestEvidence.removeAll(keepingCapacity: true)
         latestMatches.removeAll(keepingCapacity: true)
+        latestJudgments.removeAll(keepingCapacity: true)
         for ((process, rule, match), evidence) in zip(matched, finalEvidence) {
             let activity = self.tracker.record(process, evidence: evidence)
             guard !settings.disabledRules.contains(rule.id) else { continue }
@@ -64,6 +68,10 @@ public struct Engine: Sendable {
             latestMatches[process.id] = (match, rule.support)
             states[process.id] = validator.judge(process, matched: (rule, match), evidence: evidence,
                                                  activity: activity, settings: settings)
+            if let judgment = validator.judgment(process, matched: (rule, match), evidence: evidence,
+                                                 activity: activity, settings: settings) {
+                latestJudgments[process.id] = judgment
+            }
             if let manual = validator.manualCandidate(
                 for: process,
                 matched: (rule, match),

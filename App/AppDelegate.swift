@@ -3,6 +3,7 @@ import ObjectiveC
 
 final class UnswapAppDelegate: NSObject, NSApplicationDelegate {
     var openMainWindow: (@MainActor () -> Void)?
+    var pendingOpenMainWindow = false
     private var explicitQuitRequested = false
     private var isSystemShuttingDown = false
 
@@ -21,8 +22,16 @@ final class UnswapAppDelegate: NSObject, NSApplicationDelegate {
             name: NSWindow.willCloseNotification,
             object: nil
         )
-        DispatchQueue.main.async {
-            NSApp.activate(ignoringOtherApps: true)
+        let isLoginLaunch = launchedAsLoginItem
+        if !isLoginLaunch {
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                if let openMainWindow = self.openMainWindow {
+                    openMainWindow()
+                } else {
+                    self.pendingOpenMainWindow = true
+                }
+            }
         }
     }
 
@@ -93,11 +102,17 @@ final class UnswapAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func closeVisibleAppWindows() {
-        for window in NSApp.windows where window.isVisible && !isStatusBarWindow(window) {
-            if isMainAppWindow(window) || window is NSPanel {
-                window.close()
-            }
+        for window in NSApp.windows where window.isVisible && isMainAppWindow(window) {
+            // Leave sheets (such as NSSavePanel export dialogs or onboarding) undisturbed.
+            guard window.attachedSheet == nil else { continue }
+            window.close()
         }
+    }
+
+    private var launchedAsLoginItem: Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent else { return false }
+        return event.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue
+            == DescType(keyAELaunchedAsLogInItem)
     }
 
     private func isStatusBarWindow(_ window: NSWindow) -> Bool {
@@ -105,7 +120,11 @@ final class UnswapAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func isMainAppWindow(_ window: NSWindow) -> Bool {
-        window.canBecomeMain && !(window is NSPanel) && !isStatusBarWindow(window)
+        window.canBecomeMain
+            && !(window is NSPanel)
+            && !(window is NSSavePanel)
+            && !(window is NSOpenPanel)
+            && !isStatusBarWindow(window)
     }
 
     // Cmd+Q never gets here (the app menu routes it to handleQuitShortcut), so a quit Apple Event

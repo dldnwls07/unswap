@@ -20,6 +20,14 @@ public struct UpdateChecker: Sendable {
     private static let lastAutomaticAttemptKey = "lastAutomaticUpdateAttemptAt"
     private static let skippedVersionKey = "skippedUpdateVersion"
     private static let cadenceKey = "updateCheckCadence"
+    private static let ephemeralSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpCookieAcceptPolicy = .never
+        configuration.httpShouldSetCookies = false
+        configuration.urlCache = nil
+        configuration.urlCredentialStorage = nil
+        return URLSession(configuration: configuration)
+    }()
 
     public let currentVersion: String
     public let policy: UpdatePolicy
@@ -32,15 +40,13 @@ public struct UpdateChecker: Sendable {
         policy: UpdatePolicy = UpdatePolicy(),
         suiteName: String = "io.github.dldnwls07.unswap",
         currentBundleID: String? = Bundle.main.bundleIdentifier,
-        fetch: @escaping @Sendable (URLRequest) async throws -> (Data, URLResponse) = {
-            try await URLSession.shared.data(for: $0)
-        }
+        fetch: (@Sendable (URLRequest) async throws -> (Data, URLResponse))? = nil
     ) {
         self.currentVersion = currentVersion
         self.policy = policy
         self.suiteName = suiteName
         self.currentBundleID = currentBundleID
-        self.fetch = fetch
+        self.fetch = fetch ?? { try await Self.ephemeralSession.data(for: $0) }
     }
 
     var resolvedDefaults: UserDefaults? { appDefaults(suiteName: suiteName, currentBundleID: currentBundleID) }
@@ -87,9 +93,11 @@ public struct UpdateChecker: Sendable {
             guard now.timeIntervalSince1970 - max(lastCheck, lastAttempt) >= intervalSeconds else {
                 return nil
             }
-            resolvedDefaults?.set(now.timeIntervalSince1970, forKey: Self.lastAutomaticAttemptKey)
         }
         let result = await runCheck(includeSkipped: false, now: now)
+        if case .weekly = cadence, result != .idle {
+            resolvedDefaults?.set(now.timeIntervalSince1970, forKey: Self.lastAutomaticAttemptKey)
+        }
         switch result {
         case .available, .upToDate:
             return result
@@ -142,6 +150,8 @@ public struct UpdateChecker: Sendable {
             }
             return .upToDate(checkedAt: now)
         } catch is CancellationError {
+            return .idle
+        } catch let error as URLError where error.code == .cancelled {
             return .idle
         } catch {
             return .failed(error.localizedDescription)

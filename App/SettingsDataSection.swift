@@ -35,9 +35,11 @@ struct SettingsDataSection: View {
     let monitor: UnswapMonitor
     let backgroundMode: BackgroundMode
     let launchAtLogin: Bool
-    let resetSettings: () throws -> Void
+    let resetError: String?
+    let resetSettings: () -> Void
     @State private var confirmation: Action?
     @State private var exportState: ExportState = .idle
+    @State private var isPresentingSavePanel = false
     @State private var resetTask: Task<Void, Never>?
     @State private var error: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -50,22 +52,37 @@ struct SettingsDataSection: View {
                 } label: {
                     exportLabel
                 }
-                .disabled(exportState == .saving)
+                .disabled(exportState == .saving || isPresentingSavePanel)
                 .motionSpringAnimation(value: exportState)
                 .accessibilityIdentifier(UnswapAccessibilityID.settingsExportDiagnostics)
             }
             LabeledContent("Clear cleanup history") {
-                Button("Clear") { confirmation = .clearHistory }
-                    .disabled(!monitor.canClearHistory)
-                    .accessibilityIdentifier(UnswapAccessibilityID.settingsClearHistory)
+                VStack(alignment: .trailing, spacing: 3) {
+                    Button("Clear") { confirmation = .clearHistory }
+                        .disabled(!monitor.canClearHistory)
+                        .accessibilityIdentifier(UnswapAccessibilityID.settingsClearHistory)
+                    if monitor.isMeasuringCleanup {
+                        HStack(spacing: 4) {
+                            ProgressView().controlSize(.mini)
+                            Text("Measuring reclaimed memory…")
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
+                }
             }
             LabeledContent("Reset settings") {
                 Button("Reset") { confirmation = .resetSettings }
                     .disabled(monitor.updates.checkingManually)
                     .accessibilityIdentifier(UnswapAccessibilityID.settingsResetSettings)
             }
+            if let resetError {
+                Text(verbatim: resetError)
+                    .font(.caption)
+                    .foregroundStyle(UnswapTone.caution.color)
+            }
         }
-        .alert(confirmation?.title ?? "", isPresented: Binding(
+        .alert(confirmation?.title ?? "Unswap", isPresented: Binding(
             get: { confirmation != nil },
             set: { if !$0 { confirmation = nil } }
         ), presenting: confirmation) { action in
@@ -114,7 +131,7 @@ struct SettingsDataSection: View {
         do {
             switch action {
             case .clearHistory: try await monitor.clearHistory()
-            case .resetSettings: try resetSettings()
+            case .resetSettings: resetSettings()
             }
         } catch {
             self.error = error.localizedDescription
@@ -122,22 +139,23 @@ struct SettingsDataSection: View {
     }
 
     private func saveReport() async {
-        guard exportState != .saving else { return }
+        guard exportState != .saving, !isPresentingSavePanel else { return }
         resetTask?.cancel()
-        withAnimation(UnswapMotion.spring(reduceMotion: reduceMotion)) { exportState = .saving }
+        isPresentingSavePanel = true
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.json]
         panel.nameFieldStringValue = "unswap-diagnostic.json"
         let response: NSApplication.ModalResponse
-        if let window = NSApplication.shared.keyWindow {
+        if let window = NSApplication.shared.mainWindow ?? NSApplication.shared.keyWindow {
             response = await panel.beginSheetModal(for: window)
         } else {
             response = await panel.begin()
         }
+        isPresentingSavePanel = false
         guard response == .OK, let url = panel.url else {
-            withAnimation(UnswapMotion.spring(reduceMotion: reduceMotion)) { exportState = .idle }
             return
         }
+        withAnimation(UnswapMotion.spring(reduceMotion: reduceMotion)) { exportState = .saving }
 
         let report = DiagnosticReport(
             appVersion: AppUpdateMonitor.version,

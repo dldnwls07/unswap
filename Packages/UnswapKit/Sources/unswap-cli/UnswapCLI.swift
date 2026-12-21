@@ -114,6 +114,11 @@ enum CommandError: Error, Equatable, CustomStringConvertible {
     }
 }
 
+enum UnswapCLIVersion {
+    // Release builds inject the git tag version (without leading "v") into this constant.
+    static let current = "0.1.0"
+}
+
 enum CLICommand: Equatable {
     case help
     case version
@@ -128,30 +133,61 @@ enum CLICommand: Equatable {
             throw CommandError.unknownCommand(nil)
         }
         let rest = arguments.dropFirst()
-        if ["--help", "-h", "help"].contains(first) || rest.contains("--help") || rest.contains("-h") {
+        if let topLevel = try parseTopLevelFlag(first, rest: rest) {
+            return topLevel
+        }
+        return try parseSubcommand(first, rest: rest)
+    }
+
+    private static func parseTopLevelFlag(_ first: String, rest: ArraySlice<String>) throws -> CLICommand? {
+        if ["--help", "-h", "help"].contains(first) {
+            try rejectExtraArgument(in: rest, usage: "--help | -h | help")
             return .help
         }
-        if ["--version", "-v"].contains(first) { return .version }
+        if ["--version", "-v"].contains(first) {
+            try rejectExtraArgument(in: rest, usage: "--version | -v")
+            return .version
+        }
+        return nil
+    }
+
+    private static func rejectExtraArgument(in rest: ArraySlice<String>, usage: String) throws {
+        if let extra = rest.first {
+            throw CommandError.usage(usage, reason: ArgumentError.unexpected(extra).reason)
+        }
+    }
+
+    private static func parseSubcommand(_ first: String, rest: ArraySlice<String>) throws -> CLICommand {
+        let requestsSubcommandHelp = isHelpFlagOnly(rest)
+            || (first == "caches" && rest.first == "clean" && isHelpFlagOnly(rest.dropFirst()))
         switch first {
         case "scan":
-            return .scan(try parse(usage: "scan [--json [--raw] [--all]] [--interval <sec>]") {
-                try ScanOptions(rest)
-            })
+            return requestsSubcommandHelp ? .help : .scan(
+                try parse(usage: "scan [--json [--raw] [--all]] [--interval <sec>]") { try ScanOptions(rest) }
+            )
         case "explain":
-            return .explain(try parse(usage: "explain <pid> [--interval <sec>]") { try ExplainOptions(rest) })
+            return requestsSubcommandHelp ? .help : .explain(
+                try parse(usage: "explain <pid> [--interval <sec>]") { try ExplainOptions(rest) }
+            )
         case "clean":
-            return .clean(try parse(usage: "clean <pid> [--dry-run] [--interval <sec>]") { try CleanOptions(rest) })
+            return requestsSubcommandHelp ? .help : .clean(
+                try parse(usage: "clean <pid> [--dry-run] [--interval <sec>]") { try CleanOptions(rest) }
+            )
         case "caches":
-            return .caches(try parse(usage: "caches [--json] | caches clean <id> [--dry-run]") {
-                try CachesCommand.parse(rest)
-            })
+            return requestsSubcommandHelp ? .help : .caches(
+                try parse(usage: "caches [--json] | caches clean <id> [--dry-run]") { try CachesCommand.parse(rest) }
+            )
         case "watch":
-            return .watch(try parse(usage: "watch [--interval <sec>] [--count <n>] [--json]") {
-                try WatchOptions(rest)
-            })
+            return requestsSubcommandHelp ? .help : .watch(
+                try parse(usage: "watch [--interval <sec>] [--count <n>] [--json]") { try WatchOptions(rest) }
+            )
         default:
             throw CommandError.unknownCommand(first)
         }
+    }
+
+    private static func isHelpFlagOnly(_ arguments: ArraySlice<String>) -> Bool {
+        arguments.count == 1 && (arguments.first == "--help" || arguments.first == "-h")
     }
 
     private static func parse<T>(usage: String, _ body: () throws -> T) throws -> T {
@@ -169,7 +205,6 @@ func writeCLIStderr(_ message: String) {
 
 @main
 enum UnswapCLI {
-    static let version = "0.1.0"
     static let usageText = """
     Usage:
       unswap-cli scan [--json [--raw] [--all]] [--interval <sec>]
@@ -178,7 +213,7 @@ enum UnswapCLI {
       unswap-cli caches [--json]
       unswap-cli caches clean <id> [--dry-run]
       unswap-cli watch [--interval <sec>] [--count <n>] [--json]
-      unswap-cli --help | -h | --version | -v
+      unswap-cli --help | -h | help | --version | -v
     """
 
     static func main() async {
@@ -202,7 +237,7 @@ enum UnswapCLI {
             print(usageText)
             return 0
         case .version:
-            print("unswap-cli \(version)")
+            print("unswap-cli \(UnswapCLIVersion.current)")
             return 0
         case .scan(let options):
             try await scan(options)

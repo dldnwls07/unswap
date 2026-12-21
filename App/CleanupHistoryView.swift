@@ -5,19 +5,43 @@ import UnswapCore
 /// Displays recorded cleanup attempts, reclaimed memory measurements, and respawn status.
 struct CleanupHistoryView: View {
     let monitor: UnswapMonitor
+    let onOpenSettings: () -> Void
     @Environment(\.calendar) private var calendar
 
     var body: some View {
         VStack(spacing: 0) {
-            if let issue = monitor.historyIssue {
-                Label(issue == .notSaved
-                      ? "The last cleanup could not be saved to history."
-                      : "Cleanup history could not be read. Clearing history in Settings resets it.",
-                      systemImage: "exclamationmark.triangle")
-                    .font(.callout)
-                    .foregroundStyle(UnswapTone.caution.color)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(10)
+            if monitor.isMeasuringCleanup {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Measuring reclaimed memory…")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                Divider()
+            }
+            if let issue = monitor.historyIssue, issue == .notSaved || !monitor.history.isEmpty {
+                HStack(spacing: 8) {
+                    Label(issue == .notSaved
+                          ? "The last cleanup could not be saved to history."
+                          : "Cleanup history could not be read. Clearing history in Settings resets it.",
+                          systemImage: "exclamationmark.triangle")
+                        .font(.callout)
+                        .foregroundStyle(UnswapTone.caution.color)
+                    Spacer()
+                    if issue == .notRead {
+                        Button("Open Settings", action: onOpenSettings)
+                            .buttonStyle(.link)
+                            .font(.callout)
+                            .accessibilityIdentifier(UnswapAccessibilityID.historyOpenSettings)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(UnswapTone.caution.calloutFill)
+                Divider()
             }
             content
         }
@@ -31,11 +55,23 @@ struct CleanupHistoryView: View {
     private var content: some View {
         Group {
             if monitor.history.isEmpty {
-                ContentUnavailableView(
-                    "No cleanup history yet",
-                    systemImage: "clock.arrow.circlepath",
-                    description: Text("Completed and skipped cleanups will appear here.")
-                )
+                if monitor.historyIssue == .notRead {
+                    ContentUnavailableView {
+                        Label("Cleanup history unavailable", systemImage: "exclamationmark.triangle")
+                    } description: {
+                        Text("The history file could not be read. Clearing history in Settings resets it.")
+                    } actions: {
+                        Button("Open Settings", action: onOpenSettings)
+                            .unswapControlButtonStyle()
+                            .accessibilityIdentifier(UnswapAccessibilityID.historyOpenSettings)
+                    }
+                } else {
+                    ContentUnavailableView(
+                        "No cleanup history yet",
+                        systemImage: "clock.arrow.circlepath",
+                        description: Text("Completed and skipped cleanups will appear here.")
+                    )
+                }
             } else {
                 List(monitor.history) { entry in
                     historyRow(for: entry)
@@ -61,12 +97,20 @@ struct CleanupHistoryView: View {
                 HStack(spacing: 6) {
                     Text(outcomeTitle(for: entry.outcome))
                         .foregroundStyle(outcomeColor(for: entry.outcome))
-                    Text("·")
+                    Text(verbatim: "·")
                         .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
                     recordedDateText(for: entry.recordedAtEpochSeconds)
                         .foregroundStyle(.secondary)
                 }
                 .font(.caption)
+                if entry.outcome == .skipped,
+                   let code = entry.skipReasonCode,
+                   let detail = SkipReason.historyDescription(forCode: code) {
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer(minLength: 8)
             if let reclaimed = entry.reclaimedMemoryBytes {
@@ -77,6 +121,7 @@ struct CleanupHistoryView: View {
             }
         }
         .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
     }
 
     private func recordedDateText(for epochSeconds: Int64) -> Text {

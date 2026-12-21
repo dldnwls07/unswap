@@ -322,7 +322,9 @@ extension DevToolCacheCatalog {
         let lowerLexical = normalizedLexical.lowercased()
         let lowerResolved = (normalizeLexicalPath(resolvedPath) ?? resolvedPath).lowercased()
         let containerPrefix = "\(lowerHome)/library/containers/"
-        guard lowerLexical.hasPrefix(containerPrefix) else { return false }
+        guard lowerLexical.hasPrefix(containerPrefix) || lowerResolved.hasPrefix(containerPrefix) else {
+            return false
+        }
 
         if lowerLexical.hasSuffix("/data/documents") || lowerLexical.contains("/data/documents/")
             || lowerResolved.hasSuffix("/data/documents") || lowerResolved.contains("/data/documents/") {
@@ -346,7 +348,9 @@ extension DevToolCacheCatalog {
             }
         }
         // A java process whose argv could not be read may be a Gradle daemon; unknown refuses cleanup.
-        if let unread = snapshots.first(where: { $0.argumentsUnreadable && $0.executableName == "java" }) {
+        if let unread = snapshots.first(where: {
+            $0.argumentsUnreadable && $0.executableName.lowercased() == "java"
+        }) {
             return .unknown("arguments unreadable for pid \(unread.id.pid)")
         }
         return .absent

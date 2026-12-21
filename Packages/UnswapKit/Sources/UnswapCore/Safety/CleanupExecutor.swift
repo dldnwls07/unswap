@@ -27,6 +27,7 @@ public enum SkipReason: Hashable, Sendable {
     case protected
     case identityChanged
     case becameActive([Evidence])
+    case observationStale
 }
 
 public enum CleanupResult: Hashable, Sendable {
@@ -83,6 +84,7 @@ public struct CleanupExecutor: Sendable {
         var results: [CleanupResult] = []
         results.reserveCapacity(ordered.count)
         for candidate in ordered {
+            guard !Task.isCancelled else { break }
             let result = await execute(
                 candidate, since: observation, settings: settings
             )
@@ -96,7 +98,17 @@ public struct CleanupExecutor: Sendable {
         since observation: ScanObservation,
         settings: some SettingsSource
     ) async -> CleanupResult {
-        await widenRateWindow(since: observation.time)
+        let initialSettings = settings.current()
+        if let earlySkip = preScanRejection(for: candidate, settings: initialSettings) {
+            return .skipped(candidate.identity, candidate.tool, earlySkip)
+        }
+        do {
+            try await widenRateWindow(since: observation.time)
+        } catch is CancellationError {
+            return .failed(candidate.identity, candidate.tool, "cancelled")
+        } catch {
+            return .failed(candidate.identity, candidate.tool, error.localizedDescription)
+        }
         // Read now, not when a batch started: protecting a tool during Gradle's grace must spare Kotlin.
         let settings = settings.current()
         if let earlySkip = preScanRejection(for: candidate, settings: settings) {
@@ -130,12 +142,15 @@ public struct CleanupExecutor: Sendable {
         case .terminate(let plannedGrace, _):
             grace = plannedGrace
         }
+        return mapOutcome(await terminator.terminate(target, grace: grace), for: target)
+    }
 
-        switch await terminator.terminate(target, grace: grace) {
-        case .exited: return .exited(target.identity, target.tool)
-        case .alreadyExited: return .alreadyExited(target.identity, target.tool)
-        case .timedOut: return .timedOut(target.identity, target.tool)
-        case .failed(let message): return .failed(target.identity, target.tool, message)
+    private func mapOutcome(_ outcome: TerminationOutcome, for target: RevalidatedTarget) -> CleanupResult {
+        switch outcome {
+        case .exited: .exited(target.identity, target.tool)
+        case .alreadyExited: .alreadyExited(target.identity, target.tool)
+        case .timedOut: .timedOut(target.identity, target.tool)
+        case .failed(let message): .failed(target.identity, target.tool, message)
         }
     }
 
@@ -194,6 +209,12 @@ public struct CleanupExecutor: Sendable {
             return .skip(.identityChanged)
         }
 
+        let wallGap = context.now.continuous - context.baselineTime.continuous
+        let awakeGap = context.now.suspending - context.baselineTime.suspending
+        if wallGap - awakeGap >= policy.sleepDetection || wallGap > policy.maxGap {
+            return .skip(.observationStale)
+        }
+
         let activeTools = detectActiveTools(in: context)
         let finalContext = RuleContext(tree: context.tree, activeTools: activeTools)
         // Without its own baseline, or with no awake time since it, the candidate's CPU and disk use
@@ -221,6 +242,14 @@ public struct CleanupExecutor: Sendable {
         // Disabled rules still count here, as in Engine: a busy Gradle daemon blocks Kotlin either way.
         for process in context.snapshots {
             guard let (rule, _) = registry.match(process, in: context.tree) else { continue }
+            if rule.id == .gradle {
+                let hasBaseline = context.baselines[process.id] != nil
+                let awake = context.now.suspending - context.baselineTime.suspending
+                if !hasBaseline || awake <= .zero {
+                    activeTools.insert(.gradle)
+                    continue
+                }
+            }
             let evidence = rateEvidence(for: process, in: context) + rule.evidence(for: process, ctx: ruleContext)
             if evidence.contains(where: { !$0.pointsToIdle }) {
                 activeTools.insert(rule.id)
@@ -244,9 +273,12 @@ public struct CleanupExecutor: Sendable {
     }
 
     /// A click or auto batch right after a scan leaves a window of milliseconds; wait until it is long enough.
-    private func widenRateWindow(since baselineTime: TimeReading) async {
+    private func widenRateWindow(since baselineTime: TimeReading) async throws {
+        try Task.checkCancellation()
         let window = time.now().suspending - baselineTime.suspending
-        if window < policy.minRateWindow { try? await sleeper(policy.minRateWindow - window) }
+        if window < policy.minRateWindow {
+            try await sleeper(policy.minRateWindow - window)
+        }
     }
 
     private func planOrder(_ plan: CleanupPlan) -> Int {

@@ -154,7 +154,7 @@ private func match(_ process: ProcessSnapshot) -> ToolMatch? {
     #expect(citationsDesc.commandSummary == "node …")
 }
 
-@Test func extractsNodePythonAndParentContext() {
+@Test func extractsNodePythonAndParentContext() throws {
     let parentApp = ProcessSnapshot(
         id: ProcessIdentity(pid: 1010, startMicros: 1), parentPID: 1,
         executablePath: "/Applications/Orb.app/Contents/MacOS/agy",
@@ -188,11 +188,13 @@ private func match(_ process: ProcessSnapshot) -> ToolMatch? {
     #expect(flowMatch?.detail == "@claude-flow/cli@latest")
     #expect(match(uvicorn)?.detail == "uvicorn")
 
-    let playwrightDesc = ProcessDescriptor.describe(playwright, in: tree, match: match(playwright)!)
+    let playwrightDesc = ProcessDescriptor.describe(
+        playwright, in: tree, match: try #require(match(playwright))
+    )
     #expect(playwrightDesc.parentName == "claude")
     #expect(playwrightDesc.commandSummary == "node …")
 
-    let flowDesc = ProcessDescriptor.describe(flowCLI, in: tree, match: flowMatch!)
+    let flowDesc = ProcessDescriptor.describe(flowCLI, in: tree, match: try #require(flowMatch))
     #expect(flowDesc.parentName == "claude")
     #expect(flowDesc.commandSummary == "node …")
 }
@@ -204,6 +206,72 @@ private func match(_ process: ProcessSnapshot) -> ToolMatch? {
     let tool = try #require(match(process))
     let descriptor = ProcessDescriptor.describe(process, in: ProcessTree([process]), match: tool)
     #expect(descriptor.commandSummary == "node …")
+    #expect(descriptor.detail?.contains("TOKEN=") != true)
+    #expect(descriptor.detail?.contains("synthetic-title-secret") != true)
+    #expect(descriptor.detail?.contains("synthetic-argument-secret") != true)
+
+    let badTitles = [
+        "TOKEN=mcp-synthetic-secret",
+        "Bearer mcp-synthetic-secret",
+        "https://user:pass@example.com/mcp",
+        "sk-synthetic123456mcp",
+        "--mcp-secret"
+    ]
+    for title in badTitles {
+        let mcp = snap("/opt/homebrew/bin/node", [title, "mcp/index.js"])
+        let mcpMatch = try #require(match(mcp))
+        let mcpDesc = ProcessDescriptor.describe(mcp, in: ProcessTree([mcp]), match: mcpMatch)
+        #expect(mcpDesc.detail != title, "leaked title: \(title)")
+    }
+    let cleanTitle = snap("/opt/homebrew/bin/node", ["playwright-mcp", "index.js"])
+    let cleanMatch = try #require(match(cleanTitle))
+    #expect(ProcessDescriptor.describe(cleanTitle, in: ProcessTree([cleanTitle]), match: cleanMatch).detail
+        == "playwright-mcp")
+}
+
+@Test func pythonDetailSkipsValueTakingFlags() throws {
+    let python = snap("/opt/homebrew/bin/python3", ["python3", "--check-hash-based-pycs", "always", "/app/worker.py"])
+    #expect(try #require(match(python)).detail == "worker.py")
+}
+
+@Test func caseVariantJavaIsHandledByJVMRules() throws {
+    let gradle = gradleDaemon(pid: 4101, start: 1)
+    let kotlinChild = ProcessSnapshot(
+        id: ProcessIdentity(pid: 4150, startMicros: 2), parentPID: 4101, executablePath: "/usr/bin/Java",
+        arguments: ["Java", KotlinDaemonRule.mainClass], cpuTime: .zero, diskIOBytes: 0, physFootprint: 0,
+        listeningPorts: [], establishedConnections: 0
+    )
+    let gradleEvidence = GradleRule().evidence(for: gradle, ctx: RuleContext(tree: ProcessTree([gradle, kotlinChild])))
+    #expect(gradleEvidence.first { $0.code == .workerChildren }?.pointsToIdle == true)
+
+    let unreadUpperJava = ProcessSnapshot(
+        id: ProcessIdentity(pid: 4160, startMicros: 3), parentPID: 1, executablePath: "/usr/bin/JAVA",
+        arguments: [], cpuTime: .zero, diskIOBytes: 0, physFootprint: 0, listeningPorts: [],
+        establishedConnections: 0, argumentsUnreadable: true
+    )
+    let kotlinEvidence = KotlinDaemonRule().evidence(
+        for: kotlinChild, ctx: RuleContext(tree: ProcessTree([kotlinChild, unreadUpperJava]))
+    )
+    #expect(kotlinEvidence.first { $0.code == .relatedToolActive }?.pointsToIdle == false)
+}
+
+@Test func kotlinUnsupportedMajorVersionsNeverAllowCleanup() throws {
+    for version in ["1.9.0", "3.0.0"] {
+        let kotlin = ProcessSnapshot(
+            id: ProcessIdentity(pid: 4150, startMicros: 2), parentPID: 1, executablePath: "/usr/bin/java",
+            arguments: ["java", "-cp", "/opt/kotlin/kotlin-daemon-\(version).jar", KotlinDaemonRule.mainClass],
+            cpuTime: .zero, diskIOBytes: 0, physFootprint: 0, listeningPorts: [55001], establishedConnections: 0
+        )
+        #expect(!KotlinDaemonRule().support.allowsCleanup(version: version))
+        var engine = Engine()
+        var state = ProcessState.unknown
+        for minute in 0...60 {
+            state = engine.evaluate([kotlin], at: reading(Double(minute * 60)), settings: CoreSettings())[kotlin.id]
+                ?? .unknown
+        }
+        #expect(state == .idle(idleFor: .seconds(3600), candidate: false))
+        #expect(engine.latestJudgments[kotlin.id] == ProcessJudgment(verdict: .unsupportedVersion))
+    }
 }
 
 @Test func inlineNodeSourceNeverBecomesTheProcessTitle() throws {

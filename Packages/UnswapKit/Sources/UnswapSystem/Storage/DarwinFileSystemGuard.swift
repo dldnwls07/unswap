@@ -38,34 +38,66 @@ public struct DarwinFileSystemGuard: FileSystemGuard, Sendable {
     }
 
     public func hasSymlinkBelowHome(_ path: String, home: String) -> Bool {
-        let normalizedHome = URL(fileURLWithPath: home).standardizedFileURL.path
-        var current = URL(fileURLWithPath: path).standardizedFileURL.path
-        guard current.lowercased().hasPrefix(normalizedHome.lowercased() + "/") else { return true }
+        let homeParts = URL(fileURLWithPath: home).standardizedFileURL.pathComponents
+        let pathParts = URL(fileURLWithPath: path).standardizedFileURL.pathComponents
+        guard pathParts.count > homeParts.count else { return true }
+        for (index, homePart) in homeParts.enumerated() {
+            let lhs = pathParts[index].precomposedStringWithCanonicalMapping.lowercased()
+            let rhs = homePart.precomposedStringWithCanonicalMapping.lowercased()
+            guard lhs == rhs else { return true }
+        }
 
-        while current.count > normalizedHome.count {
+        var currentParts = pathParts
+        while currentParts.count > homeParts.count {
+            let current = NSString.path(withComponents: currentParts)
             var info = stat()
             guard lstat(current, &info) == 0 else { return true }
             if (info.st_mode & S_IFMT) == S_IFLNK {
                 return true
             }
-            let parent = (current as NSString).deletingLastPathComponent
-            guard parent.count < current.count else { return true }
-            current = parent
+            currentParts.removeLast()
         }
         return false
     }
 
     public func resolveSymlinks(atPath path: String) -> String {
-        var ancestor = URL(fileURLWithPath: path).standardizedFileURL
-        var missingSuffix: [String] = []
-        while ancestor.path != "/", !FileManager.default.fileExists(atPath: ancestor.path) {
-            missingSuffix.append(ancestor.lastPathComponent)
-            ancestor.deleteLastPathComponent()
+        let standardized = URL(fileURLWithPath: path).standardizedFileURL.path
+        var pending = standardized.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
+        var resolved: [String] = []
+        var depth = 0
+        let maxDepth = 40
+
+        while !pending.isEmpty {
+            let component = pending.removeFirst()
+            if component == "." { continue }
+            if component == ".." {
+                if !resolved.isEmpty { resolved.removeLast() }
+                continue
+            }
+            let candidate = "/" + (resolved + [component]).joined(separator: "/")
+            var info = stat()
+            if lstat(candidate, &info) == 0,
+               (info.st_mode & S_IFMT) == S_IFLNK,
+               depth < maxDepth,
+               let target = readLinkTarget(atPath: candidate) {
+                depth += 1
+                let targetParts = target.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
+                if target.hasPrefix("/") {
+                    resolved = []
+                }
+                pending = targetParts + pending
+            } else {
+                resolved.append(component)
+            }
         }
-        let resolvedBase = ancestor.resolvingSymlinksInPath()
-        return missingSuffix.reversed().reduce(resolvedBase) {
-            $0.appendingPathComponent($1)
-        }.standardizedFileURL.path
+        return "/" + resolved.joined(separator: "/")
+    }
+
+    private func readLinkTarget(atPath path: String) -> String? {
+        var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        let length = readlink(path, &buffer, buffer.count - 1)
+        guard length > 0, length < buffer.count else { return nil }
+        return String(bytes: buffer.prefix(length).map { UInt8(bitPattern: $0) }, encoding: .utf8)
     }
 
     public func trashItem(atPath path: String) throws {
@@ -81,7 +113,7 @@ public struct DarwinFileSystemGuard: FileSystemGuard, Sendable {
     ) -> @Sendable () async -> OwnerPresence {
         {
             do {
-                let snapshots = try await source.snapshot(argvFor: ["java"])
+                let snapshots = try await source.snapshot(argvFor: ArgvSelector { $0.lowercased() == "java" })
                 return DevToolCacheCatalog.gradleOwnerState(from: snapshots)
             } catch {
                 return .unknown(error.localizedDescription)

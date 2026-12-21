@@ -49,6 +49,50 @@ public struct SafetyValidator: Sendable {
         }
     }
 
+    public func judgment(
+        _ process: ProcessSnapshot,
+        matched: (rule: any ToolRule, match: ToolMatch)?,
+        evidence: [Evidence],
+        activity: Activity?,
+        settings: CoreSettings
+    ) -> ProcessJudgment? {
+        guard let (rule, match) = matched, let activity, rule.id == match.tool else { return nil }
+        if settings.protectedIdentities.contains(process.id) || settings.protectedTools.contains(match.tool) {
+            return ProcessJudgment(verdict: .protected)
+        }
+        let active = evidence.filter { !$0.pointsToIdle }
+        let isActive = !active.isEmpty || activity == .active
+        guard rule.support.isCleanupSupported else {
+            return ProcessJudgment(verdict: isActive ? .detectOnlyActive : .detectOnlyIdle)
+        }
+        if isActive {
+            return ProcessJudgment(verdict: .active)
+        }
+
+        switch activity {
+        case .active:
+            return ProcessJudgment(verdict: .active)
+        case .observing:
+            return ProcessJudgment(verdict: .observing)
+        case .quiet(let idleFor, let wakeHold):
+            guard rule.support.allowsCleanup(version: match.version),
+                  match.version != nil,
+                  rule.cleanupPlan(for: match) != nil else {
+                return ProcessJudgment(verdict: .unsupportedVersion)
+            }
+            if wakeHold {
+                return ProcessJudgment(verdict: .idleWakeHold)
+            }
+            if idleFor < settings.idleThreshold {
+                return ProcessJudgment(
+                    verdict: .idleBelowThreshold,
+                    thresholdMinutes: max(1, Int(settings.idleThreshold / .seconds(60)))
+                )
+            }
+            return ProcessJudgment(verdict: .safeToClean)
+        }
+    }
+
     /// Evaluates whether a quiet supported process is eligible for explicit manual cleanup (90s+ quiet window).
     public func manualCandidate(
         for process: ProcessSnapshot,

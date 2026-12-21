@@ -89,13 +89,13 @@ public struct ActivityTracker: Sendable {
         let sleptSinceLastSample = (now.continuous - entry.lastReading.continuous)
             - (now.suspending - entry.lastReading.suspending) >= policy.sleepDetection
 
-        if isActive || sleptSinceLastSample {
-            // Like resuming from pause: idle restarts from now and needs a fresh quiet window.
+        let gap = now.continuous - entry.lastReading.continuous
+        if isActive || sleptSinceLastSample || gap > policy.maxGap {
+            // Like resuming from pause (or after an unobserved App Nap gap): idle restarts from now.
             entry.idleSince = now.continuous
             entry.quiet = .zero
             entry.quietSamples = 0
-        } else if now.continuous > entry.lastReading.continuous,
-                  now.continuous - entry.lastReading.continuous <= policy.maxGap {
+        } else if gap > .zero {
             entry.quiet += now.suspending - entry.lastReading.suspending
             entry.quietSamples += 1
         }

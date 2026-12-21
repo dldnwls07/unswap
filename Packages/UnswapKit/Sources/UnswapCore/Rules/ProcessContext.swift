@@ -53,8 +53,8 @@ public struct ProcessDescriptor: Hashable, Sendable {
             return launched.lowercased().contains("mcp") ? launched : nil
         }
 
-        let firstTitle = basename(process.arguments.first)
-        if let firstTitle, !isRuntime(firstTitle), firstTitle.lowercased().contains("mcp") {
+        if let firstTitle = safeProcessTitle(process.arguments.first),
+           firstTitle.lowercased().contains("mcp") {
             return firstTitle
         }
 
@@ -170,8 +170,7 @@ public struct ProcessDescriptor: Hashable, Sendable {
 
     private static func extractNodeDetail(arguments: [String], workingDirectory: String?) -> String? {
         if let launched = MCPRule.launchedPackage(arguments) { return launched }
-        let firstTitle = basename(arguments.first)
-        if let firstTitle, !isRuntime(firstTitle) { return firstTitle }
+        if let firstTitle = safeProcessTitle(arguments.first) { return firstTitle }
 
         let script = firstScriptToken(in: arguments)
         if let pkg = script.flatMap(extractNodePackage) { return pkg }
@@ -189,7 +188,7 @@ public struct ProcessDescriptor: Hashable, Sendable {
                 return arguments[index + 1]
             }
             if token == "-c" { return "-c" }
-            if token == "-W" || token == "-X" {
+            if token == "-W" || token == "-X" || token == "--check-hash-based-pycs" {
                 index += 2
                 continue
             }
@@ -265,14 +264,39 @@ public struct ProcessDescriptor: Hashable, Sendable {
         return path.split(separator: "/", omittingEmptySubsequences: true).last.map(String.init)
     }
 
-    private static func isRuntime(_ name: String) -> Bool {
-        let lower = name.lowercased()
-        return runtimeNames.contains(lower) || lower.hasPrefix("python")
-    }
-
     private static func isVersionSegment(_ segment: String) -> Bool {
         let stripped = segment.hasPrefix("v") ? String(segment.dropFirst()) : segment
         guard let first = stripped.first, first.isNumber, stripped.contains(".") else { return false }
         return stripped.unicodeScalars.allSatisfy { CharacterSet.decimalDigits.contains($0) || $0 == "." || $0 == "-" }
+    }
+}
+
+private extension ProcessDescriptor {
+    static let secretTitlePrefixes: [String] = [
+        "sk-", "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "AKIA", "xox"
+    ]
+
+    static func isRuntime(_ name: String) -> Bool {
+        let lower = name.lowercased()
+        return runtimeNames.contains(lower) || lower.hasPrefix("python")
+    }
+
+    static func safeProcessTitle(_ argument: String?) -> String? {
+        guard let title = basename(argument), !isRuntime(title) else { return nil }
+        guard !title.hasPrefix("-"),
+              title.count <= 64,
+              !title.contains("="),
+              !title.contains("://"),
+              !secretTitlePrefixes.contains(where: { title.hasPrefix($0) }),
+              title.unicodeScalars.allSatisfy({ scalar in
+                  let value = scalar.value
+                  return (48...57).contains(value)
+                      || (65...90).contains(value)
+                      || (97...122).contains(value)
+                      || value == 45 || value == 95 || value == 46 || value == 64
+              }) else {
+            return nil
+        }
+        return title
     }
 }

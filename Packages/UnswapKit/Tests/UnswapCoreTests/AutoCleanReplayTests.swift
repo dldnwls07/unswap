@@ -10,8 +10,9 @@ private func offers(_ steps: [[PID: ProcessState]]) -> [Bool] {
 @Test func idleGradleFixtureTriggersAutoCleanExactlyOnce() async throws {
     let steps = try await replay("gradle-idle")
     // Replaying the final scan again is a daemon that survived SIGTERM: it stays ready but must not be re-offered.
-    let result = offers(steps + [steps.last!, steps.last!])
-    #expect(result == [false, false, false, false, false, true, false, false])
+    let last = try #require(steps.last)
+    let result = offers(steps + [last, last])
+    #expect(result == Array(repeating: false, count: steps.count - 1) + [true, false, false])
 }
 
 @Test(arguments: [

@@ -71,9 +71,24 @@ enum UnswapTokens {
     }
 
     enum MemoryPalette {
+        static let appMemory = Color(nsColor: NSColor(name: nil) { appearance in
+            let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            return dark ? NSColor(srgbRed: 0.36, green: 0.80, blue: 0.94, alpha: 1)
+                : NSColor(srgbRed: 0.00, green: 0.48, blue: 0.68, alpha: 1)
+        })
+        static let wiredMemory = Color(nsColor: NSColor(name: nil) { appearance in
+            let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            return dark ? NSColor(srgbRed: 0.98, green: 0.66, blue: 0.28, alpha: 1)
+                : NSColor(srgbRed: 0.72, green: 0.38, blue: 0.00, alpha: 1)
+        })
+        static let compressedMemory = Color(nsColor: NSColor(name: nil) { appearance in
+            let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            return dark ? NSColor(srgbRed: 0.76, green: 0.54, blue: 0.96, alpha: 1)
+                : NSColor(srgbRed: 0.46, green: 0.22, blue: 0.74, alpha: 1)
+        })
         static let availableMemory = Color(nsColor: NSColor(name: nil) { appearance in
             let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            return dark ? NSColor(white: 0.48, alpha: 1) : NSColor(white: 0.56, alpha: 1)
+            return dark ? NSColor(white: 0.48, alpha: 1) : NSColor(white: 0.50, alpha: 1)
         })
 
         static func pressureNSColor(for pressure: MemoryStats.Pressure, dark: Bool) -> NSColor {
@@ -98,6 +113,10 @@ enum UnswapAccessibilityID {
     static let menuBarPausedBanner = "unswap.menuBar.pausedBanner"
     static let menuBarResume = "unswap.menuBar.resume"
     static let menuBarCleanReady = "unswap.menuBar.cleanReady"
+    static let menuBarCleanReadyConfirm = "unswap.menuBar.cleanReady.confirm"
+    static let menuBarCleanReadyCancel = "unswap.menuBar.cleanReady.cancel"
+    static let menuBarCleanupDismiss = "unswap.menuBar.cleanupBanner.dismiss"
+    static let menuBarViewAllProcesses = "unswap.menuBar.viewAllProcesses"
 
     static let sidebarDashboard = "unswap.sidebar.dashboard"
     static let sidebarProcesses = "unswap.sidebar.processes"
@@ -110,7 +129,15 @@ enum UnswapAccessibilityID {
     static let sidebarFooterPauseToggle = "unswap.sidebar.footer.pauseToggle"
     static let sidebarFooterQuit = "unswap.sidebar.footer.quit"
 
+    static let dashboardViewProcesses = "unswap.dashboard.viewProcesses"
+    static let dashboardViewCaches = "unswap.dashboard.viewCaches"
+    static let dashboardViewHistory = "unswap.dashboard.viewHistory"
+    static let dashboardViewMemory = "unswap.dashboard.viewMemory"
+
     static let processesCleanReady = "unswap.processes.cleanReady"
+    static let processesCleanReadyConfirm = "unswap.processes.cleanReady.confirm"
+    static let processesCleanReadyCancel = "unswap.processes.cleanReady.cancel"
+    static let processesCleanupDismiss = "unswap.processes.cleanupBanner.dismiss"
     static let processesFilter = "unswap.processes.filter"
     static let processesToggleInspector = "unswap.processes.toggleInspector"
     static let processInspectorVerdict = "unswap.processInspector.verdict"
@@ -121,14 +148,22 @@ enum UnswapAccessibilityID {
 
     static let cachesFilter = "unswap.caches.filter"
     static let cachesRefresh = "unswap.caches.refresh"
+    static let cachesEmptyRefresh = "unswap.caches.emptyRefresh"
     static let cachesToggleInspector = "unswap.caches.toggleInspector"
+    static let cachesOutcomeDismiss = "unswap.caches.outcomeBanner.dismiss"
+    static let cachesOpenTrash = "unswap.caches.outcomeBanner.openTrash"
     static let cacheInspectorVerdict = "unswap.cacheInspector.verdict"
     static let cacheInspectorShowInFinder = "unswap.cacheInspector.showInFinder"
     static let cacheInspectorMoveToTrash = "unswap.cacheInspector.moveToTrash"
     static let cacheInspectorConfirmTrash = "unswap.cacheInspector.confirmTrash"
     static let cacheInspectorCancelTrash = "unswap.cacheInspector.cancelTrash"
+    static let cacheInspectorOpenProcesses = "unswap.cacheInspector.openProcesses"
+
+    static let historyOpenSettings = "unswap.history.openSettings"
 
     static let settingsCheckForUpdates = "unswap.settings.checkForUpdates"
+    static let settingsUpdateCadence = "unswap.settings.updateCadence"
+    static let settingsLaunchAtLogin = "unswap.settings.launchAtLogin"
     static let settingsIdleThreshold = "unswap.settings.idleThreshold"
     static let settingsAutoCleanToggle = "unswap.settings.autoCleanToggle"
     static let settingsExportDiagnostics = "unswap.settings.exportDiagnostics"
@@ -137,4 +172,9 @@ enum UnswapAccessibilityID {
 
     static let onboardingSkip = "unswap.onboarding.skip"
     static let onboardingGetStarted = "unswap.onboarding.getStarted"
+    static let onboardingIdleThreshold = "unswap.onboarding.idleThreshold"
+    static let onboardingLaunchAtLogin = "unswap.onboarding.launchAtLogin"
+
+    static func settingsProtect(for tool: ToolID) -> String { "unswap.settings.protect.\(tool.rawValue)" }
+    static func settingsDetect(for tool: ToolID) -> String { "unswap.settings.detect.\(tool.rawValue)" }
 }

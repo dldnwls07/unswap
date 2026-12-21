@@ -133,3 +133,51 @@ private final class RecordingTrashGuard: FileSystemGuard, Sendable {
     #expect(bunEntry.fileCount == 0)
     #expect(bunEntry.lastModifiedAt == nil)
 }
+
+@Test func cacheScannerCancellationEmitsNoPartialEntries() async throws {
+    let baseTemp = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+    let fakeHome = baseTemp.appendingPathComponent("unswap-cancel-home-\(UUID())", isDirectory: true)
+    let uvDir = fakeHome.appendingPathComponent(".cache/uv", isDirectory: true)
+    try FileManager.default.createDirectory(at: uvDir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: fakeHome) }
+    try Data(repeating: 0x11, count: 1024).write(to: uvDir.appendingPathComponent("file.bin"))
+
+    let scanner = CacheScanner(home: fakeHome.path, gradleOwnerProbe: { .absent })
+    let task = Task {
+        try? await Task.sleep(for: .milliseconds(5))
+        return await scanner.scan(roots: DevToolCacheCatalog.roots.filter { $0.id == "uv-xdg" })
+    }
+    task.cancel()
+    let entries = await task.value
+    #expect(entries.isEmpty)
+}
+
+@Test func danglingSymlinkToSensitivePathReportsSensitivePathProtectedFirst() async throws {
+    let baseTemp = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+    let fakeHome = baseTemp.appendingPathComponent("unswap-dangle-home-\(UUID())", isDirectory: true)
+    let gradleParent = fakeHome.appendingPathComponent(".gradle", isDirectory: true)
+    try FileManager.default.createDirectory(at: gradleParent, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: fakeHome) }
+
+    let missingSensitive = fakeHome.appendingPathComponent(".aws/missing-target")
+    try FileManager.default.createSymbolicLink(
+        at: gradleParent.appendingPathComponent("caches"),
+        withDestinationURL: missingSensitive
+    )
+
+    let scanner = CacheScanner(home: fakeHome.path, gradleOwnerProbe: { .absent })
+    let entries = await scanner.scan(roots: DevToolCacheCatalog.roots.filter { $0.id == "gradle-caches" })
+    let entry = try #require(entries.first)
+    #expect(entry.refusalReason == .sensitivePathProtected)
+
+    let realGuard = DarwinFileSystemGuard()
+    let symlinkHome = baseTemp.appendingPathComponent("unswap-home-link-\(UUID())")
+    try FileManager.default.createSymbolicLink(at: symlinkHome, withDestinationURL: fakeHome)
+    defer { try? FileManager.default.removeItem(at: symlinkHome) }
+    let realCache = fakeHome.appendingPathComponent(".cache/uv", isDirectory: true)
+    try FileManager.default.createDirectory(at: realCache, withIntermediateDirectories: true)
+    #expect(!realGuard.hasSymlinkBelowHome("\(symlinkHome.path)/.cache/uv", home: symlinkHome.path))
+    let nfdHome = fakeHome.path.decomposedStringWithCanonicalMapping
+    let nfcPath = "\(fakeHome.path)/.cache/uv".precomposedStringWithCanonicalMapping
+    #expect(!realGuard.hasSymlinkBelowHome(nfcPath, home: nfdHome))
+}

@@ -61,8 +61,10 @@ struct DashboardView: View {
         .navigationTitle("Dashboard")
         .onAppear { monitor.refreshHistory() }
     }
+}
 
-    private var heroHeader: some View {
+private extension DashboardView {
+    var heroHeader: some View {
         VStack(spacing: 8) {
             if let computerIcon = NSImage(named: NSImage.computerName) {
                 Image(nsImage: computerIcon)
@@ -72,7 +74,9 @@ struct DashboardView: View {
                     .frame(width: 84, height: 84)
             } else {
                 Image(systemName: "laptopcomputer")
-                    .font(.system(size: 56))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 64, height: 64)
                     .foregroundStyle(.secondary)
             }
             Text(verbatim: monitor.hardware.modelName)
@@ -88,11 +92,13 @@ struct DashboardView: View {
         .padding(.bottom, 16)
     }
 
-    private var processorRow: some View {
+    var processorRow: some View {
         LabeledContent("Processor") {
             VStack(alignment: .trailing, spacing: 2) {
                 Text(verbatim: monitor.hardware.chipName)
-                Text("\(monitor.hardware.physicalCores) cores, \(monitor.hardware.logicalCores) threads")
+                let physical = monitor.hardware.physicalCores
+                let logical = monitor.hardware.logicalCores
+                Text("^[\(physical) core](inflect: true), ^[\(logical) thread](inflect: true)")
                     .foregroundStyle(.secondary)
                 ForEach(monitor.hardware.coreTiers, id: \.self) { tier in
                     Text(coreTierLabel(tier))
@@ -103,7 +109,7 @@ struct DashboardView: View {
         }
     }
 
-    private var memoryRow: some View {
+    var memoryRow: some View {
         LabeledContent("Memory") {
             HStack(spacing: 10) {
                 VStack(alignment: .trailing, spacing: 2) {
@@ -115,6 +121,16 @@ struct DashboardView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
+                    } else if monitor.failed {
+                        Text("Memory information is unavailable")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else if monitor.isPaused {
+                        Text("Scanning paused")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        DashboardValueSkeleton(width: 112, label: "Reading memory…")
                     }
                 }
                 .multilineTextAlignment(.trailing)
@@ -122,12 +138,13 @@ struct DashboardView: View {
                     .buttonStyle(.link)
                     .fixedSize(horizontal: true, vertical: false)
                     .accessibilityLabel("View memory")
+                    .accessibilityIdentifier(UnswapAccessibilityID.dashboardViewMemory)
             }
             .accessibilityElement(children: .contain)
         }
     }
 
-    private var processesRow: some View {
+    var processesRow: some View {
         LabeledContent("Development processes") {
             HStack(spacing: 10) {
                 processesSummaryText
@@ -136,20 +153,21 @@ struct DashboardView: View {
                     .buttonStyle(.link)
                     .fixedSize(horizontal: true, vertical: false)
                     .accessibilityLabel("View development processes")
+                    .accessibilityIdentifier(UnswapAccessibilityID.dashboardViewProcesses)
             }
             .accessibilityElement(children: .contain)
         }
     }
 
     @ViewBuilder
-    private var processesSummaryText: some View {
+    var processesSummaryText: some View {
         if let rows = monitor.processes {
             let readyCount = monitor.readyCount
             let processCount = rows.reduce(0) { $0 + $1.processCount }
             VStack(alignment: .trailing, spacing: 2) {
                 Text("\(rows.count) detected").monospacedDigit()
                 if processCount > rows.count {
-                    Text("\(processCount) processes in total")
+                    Text("^[\(processCount) process](inflect: true) in total")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
@@ -164,25 +182,30 @@ struct DashboardView: View {
         } else if monitor.processScanFailed {
             Text("Process information is unavailable")
                 .foregroundStyle(.secondary)
+        } else if monitor.isPaused {
+            Text("Scanning paused")
+                .foregroundStyle(.secondary)
         } else {
             DashboardValueSkeleton(width: 96, label: "Scanning development processes…")
         }
     }
 
-    private var cachesRow: some View {
+    var cachesRow: some View {
         LabeledContent("Developer caches") {
             HStack(spacing: 10) {
                 if let entries = monitor.cacheMonitor.caches {
-                    if entries.isEmpty {
+                    let removed = monitor.cacheMonitor.pendingRemovedCacheIDs
+                    let activeEntries = removed.isEmpty ? entries : entries.filter { !removed.contains($0.id) }
+                    if activeEntries.isEmpty {
                         Text("No developer caches found")
                             .foregroundStyle(.secondary)
                     } else {
-                        let totalBytes = entries.reduce(UInt64(0)) { $0 &+ $1.sizeBytes }
+                        let totalBytes = activeEntries.reduce(UInt64(0)) { $0 &+ $1.sizeBytes }
                         let sizeText = cacheBytes(totalBytes)
-                        Text("\(entries.count) caches · \(sizeText)")
+                        Text("^[\(activeEntries.count) cache](inflect: true) · \(sizeText)")
                             .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
                             .monospacedDigit()
+                            .multilineTextAlignment(.trailing)
                     }
                 } else {
                     DashboardValueSkeleton(width: 112, label: "Scanning developer caches…")
@@ -191,40 +214,50 @@ struct DashboardView: View {
                     .buttonStyle(.link)
                     .fixedSize(horizontal: true, vertical: false)
                     .accessibilityLabel("View developer caches")
+                    .accessibilityIdentifier(UnswapAccessibilityID.dashboardViewCaches)
             }
             .accessibilityElement(children: .contain)
         }
     }
 
-    private var historyRow: some View {
+    var historyRow: some View {
         LabeledContent("Cleanup history") {
             HStack(spacing: 10) {
-                let count = monitor.history.count
-                let totalReclaimed = monitor.history.reduce(UInt64(0)) { $0 &+ ($1.reclaimedMemoryBytes ?? 0) }
-                Group {
-                    if monitor.historyIssue == .notRead {
-                        Text("Unavailable")
-                    } else if totalReclaimed > 0 {
-                        Text("\(count) records · \(guardianBytes(totalReclaimed)) reclaimed")
-                    } else {
-                        Text("\(count) records")
+                let count = monitor.historySummary.totalCount
+                let totalReclaimed = monitor.historySummary.totalReclaimedMemoryBytes
+                VStack(alignment: .trailing, spacing: 2) {
+                    Group {
+                        if monitor.historyIssue == .notRead {
+                            Text("Unavailable")
+                                .foregroundStyle(UnswapTone.caution.color)
+                        } else if totalReclaimed > 0 {
+                            Text("^[\(count) record](inflect: true) · \(guardianBytes(totalReclaimed)) reclaimed")
+                                .foregroundStyle(count == 0 ? .secondary : .primary)
+                        } else {
+                            Text("^[\(count) record](inflect: true)")
+                                .foregroundStyle(count == 0 ? .secondary : .primary)
+                        }
+                    }
+                    .lineLimit(2)
+                    .monospacedDigit()
+                    if monitor.historyIssue == .notSaved {
+                        Label("Last cleanup not saved", systemImage: "exclamationmark.triangle")
+                            .font(.caption)
+                            .foregroundStyle(UnswapTone.caution.color)
                     }
                 }
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-                .foregroundStyle(count == 0 ? .secondary : .primary)
-                .monospacedDigit()
+                .multilineTextAlignment(.trailing)
                 Button("View", action: onOpenHistory)
                     .buttonStyle(.link)
                     .fixedSize(horizontal: true, vertical: false)
                     .accessibilityLabel("View cleanup history")
+                    .accessibilityIdentifier(UnswapAccessibilityID.dashboardViewHistory)
             }
-            .fixedSize(horizontal: true, vertical: false)
             .accessibilityElement(children: .contain)
         }
     }
 
-    private var diskRow: some View {
+    var diskRow: some View {
         LabeledContent("Disk") {
             VStack(alignment: .trailing, spacing: 2) {
                 let totalText = Self.diskFormatter.string(
@@ -243,14 +276,14 @@ struct DashboardView: View {
         }
     }
 
-    private func modelIdentifierRow(_ identifier: String) -> some View {
+    func modelIdentifierRow(_ identifier: String) -> some View {
         LabeledContent("Model identifier") {
             Text(verbatim: identifier)
                 .monospacedDigit()
         }
     }
 
-    private var uptimeRow: some View {
+    var uptimeRow: some View {
         LabeledContent("Uptime") {
             if let bootTime = monitor.hardware.bootTime {
                 TimelineView(.periodic(from: .now, by: 60)) { context in
@@ -262,9 +295,6 @@ struct DashboardView: View {
             }
         }
     }
-}
-
-private extension DashboardView {
     func uptimeText(_ duration: HardwareSummary.UptimeDuration) -> some View {
         Group {
             if duration.days > 0 {
@@ -281,13 +311,13 @@ private extension DashboardView {
     func coreTierLabel(_ tier: HardwareSummary.CoreTier) -> LocalizedStringKey {
         switch tier.name.lowercased() {
         case "performance":
-            "\(tier.count) performance cores"
+            "^[\(tier.count) performance core](inflect: true)"
         case "efficiency":
-            "\(tier.count) efficiency cores"
+            "^[\(tier.count) efficiency core](inflect: true)"
         case "super":
-            "\(tier.count) super cores"
+            "^[\(tier.count) super core](inflect: true)"
         default:
-            "\(tier.count) \(tier.name) cores"
+            "^[\(tier.count) \(tier.name) core](inflect: true)"
         }
     }
 }

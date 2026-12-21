@@ -189,6 +189,7 @@ unswap-cli scan [--json [--raw] [--all]] [--interval <sec>]
 unswap-cli explain <pid> [--interval <sec>]
 unswap-cli watch [--interval <sec>] [--count <n>] [--json]
 unswap-cli clean <pid> [--dry-run] [--interval <sec>]
-unswap-cli caches [--json | clean <id> [--dry-run]]
-unswap-cli --help | -h | --version | -v
+unswap-cli caches [--json]
+unswap-cli caches clean <id> [--dry-run]
+unswap-cli --help | -h | help | --version | -v
 ```

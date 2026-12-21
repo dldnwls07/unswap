@@ -4,6 +4,11 @@ public enum ToolSupport: Hashable, Sendable {
     case cleanup(supportedMajors: Set<Int>)
     case detectOnly
 
+    public var isCleanupSupported: Bool {
+        if case .cleanup = self { return true }
+        return false
+    }
+
     /// True only for a cleanup rule and an extractable, supported major version.
     public func allowsCleanup(version: String?) -> Bool {
         guard case .cleanup(let majors) = self,

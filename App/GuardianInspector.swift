@@ -66,12 +66,19 @@ struct GuardianInspectorPane: View {
                     ProcessGuideView(monitor: monitor, process: process)
                     Divider()
                     metadataSection(for: process)
-                    if process.cleanupTool {
-                        Divider()
-                        actionSection(for: process)
-                    }
                 }
                 .padding(16)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if process.cleanupTool {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Divider()
+                        actionSection(for: process)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(14)
+                    }
+                    .background(.bar)
+                }
             }
         } else {
             ContentUnavailableView(
@@ -120,28 +127,37 @@ struct GuardianInspectorPane: View {
             }
             if !process.listeningPorts.isEmpty {
                 let portText = process.listeningPorts.map { ":\($0)" }.joined(separator: ", ")
-                LabeledContent("Ports", value: portText)
-            }
-            if let cwd = process.redactedWorkingDirectory {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Working folder").font(.caption).foregroundStyle(.secondary)
-                    Text(verbatim: cwd)
-                        .font(.caption.monospaced())
+                LabeledContent("Ports") {
+                    Text(verbatim: portText)
+                        .monospacedDigit()
                         .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            if let command = process.descriptor.commandSummary {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Command summary").font(.caption).foregroundStyle(.secondary)
-                    Text(verbatim: command)
-                        .font(.caption.monospaced())
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
+            metadataPathsSection(for: process)
         }
         .font(.subheadline)
+    }
+
+    @ViewBuilder
+    private func metadataPathsSection(for process: GuardianProcess) -> some View {
+        if let cwd = process.redactedWorkingDirectory {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Working folder").font(.caption).foregroundStyle(.secondary)
+                Text(verbatim: cwd)
+                    .font(.caption.monospaced())
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        if let command = process.descriptor.commandSummary {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Command summary").font(.caption).foregroundStyle(.secondary)
+                Text(verbatim: command)
+                    .font(.caption.monospaced())
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
     }
 
     private func actionSection(for process: GuardianProcess) -> some View {
@@ -152,98 +168,59 @@ struct GuardianInspectorPane: View {
             }
             .unswapControlButtonStyle()
             .accessibilityIdentifier(UnswapAccessibilityID.processInspectorProtectToggle)
-            if monitor.cleaningIdentity == process.id {
-                StoppingIndicator().motionActionTransition()
-            } else if process.canCleanManually {
-                if armedIdentity == process.id {
-                    HStack(spacing: 8) {
-                        Button("Confirm clean (SIGTERM)", role: .destructive) {
-                            withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) {
-                                armedIdentity = nil
-                            }
-                            Task { await monitor.clean(identity: process.id, tool: process.match.tool) }
-                        }
-                        .unswapProminentButtonStyle()
-                        .disabled(!monitor.canClean)
-                        .accessibilityIdentifier(UnswapAccessibilityID.processInspectorConfirmStop)
-                        .motionMatchedGeometry(id: "cleanAction", in: actionNamespace, reduceMotion: reduceMotion)
-
-                        Button("Cancel") {
-                            withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) {
-                                armedIdentity = nil
-                            }
-                        }
-                        .unswapControlButtonStyle()
-                        .accessibilityIdentifier(UnswapAccessibilityID.processInspectorCancelStop)
-                        .motionActionTransition()
-                    }
-                } else {
-                    Button("Clean") {
-                        withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) {
-                            armedIdentity = process.id
-                        }
-                    }
-                    .unswapControlButtonStyle()
-                    .disabled(!monitor.canClean)
-                    .accessibilityIdentifier(UnswapAccessibilityID.processInspectorClean)
-                    .motionMatchedGeometry(id: "cleanAction", in: actionNamespace, reduceMotion: reduceMotion)
-                }
-            }
+            cleanActionControls(for: process)
         }
         .animation(UnswapMotion.snappySpring(reduceMotion: reduceMotion), value: armedIdentity == process.id)
         .motionStateAnimation(value: monitor.cleaningIdentity == process.id)
-    }
-}
-
-struct BatchCleanupSummary: Equatable {
-    let stopped: Int
-    let skipped: Int
-    let timedOut: Int
-    let failed: Int
-
-    init(results: [CleanupResult]) {
-        stopped = results.count { [.exited, .alreadyExited].contains($0.outcome) }
-        skipped = results.count { $0.outcome == .skipped }
-        timedOut = results.count { $0.outcome == .timedOut }
-        failed = results.count { $0.outcome == .failed }
+        .motionStateAnimation(value: monitor.rowsPredateSettings)
     }
 
-    var summaryText: LocalizedStringKey {
-        let issues = timedOut + failed
-        if issues > 0 {
-            return "Stopped \(stopped), \(issues) failed or timed out."
-        }
-        if skipped > 0 {
-            return "Stopped \(stopped), skipped \(skipped)."
-        }
-        return "Stopped \(stopped) processes."
-    }
-}
+    @ViewBuilder
+    private func cleanActionControls(for process: GuardianProcess) -> some View {
+        if monitor.cleaningIdentity == process.id {
+            StoppingIndicator().motionActionTransition()
+        } else if process.canCleanManually {
+            if armedIdentity == process.id {
+                HStack(spacing: 8) {
+                    Button("Confirm clean (SIGTERM)", role: .destructive) {
+                        withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) {
+                            armedIdentity = nil
+                        }
+                        Task { await monitor.clean(identity: process.id, tool: process.match.tool) }
+                    }
+                    .unswapProminentButtonStyle()
+                    .disabled(!monitor.canClean)
+                    .accessibilityIdentifier(UnswapAccessibilityID.processInspectorConfirmStop)
+                    .motionMatchedGeometry(id: "cleanAction", in: actionNamespace, reduceMotion: reduceMotion)
 
-struct GuardianCleanupBanner: View {
-    let singleResult: CleanupResult?
-    let batchSummary: BatchCleanupSummary?
-    var compact = false
-    let onDismiss: () -> Void
-
-    var body: some View {
-        if let message = displayMessage {
-            let row = HStack(spacing: 8) {
-                Text(message).font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Button("Dismiss", action: onDismiss).buttonStyle(PressScaleButtonStyle()).font(.caption)
-            }
-            if compact {
-                row.padding(.horizontal, 10).padding(.vertical, 6).calmSurface(tone: .neutral)
+                    Button("Cancel") {
+                        withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) {
+                            armedIdentity = nil
+                        }
+                    }
+                    .unswapControlButtonStyle()
+                    .keyboardShortcut(.cancelAction)
+                    .accessibilityIdentifier(UnswapAccessibilityID.processInspectorCancelStop)
+                    .motionActionTransition()
+                }
             } else {
-                row.padding(.horizontal, 14).padding(.vertical, 8)
+                Button("Clean") {
+                    withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) {
+                        armedIdentity = process.id
+                    }
+                }
+                .unswapControlButtonStyle()
+                .disabled(!monitor.canClean)
+                .accessibilityIdentifier(UnswapAccessibilityID.processInspectorClean)
+                .motionMatchedGeometry(id: "cleanAction", in: actionNamespace, reduceMotion: reduceMotion)
+            }
+            if monitor.rowsPredateSettings {
+                Text("Updating verdict…")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .motionActionTransition()
             }
         }
-    }
-
-    private var displayMessage: LocalizedStringKey? {
-        if let batchSummary { return batchSummary.summaryText }
-        return singleResult?.summaryText
     }
 }
 
@@ -270,10 +247,7 @@ struct GuardianProcessRow: View {
     }
 
     private var iconStyle: Color {
-        if process.isProtected { return UnswapTone.protected.color }
-        if process.ready { return UnswapTone.safe.color }
-        if process.isActive { return UnswapTone.critical.color }
-        return UnswapTone.neutral.color
+        process.statusTone.color
     }
 
     private var titleLine: some View {
@@ -281,17 +255,19 @@ struct GuardianProcessRow: View {
             Text(verbatim: compact ? process.shortMenuTitle : process.primaryTitle)
                 .fontWeight(.semibold)
                 .lineLimit(1)
+                .layoutPriority(1)
             if !compact {
                 Text(verbatim: "PID \(process.id.pid)")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                     .monospacedDigit()
-                    .fixedSize(horizontal: true, vertical: false)
+                    .lineLimit(1)
             }
             if !compact, let port = process.listeningPorts.first {
                 Text(verbatim: ":\(port)")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 1)
                     .background(.quaternary, in: Capsule())
@@ -303,18 +279,18 @@ struct GuardianProcessRow: View {
         HStack(spacing: 4) {
             Text(process.match.tool.displayName)
             if let parent = process.descriptor.parentName {
-                Text("·").accessibilityHidden(true)
+                Text(verbatim: "·").accessibilityHidden(true)
                 Text(verbatim: parent)
             }
             if !compact, let project = process.distinctProjectName {
-                Text("·").accessibilityHidden(true)
+                Text(verbatim: "·").accessibilityHidden(true)
                 Text(verbatim: project)
             }
             if process.childCount > 0 {
-                Text("·").accessibilityHidden(true)
+                Text(verbatim: "·").accessibilityHidden(true)
                 Text("\(process.processCount) processes")
             }
-            Text("·").accessibilityHidden(true)
+            Text(verbatim: "·").accessibilityHidden(true)
             Text(process.status)
         }
         .foregroundStyle(.secondary)
@@ -324,6 +300,23 @@ struct GuardianProcessRow: View {
 }
 
 extension CleanupResult {
+    var tone: UnswapTone {
+        switch self {
+        case .exited, .alreadyExited: .safe
+        case .skipped, .timedOut: .caution
+        case .failed: .critical
+        }
+    }
+
+    var symbolName: String {
+        switch tone {
+        case .safe: "checkmark.circle.fill"
+        case .caution: "exclamationmark.triangle.fill"
+        case .critical: "xmark.circle.fill"
+        default: "info.circle"
+        }
+    }
+
     var summaryText: LocalizedStringKey {
         switch self {
         case .exited(let identity, _):
@@ -340,7 +333,26 @@ extension CleanupResult {
     }
 }
 
-private extension SkipReason {
+extension SkipReason {
+    static func historyDescription(forCode code: String) -> LocalizedStringKey? {
+        switch code {
+        case "observationStale":
+            "Sleep or missed scans occurred; activity must be observed again"
+        case "becameActive":
+            "Activity resumed before stopping"
+        case "protected":
+            "Tool or process is protected"
+        case "identityChanged", "executableChanged":
+            "Process identity changed"
+        case "processExited":
+            "Process already exited"
+        case "systemProcess", "selfProcess":
+            "Restricted process"
+        default:
+            nil
+        }
+    }
+
     func summaryText(pid: PID) -> LocalizedStringKey {
         let pidText = String(pid)
         switch self {
@@ -354,6 +366,8 @@ private extension SkipReason {
             return "Skipped PID \(pidText): tool or process is protected."
         case .becameActive:
             return "Skipped PID \(pidText): activity resumed before stopping."
+        case .observationStale:
+            return "Skipped PID \(pidText): sleep or missed scans occurred, so activity must be observed again."
         }
     }
 }

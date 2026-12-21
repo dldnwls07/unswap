@@ -93,9 +93,13 @@ public struct CacheScanner: Sendable {
 
             let eligibility = await sink.dryRun(path: fullPath)
             if case .refused(.missing) = eligibility { continue }
-            let metrics = Self.shouldMeasure(eligibility: eligibility)
-                ? Self.measureDirectory(atPath: fullPath)
-                : DirectoryMetrics(sizeBytes: 0, fileCount: 0, lastModifiedAt: nil)
+            let metrics: DirectoryMetrics
+            if Self.shouldMeasure(eligibility: eligibility) {
+                guard let measured = Self.measureDirectory(atPath: fullPath), !Task.isCancelled else { break }
+                metrics = measured
+            } else {
+                metrics = DirectoryMetrics(sizeBytes: 0, fileCount: 0, lastModifiedAt: nil)
+            }
             entries.append(
                 CacheEntryStatus(
                     root: root,
@@ -158,7 +162,8 @@ public struct CacheScanner: Sendable {
         }
     }
 
-    private static func measureDirectory(atPath path: String) -> DirectoryMetrics {
+    private static func measureDirectory(atPath path: String) -> DirectoryMetrics? {
+        guard !Task.isCancelled else { return nil }
         var rootStatus = stat()
         guard lstat(path, &rootStatus) == 0 else {
             return DirectoryMetrics(sizeBytes: 0, fileCount: 0, lastModifiedAt: nil)
@@ -181,7 +186,7 @@ public struct CacheScanner: Sendable {
         return scanRegularDirectory(atPath: path, rootModified: rootModified)
     }
 
-    private static func scanRegularDirectory(atPath path: String, rootModified: Date) -> DirectoryMetrics {
+    private static func scanRegularDirectory(atPath path: String, rootModified: Date) -> DirectoryMetrics? {
         let keys: [URLResourceKey] = [
             .isRegularFileKey,
             .isSymbolicLinkKey,
@@ -201,7 +206,7 @@ public struct CacheScanner: Sendable {
         var fileCount = 0
         var latestModified = rootModified
         while let itemURL = enumerator?.nextObject() as? URL {
-            if Task.isCancelled { break }
+            if Task.isCancelled { return nil }
             guard let values = try? itemURL.resourceValues(forKeys: keySet) else { continue }
             if values.isSymbolicLink == true {
                 enumerator?.skipDescendants()
@@ -216,6 +221,7 @@ public struct CacheScanner: Sendable {
                 total &+= UInt64(max(bytes, 0))
             }
         }
+        guard !Task.isCancelled else { return nil }
         return DirectoryMetrics(sizeBytes: total, fileCount: fileCount, lastModifiedAt: latestModified)
     }
 }

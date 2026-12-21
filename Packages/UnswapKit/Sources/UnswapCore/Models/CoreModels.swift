@@ -52,3 +52,25 @@ public enum ProcessState: Hashable, Sendable {
         }
     }
 }
+
+public struct ProcessJudgment: Hashable, Sendable {
+    public enum Verdict: String, Hashable, Sendable {
+        case safeToClean
+        case idleBelowThreshold
+        case idleWakeHold
+        case observing
+        case active
+        case detectOnlyActive
+        case detectOnlyIdle
+        case unsupportedVersion
+        case protected
+    }
+
+    public let verdict: Verdict
+    public let thresholdMinutes: Int?
+
+    public init(verdict: Verdict, thresholdMinutes: Int? = nil) {
+        self.verdict = verdict
+        self.thresholdMinutes = thresholdMinutes
+    }
+}

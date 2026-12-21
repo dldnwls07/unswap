@@ -312,3 +312,72 @@ private func sizedGradle(
     #expect(recorded.entries.count == 1)
     #expect(recorded.writeError is DiskFull)
 }
+
+@Test func recordBatchLeavesMeasurementNilWhenPostSleepSnapshotThrowsOrCancelled() async {
+    struct ThrowingSource: ProcessSource {
+        struct Boom: Error {}
+        func snapshot(argvFor selector: ArgvSelector) async throws -> [ProcessSnapshot] { throw Boom() }
+    }
+    let daemon = sizedGradle(pid: 4101, start: 1, footprint: 500_000_000)
+    let throwRecorder = CleanupRecorder(
+        source: ThrowingSource(), time: FakeTimeSource(reading(500)), history: StubHistoryStore(),
+        sleeper: { _ in }
+    )
+    let throwResult = await throwRecorder.recordBatch(
+        results: [.exited(daemon.id, .gradle)], beforeSnapshots: [daemon], settings: CoreSettings()
+    )
+    #expect(throwResult.entries.count == 1)
+    #expect(throwResult.entries[0].measurement == nil)
+
+    let task = Task {
+        let cancelRecorder = CleanupRecorder(
+            source: SequenceProcessSource([]), time: FakeTimeSource(reading(500)), history: StubHistoryStore(),
+            sleeper: { _ in try await Task.sleep(for: .seconds(60)) }
+        )
+        return await cancelRecorder.recordBatch(
+            results: [.exited(daemon.id, .gradle)], beforeSnapshots: [daemon], settings: CoreSettings()
+        )
+    }
+    task.cancel()
+    let cancelResult = await task.value
+    #expect(cancelResult.entries.count == 1)
+    #expect(cancelResult.entries[0].measurement == nil)
+}
+
+@Test func historyEntryIDsStayUniqueAndSchemaVersionIsValidated() throws {
+    let process = CleanupHistoryProcess(pid: 4101, startMicros: 1, tool: .gradle, beforeMemoryBytes: 100)
+    let first = CleanupHistoryEntry(recordedAtEpochSeconds: 500, process: process, outcome: .skipped,
+                                    skipReasonCode: "observationStale")
+    let second = CleanupHistoryEntry(recordedAtEpochSeconds: 500, process: process, outcome: .skipped,
+                                     skipReasonCode: "observationStale")
+    #expect(first.id != second.id)
+
+    let legacyJSON = """
+    {"schemaVersion":1,"recordedAtEpochSeconds":500,\
+    "process":{"pid":4101,"startMicros":1,"tool":"gradle","beforeMemoryBytes":100},\
+    "outcome":"skipped","skipReasonCode":"protected"}
+    """
+    let legacy = try JSONDecoder().decode(CleanupHistoryEntry.self, from: Data(legacyJSON.utf8))
+    #expect(legacy.eventID == nil)
+    #expect(legacy.id == "500-4101-1-skipped-protected")
+
+    let futureVersionJSON = """
+    {"schemaVersion":99,"recordedAtEpochSeconds":500,\
+    "process":{"pid":4101,"startMicros":1,"tool":"gradle","beforeMemoryBytes":100},"outcome":"exited"}
+    """
+    #expect(throws: DecodingError.self) {
+        _ = try JSONDecoder().decode(CleanupHistoryEntry.self, from: Data(futureVersionJSON.utf8))
+    }
+}
+
+@Test func recorderMapsObservationStaleSkipReason() async {
+    let daemon = sizedGradle(pid: 4101, start: 1, footprint: 100)
+    let recorder = CleanupRecorder(
+        source: SequenceProcessSource([]), time: FakeTimeSource(reading(500)), history: StubHistoryStore(),
+        sleeper: { _ in }
+    )
+    let entry = await recorder.measureAndRecord(
+        result: .skipped(daemon.id, .gradle, .observationStale), beforeSnapshots: [daemon], settings: CoreSettings()
+    )
+    #expect(entry.skipReasonCode == "observationStale")
+}

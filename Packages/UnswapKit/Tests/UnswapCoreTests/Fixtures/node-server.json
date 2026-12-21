@@ -227,6 +227,1311 @@
    ]
   },
   {
+   "t": 240,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 2120000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 360,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 2180000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 480,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 2240000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 600,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 2300000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 720,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 2360000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 840,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 2420000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 960,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 2480000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 1080,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 2540000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 1200,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 2600000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 1320,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 2660000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 1440,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 2720000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 1560,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 2780000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 1680,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 2840000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 1800,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 2900000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 1920,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 2960000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 2040,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 3020000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 2160,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 3080000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 2280,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 3140000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 2400,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 3200000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 2520,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 3260000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 2640,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 3320000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 2760,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 3380000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 2880,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 3440000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 3000,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 3500000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 3120,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 3560000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 3240,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 3620000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 3360,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 3680000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 3480,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 3740000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
+   "t": 3580,
+   "processes": [
+    {
+     "pid": 6301,
+     "ppid": 6290,
+     "startMicros": 1764000200000000,
+     "exe": "/opt/homebrew/Cellar/node/22.11.0/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5173"
+     ],
+     "cpuNs": 3790000000,
+     "ioBytes": 0,
+     "footprint": 146800640,
+     "listen": [
+      5173
+     ],
+     "established": 0,
+     "inbound": 0
+    },
+    {
+     "pid": 6350,
+     "ppid": 6290,
+     "startMicros": 1764000210000000,
+     "exe": "/Library/Frameworks/Python.framework/Versions/3.12/bin/Python3.12",
+     "argv": [
+      "Python3.12",
+      "-m",
+      "http.server",
+      "8000"
+     ],
+     "cpuNs": 300000000,
+     "ioBytes": 0,
+     "footprint": 23068672,
+     "listen": [
+      8000
+     ],
+     "established": 0,
+     "inbound": 0
+    }
+   ]
+  },
+  {
    "t": 3700,
    "processes": [
     {

@@ -3,11 +3,18 @@ import SwiftUI
 import UnswapCore
 import UnswapSystem
 
+struct ProcessRevealRequest: Equatable {
+    let id: ProcessIdentity
+    let nonce = UUID()
+}
+
 struct GuardianProcess: Identifiable, Sendable {
     let id: ProcessIdentity
     let match: ToolMatch
     let descriptor: ProcessDescriptor
     let state: ProcessState
+    /// Core-computed display verdict; list rows and inspector both render from this single source of truth.
+    let judgment: ProcessJudgment
     let evidence: [Evidence]
     /// Core's cleanup support for the matched rule; the App never hard-codes which tools are cleanable.
     let support: ToolSupport
@@ -23,19 +30,11 @@ struct GuardianProcess: Identifiable, Sendable {
     let workingDirectory: String?
 
     nonisolated var cleanupTool: Bool { support != .detectOnly }
-    nonisolated var canCleanVersion: Bool { support.allowsCleanup(version: match.version) }
 
     nonisolated var ready: Bool {
         if case .safeToClean = state { return true }
         return false
     }
-
-    nonisolated var isActive: Bool {
-        if case .active = state { return true }
-        return false
-    }
-
-    nonisolated var isProtected: Bool { state == .protected }
 
     var primaryTitle: String {
         if cleanupTool {
@@ -72,16 +71,8 @@ struct GuardianProcess: Identifiable, Sendable {
         }
     }
 
-    var status: LocalizedStringKey {
-        switch state {
-        case .unknown: "Unknown"
-        case .protected: "Protected"
-        case .active: "In use"
-        case .observing: "Observing"
-        case .idle: "Idle"
-        case .safeToClean: "Ready to clean"
-        }
-    }
+    var status: LocalizedStringKey { judgment.verdict.rowStatus }
+    var statusTone: UnswapTone { judgment.verdict.tone }
 
     var idleDuration: Duration? {
         switch state {
@@ -110,10 +101,12 @@ struct GuardianProcess: Identifiable, Sendable {
 struct GuardianProcessList: View {
     let monitor: UnswapMonitor
     @Binding var selected: ProcessIdentity?
+    @Binding var revealRequest: ProcessRevealRequest?
+    @Binding var showInspector: Bool
     @State private var armedIdentity: ProcessIdentity?
+    @State private var confirmingBatchIDs: Set<ProcessIdentity>?
     @State private var searchText = ""
     @State private var filter: ProcessFilter = .all
-    @State private var showInspector = true
 
     private var filteredRows: [GuardianProcess] {
         (monitor.processes ?? []).filter { filter.includes($0) && $0.matches(query: searchText) }
@@ -125,9 +118,13 @@ struct GuardianProcessList: View {
 
     private var selectedCanClean: Bool { selectedProcess?.canCleanManually ?? false }
 
-    private var readyCount: Int { monitor.readyCount }
+    private var readyProcesses: [GuardianProcess] { monitor.readyProcesses }
+    private var readyCount: Int { readyProcesses.count }
 
     var body: some View {
+        let visible = filteredRows
+        let ready = readyProcesses
+        let confirmingTargets = confirmingBatchIDs.map { ids in ready.filter { ids.contains($0.id) } } ?? []
         VStack(alignment: .leading, spacing: 0) {
             if monitor.isPaused {
                 banner {
@@ -135,18 +132,37 @@ struct GuardianProcessList: View {
                 }
             }
             if monitor.scanDelayed { banner { ScanDelayedBanner() } }
+            if !confirmingTargets.isEmpty, monitor.canClean {
+                banner {
+                    BatchCleanConfirmBanner(
+                        targets: confirmingTargets,
+                        compact: false,
+                        confirmAccessibilityID: UnswapAccessibilityID.processesCleanReadyConfirm,
+                        cancelAccessibilityID: UnswapAccessibilityID.processesCleanReadyCancel,
+                        onConfirm: {
+                            let targetIDs = Set(confirmingTargets.map(\.id))
+                            confirmingBatchIDs = nil
+                            Task { await monitor.cleanAllReady(only: targetIDs) }
+                        },
+                        onCancel: { confirmingBatchIDs = nil }
+                    )
+                }
+            }
             if monitor.lastCleanupResult != nil || monitor.lastBatchSummary != nil {
                 banner {
                     GuardianCleanupBanner(
-                        singleResult: monitor.lastCleanupResult, batchSummary: monitor.lastBatchSummary
+                        singleResult: monitor.lastCleanupResult,
+                        batchSummary: monitor.lastBatchSummary,
+                        dismissAccessibilityID: UnswapAccessibilityID.processesCleanupDismiss
                     ) { monitor.dismissCleanupResult() }
                 }
             }
-            contentView
+            contentView(visible: visible)
                 .motionStateAnimation(value: monitor.processes != nil)
         }
         .motionSpringAnimation(value: monitor.isPaused)
         .motionSpringAnimation(value: monitor.scanDelayed)
+        .motionSpringAnimation(value: confirmingBatchIDs != nil)
         .motionSpringAnimation(value: monitor.lastCleanupResult != nil || monitor.lastBatchSummary != nil)
         .searchable(text: $searchText, prompt: "Filter processes")
         .toolbar {
@@ -156,9 +172,10 @@ struct GuardianProcessList: View {
                         StoppingIndicator()
                     } else {
                         Button("Clean ready (\(readyCount))") {
-                            Task { await monitor.cleanAllReady() }
+                            armedIdentity = nil
+                            confirmingBatchIDs = Set(ready.map(\.id))
                         }
-                        .disabled(!monitor.canClean)
+                        .disabled(!monitor.canClean || confirmingBatchIDs != nil)
                         .accessibilityIdentifier(UnswapAccessibilityID.processesCleanReady)
                     }
                 }
@@ -178,7 +195,7 @@ struct GuardianProcessList: View {
                 } label: {
                     Label("Toggle Inspector", systemImage: "sidebar.right")
                 }
-                .help("Toggle Inspector")
+                .help("Toggle Inspector (⌥⌘I)")
                 .accessibilityIdentifier(UnswapAccessibilityID.processesToggleInspector)
             }
         }
@@ -186,21 +203,55 @@ struct GuardianProcessList: View {
             GuardianInspectorPane(monitor: monitor, process: selectedProcess, armedIdentity: $armedIdentity)
                 .inspectorColumnWidth(min: 260, ideal: 310, max: 380)
         }
-        .onAppear { syncSelection() }
-        .onChange(of: filteredRows.map(\.id)) { _, _ in syncSelection() }
+        .onAppear {
+            if !applyRevealRequest() {
+                syncSelection()
+            }
+        }
+        .onChange(of: revealRequest) { _, _ in applyRevealRequest() }
+        .onChange(of: monitor.processes?.map(\.id)) { _, _ in
+            if !applyRevealRequest() {
+                syncSelection()
+            }
+        }
         .onChange(of: filter) { _, _ in syncSelection() }
         .onChange(of: searchText) { _, _ in syncSelection() }
-        .onChange(of: selected) { _, newValue in
-            armedIdentity = nil
-            if newValue != nil { showInspector = true }
-        }
+        .onChange(of: selected) { _, _ in armedIdentity = nil }
         .onChange(of: selectedCanClean) { _, canClean in
             if !canClean { armedIdentity = nil }
+        }
+        .onChange(of: armedIdentity) { _, newValue in
+            if newValue != nil { confirmingBatchIDs = nil }
+        }
+        .onChange(of: readyProcesses.map(\.id)) { _, ids in
+            if let pending = confirmingBatchIDs, pending.isDisjoint(with: ids) {
+                confirmingBatchIDs = nil
+            }
+        }
+        .onChange(of: monitor.canClean) { _, allowed in
+            if !allowed { confirmingBatchIDs = nil }
         }
     }
 
     private func banner<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(spacing: 0) { content(); Divider() }.motionBannerTransition()
+    }
+
+    @discardableResult
+    private func applyRevealRequest() -> Bool {
+        guard let request = revealRequest, let rows = monitor.processes else { return false }
+        revealRequest = nil
+        guard let target = rows.first(where: { $0.id == request.id }) else { return false }
+        if !filter.includes(target) {
+            filter = .all
+        }
+        if !target.matches(query: searchText) {
+            searchText = ""
+        }
+        selected = target.id
+        armedIdentity = nil
+        showInspector = true
+        return true
     }
 
     private func syncSelection() {
@@ -230,12 +281,12 @@ struct GuardianProcessList: View {
     }
 
     @ViewBuilder
-    private var contentView: some View {
+    private func contentView(visible: [GuardianProcess]) -> some View {
         if let rows = monitor.processes, !rows.isEmpty {
-            if filteredRows.isEmpty {
+            if visible.isEmpty {
                 emptyFilteredView
             } else {
-                List(filteredRows, selection: $selected) { process in
+                List(visible, selection: $selected) { process in
                     GuardianProcessRow(process: process)
                         .tag(process.id)
                         .contextMenu {
@@ -244,8 +295,12 @@ struct GuardianProcessList: View {
                 }
             }
         } else {
-            GuardianEmptyState(failed: monitor.processScanFailed, loaded: monitor.processes != nil)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            GuardianEmptyState(
+                failed: monitor.processScanFailed,
+                loaded: monitor.processes != nil,
+                isPaused: monitor.isPaused
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }

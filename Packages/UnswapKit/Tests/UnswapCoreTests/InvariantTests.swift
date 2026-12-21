@@ -9,7 +9,7 @@ func onlySupportedQuietCleanupToolsBecomeSafe(_ name: String) async throws {
         for state in states.values {
             guard case .safeToClean(let candidate) = state else { continue }
             #expect(cleanupTools.contains(candidate.tool), "\(name): detect-only tool \(candidate.tool) became safe")
-            let rule = RuleRegistry.standard.rules.first { $0.id == candidate.tool }!
+            let rule = try #require(RuleRegistry.standard.rules.first { $0.id == candidate.tool })
             #expect(rule.support.allowsCleanup(version: candidate.version))
             #expect(candidate.evidence.allSatisfy { $0.pointsToIdle }, "\(name): safe with activity evidence")
             #expect(candidate.idleFor >= CoreSettings().idleThreshold)
@@ -31,12 +31,12 @@ func protectionAlwaysWins(_ name: String) async throws {
     let steps = try await replay("gradle-idle")
     #expect(steps[0][4101] == .observing)
     #expect(steps[3][4101] == .idle(idleFor: .seconds(90), candidate: true))
-    #expect(steps.last![4101]!.isSafe)
+    #expect(try #require(steps.last?[4101]).isSafe)
 }
 
 @Test func buildingGradleIsNeverIdle() async throws {
     for states in try await replay("gradle-building") {
-        #expect(states[4101]!.isActive)
+        #expect(try #require(states[4101]).isActive)
         #expect(states[4188] == .unknown) // the worker is not itself a rule match
     }
 }
@@ -52,13 +52,13 @@ func protectionAlwaysWins(_ name: String) async throws {
 
 @Test func unsupportedGradleStaysIdle() async throws {
     let steps = try await replay("gradle-10")
-    #expect(steps.allSatisfy { !$0[4101]!.isSafe })
-    #expect(steps.last![4101] == .idle(idleFor: .seconds(3700), candidate: false))
+    #expect(steps.allSatisfy { $0[4101]?.isSafe != true })
+    #expect(steps.last?[4101] == .idle(idleFor: .seconds(3700), candidate: false))
 }
 
 @Test func detectOnlyFixturesNeverOfferCleanup() async throws {
     for name in ["mcp-orphan", "node-server"] {
-        let last = try await replay(name).last!
+        let last = try #require(try await replay(name).last)
         for state in last.values {
             guard case .idle(_, let candidate) = state else { Issue.record("\(name): \(state)"); continue }
             #expect(!candidate)

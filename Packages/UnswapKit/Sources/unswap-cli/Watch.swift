@@ -27,14 +27,16 @@ struct WatchOptions: Equatable {
     }
 }
 
-private struct TrackedProcess: Equatable {
+struct TrackedProcess: Equatable {
     let tool: String
     let version: String?
     let state: String
     let memoryBytes: UInt64
 }
 
-struct WatchEvent: Encodable {
+struct WatchEvent: Encodable, Equatable {
+    let schema: Int
+    let timestamp: String
     let epochSeconds: Int64
     let event: String
     let pid: PID
@@ -44,6 +46,59 @@ struct WatchEvent: Encodable {
     let state: String
     let previousState: String?
     let memoryBytes: UInt64
+
+    init(
+        schema: Int = 1,
+        epochSeconds: Int64,
+        timestamp: String? = nil,
+        event: String,
+        pid: PID,
+        startMicros: UInt64,
+        tool: String,
+        version: String?,
+        state: String,
+        previousState: String?,
+        memoryBytes: UInt64
+    ) {
+        self.schema = schema
+        self.timestamp = timestamp ?? Self.iso8601Timestamp(epochSeconds: epochSeconds)
+        self.epochSeconds = epochSeconds
+        self.event = event
+        self.pid = pid
+        self.startMicros = startMicros
+        self.tool = tool
+        self.version = version
+        self.state = state
+        self.previousState = previousState
+        self.memoryBytes = memoryBytes
+    }
+
+    static func iso8601Timestamp(epochSeconds: Int64) -> String {
+        ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: TimeInterval(epochSeconds)))
+    }
+}
+
+/// Emits one delayed-scan warning when entering the delayed state and one notice upon recovery.
+struct ScanDelayTracker: Equatable {
+    static let warningThreshold = 3
+    private(set) var consecutiveFailures = 0
+    private(set) var isWarningActive = false
+
+    mutating func recordFailure() -> String? {
+        consecutiveFailures += 1
+        guard consecutiveFailures >= Self.warningThreshold, !isWarningActive else {
+            return nil
+        }
+        isWarningActive = true
+        return "Warning: scan delayed (\(consecutiveFailures) consecutive failures)."
+    }
+
+    mutating func recordSuccess() -> String? {
+        let wasWarningActive = isWarningActive
+        consecutiveFailures = 0
+        isWarningActive = false
+        return wasWarningActive ? "Scan recovered." : nil
+    }
 }
 
 func runWatch(_ options: WatchOptions) async throws {
@@ -51,11 +106,11 @@ func runWatch(_ options: WatchOptions) async throws {
     setvbuf(stdout, nil, _IOLBF, 0)
     let source = LibprocSource()
     let time = SystemTimeSource()
-    let settings = SettingsStore().current()
+    let settingsStore = SettingsStore()
     var engine = Engine()
     var previous: [ProcessIdentity: TrackedProcess] = [:]
     var cycle = 0
-    var consecutiveFailures = 0
+    var delayTracker = ScanDelayTracker()
 
     while !Task.isCancelled {
         if let maxCycles = options.count, cycle >= maxCycles { break }
@@ -63,22 +118,26 @@ func runWatch(_ options: WatchOptions) async throws {
 
         do {
             let now = time.now()
+            let settings = settingsStore.current()
             let snapshots = try await source.snapshot(argvFor: engine.registry.argvSelector)
             let states = engine.evaluate(snapshots, at: now, settings: settings)
-            consecutiveFailures = 0
+            if let recovery = delayTracker.recordSuccess() {
+                writeCLIStderr(recovery)
+            }
 
             let current = trackedProcesses(snapshots: snapshots, states: states, engine: engine)
-            emitTransitions(
+            let events = buildWatchTransitions(
                 previous: previous,
                 current: current,
-                epochSeconds: Int64(now.wall / .seconds(1)),
-                json: options.json
+                epochSeconds: Int64(now.wall / .seconds(1))
             )
+            for event in events {
+                emitEvent(event, json: options.json)
+            }
             previous = current
         } catch {
-            consecutiveFailures += 1
-            if consecutiveFailures >= 3 {
-                writeCLIStderr("Warning: scan delayed (\(consecutiveFailures) consecutive failures).")
+            if let warning = delayTracker.recordFailure() {
+                writeCLIStderr(warning)
             }
         }
 
@@ -104,57 +163,70 @@ private func trackedProcesses(
     return result
 }
 
-private func emitTransitions(
+func buildWatchTransitions(
     previous: [ProcessIdentity: TrackedProcess],
     current: [ProcessIdentity: TrackedProcess],
-    epochSeconds: Int64,
-    json: Bool
-) {
+    epochSeconds: Int64
+) -> [WatchEvent] {
+    var events: [WatchEvent] = []
     let currentSorted = current.keys.sorted { $0.pid < $1.pid }
     for id in currentSorted {
         guard let item = current[id] else { continue }
         if let old = previous[id] {
             if old.state != item.state {
-                emitEvent(WatchEvent(
+                events.append(WatchEvent(
                     epochSeconds: epochSeconds, event: "changed", pid: id.pid, startMicros: id.startMicros,
                     tool: item.tool, version: item.version, state: item.state,
                     previousState: old.state, memoryBytes: item.memoryBytes
-                ), json: json)
+                ))
             }
         } else {
-            emitEvent(WatchEvent(
+            events.append(WatchEvent(
                 epochSeconds: epochSeconds, event: "appeared", pid: id.pid, startMicros: id.startMicros,
                 tool: item.tool, version: item.version, state: item.state,
                 previousState: nil, memoryBytes: item.memoryBytes
-            ), json: json)
+            ))
         }
     }
 
     let vanishedSorted = previous.keys.filter { current[$0] == nil }.sorted { $0.pid < $1.pid }
     for id in vanishedSorted {
         guard let old = previous[id] else { continue }
-        emitEvent(WatchEvent(
+        events.append(WatchEvent(
             epochSeconds: epochSeconds, event: "exited", pid: id.pid, startMicros: id.startMicros,
             tool: old.tool, version: old.version, state: "exited",
             previousState: old.state, memoryBytes: old.memoryBytes
-        ), json: json)
+        ))
     }
+    return events
+}
+
+func encodeWatchEvent(_ event: WatchEvent) throws -> String {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+    let data = try encoder.encode(event)
+    guard let line = String(bytes: data, encoding: .utf8) else {
+        throw EncodingError.invalidValue(
+            event,
+            .init(codingPath: [], debugDescription: "Watch event JSON was not valid UTF-8.")
+        )
+    }
+    return line
 }
 
 private func emitEvent(_ event: WatchEvent, json: Bool) {
     if json {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        if let data = try? encoder.encode(event),
-           let line = String(bytes: data, encoding: .utf8) {
-            print(line)
+        do {
+            print(try encodeWatchEvent(event))
+        } catch {
+            writeCLIStderr("Warning: failed to encode watch event as JSON: \(error.localizedDescription)")
         }
         return
     }
     print(watchTextLine(event))
 }
 
-/// JSON keeps `epochSeconds`; the text line shows local ISO 8601 time so people can read it.
+/// JSON keeps both UTC ISO-8601 `timestamp` and `epochSeconds`; text lines use local ISO-8601 time.
 func watchTextLine(_ event: WatchEvent, timeZone: TimeZone = .current) -> String {
     let time = Date(timeIntervalSince1970: TimeInterval(event.epochSeconds))
         .formatted(Date.ISO8601FormatStyle(timeZoneSeparator: .colon, timeZone: timeZone))

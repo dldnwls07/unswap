@@ -19,7 +19,8 @@ public struct GradleRule: ToolRule {
         // Gate 0: an idle daemon holds ~18 ESTABLISHED sockets, so only inbound clients count.
         // Kotlin daemons may be Gradle's children but are not build workers.
         let workers = ctx.tree.children(of: process.id.pid)
-            .filter { !$0.arguments.contains(KotlinDaemonRule.mainClass) }.count
+            .filter { !($0.executableName.lowercased() == "java" && $0.arguments.contains(KotlinDaemonRule.mainClass)) }
+            .count
         return [
             Evidence(.clientConnections, pointsToIdle: process.hasNoKnownClients,
                      value: Double(process.inboundConnections)),
@@ -64,7 +65,9 @@ public struct KotlinDaemonRule: ToolRule {
         [
             // A java process with unreadable argv may be a building Gradle daemon that could not be matched.
             Evidence(.relatedToolActive, pointsToIdle: !ctx.activeTools.contains(.gradle)
-                && !ctx.tree.processes.values.contains { $0.argumentsUnreadable && $0.executableName == "java" }),
+                && !ctx.tree.processes.values.contains {
+                    $0.argumentsUnreadable && $0.executableName.lowercased() == "java"
+                }),
             Evidence(.clientConnections, pointsToIdle: process.hasNoKnownClients,
                      value: Double(process.inboundConnections))
         ]

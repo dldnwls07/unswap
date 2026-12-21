@@ -57,7 +57,7 @@ Unswap은 Apple Silicon 맥(`macOS 15+`, `arm64` 전용)을 위한 가벼운 메
 - RAM과 스왑을 점유 중인 개발 프로세스를 감지합니다. (Gradle 8/9, Kotlin 2.x 데몬은 안전 수동 / 선택형 자동 정리 지원, Node.js/Python/MCP 서버는 감지 전용)
 - 허용 목록에 등록된 개발자 캐시를 스캔하고, 승인한 항목만 macOS 휴지통으로 안전하게 이동해 언제든 복원할 수 있습니다.
 - 프로세스 식별 정보, 메모리 점유량, 안전 판정 근거, 정리 기록(History), 하드웨어 대시보드와 단축키(`Cmd+1`–`5`, `Cmd+R`, `Cmd+,`)를 제공합니다.
-- 가벼운 메뉴 막대 UI와 `unswap-cli` 명령(`scan`, `explain`, `clean`, `caches`, `watch`, `--help`, `--version`)을 제공합니다.
+- 가벼운 메뉴 막대 UI와 `unswap-cli` 명령(`scan`, `explain`, `clean`, `caches`, `watch`, `help`, `--help`, `--version`)을 제공합니다.
 
 ### 하지 않는 일
 - **직접 켜지 않으면 자동으로 프로세스를 종료하지 않습니다** — 자동 정리는 기본적으로 꺼져 있습니다. 설정에서 켜면 유휴 Gradle·Kotlin 데몬만, 수동 버튼과 같은 종료 직전 안전 검사를 통과한 경우에 정리합니다. 보호한 도구는 건드리지 않습니다. Node·Python·MCP는 탐지 전용이고 디스크 캐시는 항상 승인이 필요합니다.
@@ -142,7 +142,7 @@ unswap-cli clean <pid> [--dry-run] [--interval <sec>]
 unswap-cli caches [--json]
 unswap-cli caches clean <id> [--dry-run]
 unswap-cli watch [--interval <sec>] [--count <n>] [--json]
-unswap-cli --help | -h | --version | -v
+unswap-cli --help | -h | help | --version | -v
 ```
 
 | 명령 | 설명 |
@@ -167,7 +167,9 @@ unswap-cli --help | -h | --version | -v
 | `Cmd+,` | 설정 |
 | `Cmd+R` | 캐시 새로고침 |
 | `Cmd+O` | 메인 창 열기 (메뉴 막대 팝오버에서) |
-| `Cmd+Q` / `Cmd+Opt+Q` | 백그라운드 동작 모드에 따라 창 닫기 또는 Unswap 종료 |
+| `Cmd+W` | 메인 창 닫기 (백그라운드 동작 모드가 끔이 아니면 메뉴 막대에서 계속 실행) |
+| `Cmd+Q` | 백그라운드 동작 모드가 켬이면 창만 닫고 메뉴 막대 유지, 그 외에는 Unswap 종료 |
+| `Cmd+Opt+Q` | Unswap 종료 (백그라운드 동작 모드가 켬일 때만) |
 
 ---
 

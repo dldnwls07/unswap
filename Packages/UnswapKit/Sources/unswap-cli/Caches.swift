@@ -37,7 +37,7 @@ enum CachesCommand: Equatable {
     }
 }
 
-private struct CachesJSONEntry: Encodable {
+struct CachesJSONEntry: Encodable, Equatable {
     let id: String
     let path: String
     let category: String
@@ -48,26 +48,33 @@ private struct CachesJSONEntry: Encodable {
     let lastModifiedAt: String?
     let eligible: Bool
     let refusalReason: String?
-}
 
-func runCaches(_ command: CachesCommand) async throws -> Int32 {
-    switch command {
-    case .list(let json):
-        let entries = await CacheScanner().scan()
-        if json {
-            try printJSON(entries)
-        } else {
-            printList(entries)
-        }
-        return 0
-    case .clean(let rootID, let dryRun):
-        return await cleanCache(rootID: rootID, dryRun: dryRun)
+    init(
+        id: String,
+        path: String,
+        category: String,
+        safety: String,
+        recovery: String,
+        sizeBytes: UInt64,
+        fileCount: Int,
+        lastModifiedAt: String?,
+        eligible: Bool,
+        refusalReason: String?
+    ) {
+        self.id = id
+        self.path = path
+        self.category = category
+        self.safety = safety
+        self.recovery = recovery
+        self.sizeBytes = sizeBytes
+        self.fileCount = fileCount
+        self.lastModifiedAt = lastModifiedAt
+        self.eligible = eligible
+        self.refusalReason = refusalReason
     }
-}
 
-private func printJSON(_ entries: [CacheEntryStatus]) throws {
-    let payload = entries.map { entry in
-        CachesJSONEntry(
+    init(entry: CacheEntryStatus) {
+        self.init(
             id: entry.id,
             path: entry.displayPath,
             category: entry.root.category.rawValue,
@@ -80,50 +87,98 @@ private func printJSON(_ entries: [CacheEntryStatus]) throws {
             refusalReason: entry.refusalReason.map(describeRefusal)
         )
     }
-    let encoder = JSONEncoder()
-    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-    let data = try encoder.encode(payload)
-    if let text = String(bytes: data, encoding: .utf8) {
-        print(text)
+}
+
+func runCaches(_ command: CachesCommand) async throws -> Int32 {
+    switch command {
+    case .list(let json):
+        let entries = await CacheScanner().scan().map(CachesJSONEntry.init(entry:))
+        if json {
+            return printJSON(entries)
+        }
+        print(formatCachesList(entries))
+        return 0
+    case .clean(let rootID, let dryRun):
+        return await cleanCache(rootID: rootID, dryRun: dryRun)
     }
 }
 
-private func printList(_ entries: [CacheEntryStatus]) {
-    guard !entries.isEmpty else {
-        print("No allow-listed developer caches found.")
-        return
+func encodeCachesJSON(_ payload: [CachesJSONEntry]) throws -> Data {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+    return try encoder.encode(payload)
+}
+
+private func printJSON(_ payload: [CachesJSONEntry]) -> Int32 {
+    do {
+        let data = try encodeCachesJSON(payload)
+        guard let text = String(bytes: data, encoding: .utf8) else {
+            writeCLIStderr("Failed to encode caches JSON: output was not valid UTF-8.")
+            return 1
+        }
+        print(text)
+        return 0
+    } catch {
+        writeCLIStderr("Failed to encode caches JSON: \(error.localizedDescription)")
+        return 1
     }
+}
+
+func formatCachesList(_ entries: [CachesJSONEntry]) -> String {
+    guard !entries.isEmpty else {
+        return "No allow-listed developer caches found."
+    }
+    var lines: [String] = []
     var totalReclaimable: UInt64 = 0
     for entry in entries {
         let sizeText = ByteCountFormatter.string(fromByteCount: Int64(clamping: entry.sizeBytes), countStyle: .file)
-        let statusText = entry.refusalReason.map { "refused: \(describeRefusal($0))" } ?? "eligible"
-        if entry.canClean { totalReclaimable &+= entry.sizeBytes }
-        let safetyText = entry.root.safetyLevel.rawValue
-        print("\(entry.id)\t\(safetyText)\t\(sizeText)\t\(entry.displayPath)\t\(statusText)")
+        let statusText = entry.refusalReason.map { "refused: \($0)" } ?? "eligible"
+        if entry.eligible { totalReclaimable &+= entry.sizeBytes }
+        lines.append("\(entry.id)\t\(entry.safety)\t\(sizeText)\t\(entry.path)\t\(statusText)")
     }
     let totalText = ByteCountFormatter.string(fromByteCount: Int64(clamping: totalReclaimable), countStyle: .file)
-    print("Total reclaimable: \(totalText)")
+    lines.append("Total reclaimable: \(totalText)")
+    return lines.joined(separator: "\n")
+}
+
+func formatUnknownCacheError(rootID: String) -> String {
+    "Refused: unknown cache id '\(rootID)'."
+}
+
+func formatCacheRefusal(displayPath: String, reason: String) -> String {
+    "Refused \(displayPath): \(reason)."
+}
+
+func formatCacheFailure(displayPath: String, message: String) -> String {
+    "Failed to clean \(displayPath): \(message)"
+}
+
+func formatCacheCleaned(displayPath: String, trashed: Bool, dryRun: Bool) -> String {
+    if dryRun {
+        return "Dry run: would move \(displayPath) to Trash."
+    }
+    return trashed ? "Moved \(displayPath) to Trash." : "Removed \(displayPath)."
 }
 
 private func cleanCache(rootID: String, dryRun: Bool) async -> Int32 {
     guard let root = DevToolCacheCatalog.roots.first(where: { $0.id == rootID }) else {
-        writeCLIStderr("Refused: unknown cache id '\(rootID)'.")
+        writeCLIStderr(formatUnknownCacheError(rootID: rootID))
         return 1
     }
     let displayPath = "~/\(root.relativePath)"
 
     switch await CacheScanner().clean(rootID: rootID, dryRun: dryRun) {
     case .wouldClean:
-        print("Dry run: would move \(displayPath) to Trash.")
+        print(formatCacheCleaned(displayPath: displayPath, trashed: true, dryRun: true))
         return 0
     case .cleaned(_, let trashed):
-        print(trashed ? "Moved \(displayPath) to Trash." : "Removed \(displayPath).")
+        print(formatCacheCleaned(displayPath: displayPath, trashed: trashed, dryRun: false))
         return 0
     case .refused(let reason):
-        writeCLIStderr("Refused \(displayPath): \(describeRefusal(reason)).")
+        writeCLIStderr(formatCacheRefusal(displayPath: displayPath, reason: describeRefusal(reason)))
         return 1
     case .failed(let message):
-        writeCLIStderr("Failed to clean \(displayPath): \(message)")
+        writeCLIStderr(formatCacheFailure(displayPath: displayPath, message: message))
         return 1
     }
 }

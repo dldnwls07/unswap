@@ -1,4 +1,5 @@
 import SwiftUI
+import UnswapCore
 
 /// Calm Core Animation opacity placeholder used while initial scans populate views.
 struct SkeletonBlock: View {
@@ -21,7 +22,8 @@ struct SkeletonBlock: View {
 
     private func syncPulse(reduceMotion: Bool) {
         if reduceMotion {
-            withAnimation(.none) { dimmed = false }
+            let transaction = Transaction(animation: nil)
+            withTransaction(transaction) { dimmed = false }
         } else {
             withAnimation(.easeInOut(duration: 1.05).repeatForever(autoreverses: true)) {
                 dimmed = true
@@ -145,6 +147,7 @@ struct DashboardValueSkeleton: View {
 struct GuardianEmptyState: View {
     let failed: Bool
     let loaded: Bool
+    var isPaused = false
     var compact = false
 
     var body: some View {
@@ -153,6 +156,10 @@ struct GuardianEmptyState: View {
                 .foregroundStyle(.secondary)
         } else if loaded {
             Text("No supported development processes found").foregroundStyle(.secondary)
+        } else if isPaused {
+            Label("Scanning paused", systemImage: "pause.circle")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         } else {
             ProcessListSkeleton(compact: compact)
         }
@@ -167,5 +174,203 @@ struct StoppingIndicator: View {
             Text("Cleaning…")
         }
         .foregroundStyle(.secondary)
+    }
+}
+
+struct BatchCleanConfirmBanner: View {
+    let targets: [GuardianProcess]
+    var compact = false
+    let confirmAccessibilityID: String
+    let cancelAccessibilityID: String
+    let onConfirm: () -> Void
+    let onCancel: () -> Void
+
+    private var totalMemoryBytes: UInt64 {
+        targets.reduce(UInt64(0)) { $0 &+ $1.memoryBytes }
+    }
+
+    var body: some View {
+        let totalText = guardianBytes(totalMemoryBytes)
+        let content = VStack(alignment: .leading, spacing: compact ? 6 : 8) {
+            HStack {
+                Label("Confirm cleanup (^[\(targets.count) process](inflect: true))", systemImage: "checkmark.shield")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(UnswapTone.safe.color)
+                Spacer()
+                Text(verbatim: totalText)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(targets.prefix(compact ? 6 : 8)) { target in
+                    HStack(spacing: 6) {
+                        Text(verbatim: target.primaryTitle)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                        Text(verbatim: "PID \(target.id.pid)")
+                            .foregroundStyle(.tertiary)
+                            .monospacedDigit()
+                        Spacer(minLength: 4)
+                        Text(verbatim: guardianBytes(target.memoryBytes))
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    .font(.caption2)
+                }
+                if targets.count > (compact ? 6 : 8) {
+                    Text("And ^[\(targets.count - (compact ? 6 : 8)) more process](inflect: true)")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Text("Unswap checks for activity again before sending SIGTERM.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                Button("Stop \(targets.count)", role: .destructive, action: onConfirm)
+                    .unswapProminentButtonStyle()
+                    .controlSize(.small)
+                    .accessibilityIdentifier(confirmAccessibilityID)
+                Button("Cancel", action: onCancel)
+                    .unswapControlButtonStyle()
+                    .controlSize(.small)
+                    .keyboardShortcut(.cancelAction)
+                    .accessibilityIdentifier(cancelAccessibilityID)
+                Spacer()
+            }
+        }
+        if compact {
+            content
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .calmSurface(tone: .safe)
+        } else {
+            content
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(UnswapTone.safe.calloutFill)
+        }
+    }
+}
+
+struct BatchCleanupSummary: Equatable {
+    let stopped: Int
+    let skipped: Int
+    let timedOut: Int
+    let failed: Int
+    let unavailable: Int
+    private let allWereUnavailable: Bool
+
+    static let allUnavailable = BatchCleanupSummary(
+        stopped: 0, skipped: 0, timedOut: 0, failed: 0, unavailable: 0, allWereUnavailable: true
+    )
+
+    init(results: [CleanupResult], unavailableCount: Int = 0) {
+        stopped = results.count { [.exited, .alreadyExited].contains($0.outcome) }
+        skipped = results.count { $0.outcome == .skipped }
+        timedOut = results.count { $0.outcome == .timedOut }
+        failed = results.count { $0.outcome == .failed }
+        unavailable = unavailableCount
+        allWereUnavailable = false
+    }
+
+    private init(
+        stopped: Int, skipped: Int, timedOut: Int, failed: Int, unavailable: Int, allWereUnavailable: Bool
+    ) {
+        self.stopped = stopped
+        self.skipped = skipped
+        self.timedOut = timedOut
+        self.failed = failed
+        self.unavailable = unavailable
+        self.allWereUnavailable = allWereUnavailable
+    }
+
+    var tone: UnswapTone {
+        if failed > 0 { return .critical }
+        if timedOut > 0 || skipped > 0 || unavailable > 0 || allWereUnavailable { return .caution }
+        return .safe
+    }
+
+    var symbolName: String {
+        switch tone {
+        case .safe: "checkmark.circle.fill"
+        case .caution: "exclamationmark.triangle.fill"
+        case .critical: "xmark.circle.fill"
+        default: "info.circle"
+        }
+    }
+
+    var summaryText: LocalizedStringKey {
+        if allWereUnavailable {
+            return "Those processes were no longer ready to clean."
+        }
+        let issues = timedOut + failed
+        let totalSkipped = skipped + unavailable
+        if issues > 0 && totalSkipped > 0 {
+            return "Stopped \(stopped), skipped \(totalSkipped), \(issues) failed or timed out."
+        }
+        if issues > 0 {
+            return "Stopped \(stopped), \(issues) failed or timed out."
+        }
+        if totalSkipped > 0 {
+            return "Stopped \(stopped), skipped \(totalSkipped)."
+        }
+        return "Stopped ^[\(stopped) process](inflect: true)."
+    }
+}
+
+struct GuardianCleanupBanner: View {
+    let singleResult: CleanupResult?
+    let batchSummary: BatchCleanupSummary?
+    var compact = false
+    var dismissAccessibilityID: String?
+    let onDismiss: () -> Void
+
+    var body: some View {
+        if let message = displayMessage {
+            let tone = displayTone
+            let row = HStack(spacing: 8) {
+                Label(message, systemImage: displaySymbol)
+                    .font(.caption)
+                    .foregroundStyle(tone.color)
+                Spacer()
+                dismissButton
+            }
+            if compact {
+                row.padding(.horizontal, 10).padding(.vertical, 6).calmSurface(tone: tone)
+            } else {
+                row.padding(.horizontal, 14).padding(.vertical, 8).background(tone.calloutFill)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var dismissButton: some View {
+        if let dismissAccessibilityID {
+            Button("Dismiss", action: onDismiss)
+                .buttonStyle(PressScaleButtonStyle())
+                .font(.caption)
+                .accessibilityIdentifier(dismissAccessibilityID)
+        } else {
+            Button("Dismiss", action: onDismiss)
+                .buttonStyle(PressScaleButtonStyle())
+                .font(.caption)
+        }
+    }
+
+    private var displayMessage: LocalizedStringKey? {
+        if let batchSummary { return batchSummary.summaryText }
+        return singleResult?.summaryText
+    }
+
+    private var displayTone: UnswapTone {
+        if let batchSummary { return batchSummary.tone }
+        return singleResult?.tone ?? .neutral
+    }
+
+    private var displaySymbol: String {
+        if let batchSummary { return batchSummary.symbolName }
+        return singleResult?.symbolName ?? "info.circle"
     }
 }

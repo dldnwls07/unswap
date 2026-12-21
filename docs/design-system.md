@@ -37,7 +37,10 @@ Unswap은 개발자가 작업 흐름을 방해받지 않고 메모리·캐시 �
 
 | 토큰 | Dark | Light |
 | --- | --- | --- |
-| `availableMemory` | `white: 0.48` | `white: 0.56` |
+| `appMemory` | `(0.36, 0.80, 0.94)` | `(0.00, 0.48, 0.68)` |
+| `wiredMemory` | `(0.98, 0.66, 0.28)` | `(0.72, 0.38, 0.00)` |
+| `compressedMemory` | `(0.76, 0.54, 0.96)` | `(0.46, 0.22, 0.74)` |
+| `availableMemory` | `white: 0.48` | `white: 0.50` |
 | `pressureNSColor(.normal)` | `(0.47, 0.89, 0.65)` | `(0.09, 0.40, 0.24)` |
 | `pressureNSColor(.warning)` | `(0.96, 0.84, 0.42)` | `(0.47, 0.33, 0.00)` |
 | `pressureNSColor(.critical)` | `(1.00, 0.59, 0.58)` | `(0.62, 0.17, 0.20)` |
@@ -114,6 +117,10 @@ UI 자동화, 접근성 검증, AI 에이전트 조작 시 텍스트 대신 아�
 | Menu bar | `menuBarPausedBanner` | `unswap.menuBar.pausedBanner` |
 | Menu bar | `menuBarResume` | `unswap.menuBar.resume` |
 | Menu bar | `menuBarCleanReady` | `unswap.menuBar.cleanReady` |
+| Menu bar | `menuBarCleanReadyConfirm` | `unswap.menuBar.cleanReady.confirm` |
+| Menu bar | `menuBarCleanReadyCancel` | `unswap.menuBar.cleanReady.cancel` |
+| Menu bar | `menuBarCleanupDismiss` | `unswap.menuBar.cleanupBanner.dismiss` |
+| Menu bar | `menuBarViewAllProcesses` | `unswap.menuBar.viewAllProcesses` |
 | Sidebar | `sidebarDashboard` | `unswap.sidebar.dashboard` |
 | Sidebar | `sidebarProcesses` | `unswap.sidebar.processes` |
 | Sidebar | `sidebarCaches` | `unswap.sidebar.caches` |
@@ -124,7 +131,14 @@ UI 자동화, 접근성 검증, AI 에이전트 조작 시 텍스트 대신 아�
 | Sidebar | `sidebarFooterBugReport` | `unswap.sidebar.footer.bugReport` |
 | Sidebar | `sidebarFooterPauseToggle` | `unswap.sidebar.footer.pauseToggle` |
 | Sidebar | `sidebarFooterQuit` | `unswap.sidebar.footer.quit` |
+| Dashboard | `dashboardViewProcesses` | `unswap.dashboard.viewProcesses` |
+| Dashboard | `dashboardViewCaches` | `unswap.dashboard.viewCaches` |
+| Dashboard | `dashboardViewHistory` | `unswap.dashboard.viewHistory` |
+| Dashboard | `dashboardViewMemory` | `unswap.dashboard.viewMemory` |
 | Processes | `processesCleanReady` | `unswap.processes.cleanReady` |
+| Processes | `processesCleanReadyConfirm` | `unswap.processes.cleanReady.confirm` |
+| Processes | `processesCleanReadyCancel` | `unswap.processes.cleanReady.cancel` |
+| Processes | `processesCleanupDismiss` | `unswap.processes.cleanupBanner.dismiss` |
 | Processes | `processesFilter` | `unswap.processes.filter` |
 | Processes | `processesToggleInspector` | `unswap.processes.toggleInspector` |
 | Processes | `processInspectorVerdict` | `unswap.processInspector.verdict` |
@@ -134,20 +148,31 @@ UI 자동화, 접근성 검증, AI 에이전트 조작 시 텍스트 대신 아�
 | Processes | `processInspectorCancelStop` | `unswap.processInspector.cancelStop` |
 | Caches | `cachesFilter` | `unswap.caches.filter` |
 | Caches | `cachesRefresh` | `unswap.caches.refresh` |
+| Caches | `cachesEmptyRefresh` | `unswap.caches.emptyRefresh` |
 | Caches | `cachesToggleInspector` | `unswap.caches.toggleInspector` |
+| Caches | `cachesOutcomeDismiss` | `unswap.caches.outcomeBanner.dismiss` |
+| Caches | `cachesOpenTrash` | `unswap.caches.outcomeBanner.openTrash` |
 | Caches | `cacheInspectorVerdict` | `unswap.cacheInspector.verdict` |
 | Caches | `cacheInspectorShowInFinder` | `unswap.cacheInspector.showInFinder` |
 | Caches | `cacheInspectorMoveToTrash` | `unswap.cacheInspector.moveToTrash` |
 | Caches | `cacheInspectorConfirmTrash` | `unswap.cacheInspector.confirmTrash` |
 | Caches | `cacheInspectorCancelTrash` | `unswap.cacheInspector.cancelTrash` |
+| Caches | `cacheInspectorOpenProcesses` | `unswap.cacheInspector.openProcesses` |
+| History | `historyOpenSettings` | `unswap.history.openSettings` |
 | Settings | `settingsCheckForUpdates` | `unswap.settings.checkForUpdates` |
+| Settings | `settingsUpdateCadence` | `unswap.settings.updateCadence` |
+| Settings | `settingsLaunchAtLogin` | `unswap.settings.launchAtLogin` |
 | Settings | `settingsIdleThreshold` | `unswap.settings.idleThreshold` |
 | Settings | `settingsAutoCleanToggle` | `unswap.settings.autoCleanToggle` |
 | Settings | `settingsExportDiagnostics` | `unswap.settings.exportDiagnostics` |
 | Settings | `settingsClearHistory` | `unswap.settings.clearHistory` |
 | Settings | `settingsResetSettings` | `unswap.settings.resetSettings` |
+| Settings | `settingsProtect(for:)` | `unswap.settings.protect.<tool>` |
+| Settings | `settingsDetect(for:)` | `unswap.settings.detect.<tool>` |
 | Onboarding | `onboardingSkip` | `unswap.onboarding.skip` |
 | Onboarding | `onboardingGetStarted` | `unswap.onboarding.getStarted` |
+| Onboarding | `onboardingIdleThreshold` | `unswap.onboarding.idleThreshold` |
+| Onboarding | `onboardingLaunchAtLogin` | `unswap.onboarding.launchAtLogin` |
 
 ### AI 에이전트 UI 변경 체크리스트
 
