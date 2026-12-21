@@ -39,6 +39,30 @@ struct ScanDelayedBanner: View {
     }
 }
 
+extension ToolID {
+    var englishLabel: String {
+        switch self {
+        case .gradle: "Gradle"
+        case .kotlinDaemon: "Kotlin"
+        case .node: "Node.js"
+        case .python: "Python"
+        case .mcp: "MCP"
+        default: rawValue
+        }
+    }
+
+    var displayName: LocalizedStringKey {
+        switch self {
+        case .gradle: "Gradle"
+        case .kotlinDaemon: "Kotlin"
+        case .node: "Node.js"
+        case .python: "Python"
+        case .mcp: "MCP"
+        default: LocalizedStringKey(rawValue)
+        }
+    }
+}
+
 struct ProcessGuideView: View {
     let monitor: UnswapMonitor
     let process: GuardianProcess

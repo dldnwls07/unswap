@@ -196,24 +196,26 @@ public enum HardwareInfoReader: Sendable {
         return "\(version.majorVersion).\(version.minorVersion)"
     }
 
-    /// Boot volume capacity alone, cheap enough to reread on every poll.
+    /// Boot volume capacity snapshot, safe to call from background tasks.
     public static func readDiskInfo() -> HardwareSummary.Disk {
-        let rootURL = URL(fileURLWithPath: "/")
-        let keys: Set<URLResourceKey> = [
-            .volumeNameKey,
-            .volumeTotalCapacityKey,
-            .volumeAvailableCapacityForImportantUsageKey,
-            .volumeAvailableCapacityKey
-        ]
-        guard let values = try? rootURL.resourceValues(forKeys: keys) else {
-            return HardwareSummary.Disk(name: "Macintosh HD", totalBytes: 0, availableBytes: 0)
+        autoreleasepool {
+            let rootURL = URL(fileURLWithPath: "/")
+            let keys: Set<URLResourceKey> = [
+                .volumeNameKey,
+                .volumeTotalCapacityKey,
+                .volumeAvailableCapacityForImportantUsageKey,
+                .volumeAvailableCapacityKey
+            ]
+            guard let values = try? rootURL.resourceValues(forKeys: keys) else {
+                return HardwareSummary.Disk(name: "Macintosh HD", totalBytes: 0, availableBytes: 0)
+            }
+            let name = values.volumeName ?? "Macintosh HD"
+            let total = UInt64(max(values.volumeTotalCapacity ?? 0, 0))
+            let availableRaw = values.volumeAvailableCapacityForImportantUsage
+                ?? Int64(values.volumeAvailableCapacity ?? 0)
+            let available = UInt64(max(availableRaw, 0))
+            return HardwareSummary.Disk(name: name, totalBytes: total, availableBytes: available)
         }
-        let name = values.volumeName ?? "Macintosh HD"
-        let total = UInt64(max(values.volumeTotalCapacity ?? 0, 0))
-        let availableRaw = values.volumeAvailableCapacityForImportantUsage
-            ?? Int64(values.volumeAvailableCapacity ?? 0)
-        let available = UInt64(max(availableRaw, 0))
-        return HardwareSummary.Disk(name: name, totalBytes: total, availableBytes: available)
     }
 
     private static func sysctlString(_ name: String) -> String? {

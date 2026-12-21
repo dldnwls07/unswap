@@ -1,5 +1,6 @@
 import AppKit
 import ObjectiveC
+import SwiftUI
 
 final class UnswapAppDelegate: NSObject, NSApplicationDelegate {
     var openMainWindow: (@MainActor () -> Void)?
@@ -145,6 +146,63 @@ final class UnswapAppDelegate: NSObject, NSApplicationDelegate {
         let imp = imp_implementationWithBlock(block)
         if !class_addMethod(cls, selector, imp, method_getTypeEncoding(method)) {
             imp_removeBlock(imp)
+        }
+    }
+}
+
+/// Reports the visible height of the hosting window's screen so popovers size to the display they open on.
+struct WindowScreenObserver: NSViewRepresentable {
+    let onScreenHeightChange: (CGFloat?) -> Void
+
+    func makeNSView(context: Context) -> ObserverView {
+        let view = ObserverView()
+        view.onScreenHeightChange = onScreenHeightChange
+        return view
+    }
+
+    func updateNSView(_ nsView: ObserverView, context: Context) {
+        nsView.onScreenHeightChange = onScreenHeightChange
+        nsView.reportScreen()
+    }
+
+    final class ObserverView: NSView {
+        var onScreenHeightChange: ((CGFloat?) -> Void)?
+        private weak var observedWindow: NSWindow?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if observedWindow !== window {
+                if let observedWindow {
+                    NotificationCenter.default.removeObserver(
+                        self,
+                        name: NSWindow.didChangeScreenNotification,
+                        object: observedWindow
+                    )
+                }
+                observedWindow = window
+                if let window {
+                    NotificationCenter.default.addObserver(
+                        self,
+                        selector: #selector(handleScreenChange(_:)),
+                        name: NSWindow.didChangeScreenNotification,
+                        object: window
+                    )
+                }
+            }
+            reportScreen()
+        }
+
+        @objc private func handleScreenChange(_ notification: Notification) {
+            reportScreen()
+        }
+
+        func reportScreen() {
+            guard let window else { return }
+            let height = window.screen?.visibleFrame.height
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.window != nil else { return }
+                self.onScreenHeightChange?(height)
+            }
         }
     }
 }

@@ -10,50 +10,91 @@ struct CachesView: View {
     @Binding var showInspector: Bool
     @State private var selectedCacheID: String?
     @State private var armedCacheID: String?
+    @State private var confirmingBatchCacheIDs: Set<String>?
     @State private var searchText = ""
     @State private var filter: CacheFilter = .all
+    @State private var sortOrder: CacheSortOrder = .largest
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var filteredEntries: [CacheEntryStatus] {
+    private var activeEntries: [CacheEntryStatus] {
         let removed = monitor.cacheMonitor.pendingRemovedCacheIDs
-        return (monitor.cacheMonitor.caches ?? []).filter {
-            !removed.contains($0.id) && filter.includes($0) && $0.matches(query: searchText)
-        }
+        return (monitor.cacheMonitor.caches ?? []).filter { !removed.contains($0.id) }
+    }
+
+    private var safeCleanable: [CacheEntryStatus] {
+        activeEntries.filter { $0.canClean && $0.root.safetyLevel == .safe }
+    }
+
+    private var filteredEntries: [CacheEntryStatus] {
+        let matched = activeEntries.filter { filter.includes($0) && $0.matches(query: searchText) }
+        return sortOrder.sorted(matched)
     }
 
     var body: some View {
         let visible = filteredEntries
+        let safe = safeCleanable
+        let confirmingTargets = confirmingBatchCacheIDs.map { ids in safe.filter { ids.contains($0.id) } } ?? []
         let selectedEntry = visible.first { $0.id == selectedCacheID }
+        let hasBanner = monitor.cacheMonitor.lastCacheOutcome != nil
+            || monitor.cacheMonitor.lastBatchCacheSummary != nil
         VStack(alignment: .leading, spacing: 0) {
-            if let outcome = monitor.cacheMonitor.lastCacheOutcome {
+            if !confirmingTargets.isEmpty, !monitor.cacheMonitor.isCleaningCaches {
                 VStack(spacing: 0) {
-                    outcomeBanner(outcome)
+                    BatchCacheConfirmBanner(
+                        targets: confirmingTargets,
+                        onConfirm: {
+                            let targetIDs = Set(confirmingTargets.map(\.id))
+                            confirmingBatchCacheIDs = nil
+                            Task { await monitor.cacheMonitor.cleanSafeCaches(ids: targetIDs) }
+                        },
+                        onCancel: { confirmingBatchCacheIDs = nil }
+                    )
                     Divider()
                 }
                 .motionBannerTransition()
             }
-            if !visible.isEmpty {
-                summaryHeader(for: visible)
-                Divider()
+            if hasBanner {
+                VStack(spacing: 0) { outcomeBanner(); Divider() }.motionBannerTransition()
             }
-            contentView(visible: visible)
-                .motionStateAnimation(value: monitor.cacheMonitor.caches != nil)
+            if !visible.isEmpty { summaryHeader(for: visible); Divider() }
+            contentView(visible: visible).motionStateAnimation(value: monitor.cacheMonitor.caches != nil)
         }
-        .motionSpringAnimation(value: monitor.cacheMonitor.lastCacheOutcome != nil)
+        .motionSpringAnimation(value: hasBanner)
+        .motionSpringAnimation(value: !confirmingTargets.isEmpty)
         .searchable(text: $searchText, prompt: "Filter caches")
         .toolbar {
+            if !safe.isEmpty || monitor.cacheMonitor.cleaningBatchCaches {
+                ToolbarItem(placement: .automatic) {
+                    if monitor.cacheMonitor.cleaningBatchCaches {
+                        StoppingIndicator()
+                    } else {
+                        Button("Clean safe (\(safe.count))") {
+                            armedCacheID = nil
+                            confirmingBatchCacheIDs = Set(safe.map(\.id))
+                        }
+                        .disabled(monitor.cacheMonitor.isCleaningCaches || confirmingBatchCacheIDs != nil)
+                        .accessibilityIdentifier(UnswapAccessibilityID.cachesCleanSafe)
+                    }
+                }
+            }
             ToolbarItem(placement: .automatic) {
                 Picker("Filter", selection: $filter) {
-                    ForEach(CacheFilter.allCases) { option in
-                        Text(option.title).tag(option)
-                    }
+                    ForEach(CacheFilter.allCases) { option in Text(option.title).tag(option) }
                 }
                 .pickerStyle(.menu)
                 .accessibilityIdentifier(UnswapAccessibilityID.cachesFilter)
             }
             ToolbarItem(placement: .automatic) {
+                Picker("Sort", selection: $sortOrder) {
+                    ForEach(CacheSortOrder.allCases) { option in Text(option.title).tag(option) }
+                }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier(UnswapAccessibilityID.cachesSort)
+            }
+            ToolbarItem(placement: .automatic) {
                 Button {
                     armedCacheID = nil
+                    confirmingBatchCacheIDs = nil
                     monitor.cacheMonitor.refreshCaches()
                 } label: {
                     Label("Refresh", systemImage: "arrow.clockwise")
@@ -64,18 +105,14 @@ struct CachesView: View {
                         .opacity(monitor.cacheMonitor.isRefreshingCaches ? 0.55 : 1)
                         .motionStateAnimation(value: monitor.cacheMonitor.isRefreshingCaches)
                 }
-                .disabled(monitor.cacheMonitor.isRefreshingCaches)
+                .disabled(monitor.cacheMonitor.isRefreshingCaches || monitor.cacheMonitor.isCleaningCaches)
                 .help("Refresh (⌘R)")
                 .accessibilityIdentifier(UnswapAccessibilityID.cachesRefresh)
             }
             ToolbarItem(placement: .automatic) {
-                Button {
-                    showInspector.toggle()
-                } label: {
-                    Label("Toggle Inspector", systemImage: "sidebar.right")
-                }
-                .help("Toggle Inspector (⌥⌘I)")
-                .accessibilityIdentifier(UnswapAccessibilityID.cachesToggleInspector)
+                Button { showInspector.toggle() } label: { Label("Toggle Inspector", systemImage: "sidebar.right") }
+                    .help("Toggle Inspector (⌥⌘I)")
+                    .accessibilityIdentifier(UnswapAccessibilityID.cachesToggleInspector)
             }
         }
         .inspector(isPresented: $showInspector) {
@@ -96,15 +133,24 @@ struct CachesView: View {
         .onChange(of: filter) { _, _ in syncSelection() }
         .onChange(of: searchText) { _, _ in syncSelection() }
         .onChange(of: selectedCacheID) { _, _ in armedCacheID = nil }
-        .onChange(of: selectedEntry?.canClean) { _, canClean in
-            if canClean != true { armedCacheID = nil }
+        .onChange(of: selectedEntry?.canClean) { _, canClean in if canClean != true { armedCacheID = nil } }
+        .onChange(of: armedCacheID) { _, newValue in if newValue != nil { confirmingBatchCacheIDs = nil } }
+        .onChange(of: safeCleanable.map(\.id)) { _, ids in
+            if let pending = confirmingBatchCacheIDs, pending.isDisjoint(with: ids) { confirmingBatchCacheIDs = nil }
+        }
+        .onChange(of: monitor.cacheMonitor.isCleaningCaches) { _, cleaning in
+            if cleaning { confirmingBatchCacheIDs = nil }
         }
     }
+}
 
+private extension CachesView {
     @ViewBuilder
-    private func contentView(visible: [CacheEntryStatus]) -> some View {
+    func contentView(visible: [CacheEntryStatus]) -> some View {
         if let entries = monitor.cacheMonitor.caches {
-            if entries.isEmpty {
+            let removed = monitor.cacheMonitor.pendingRemovedCacheIDs
+            let hasActiveEntries = removed.isEmpty ? !entries.isEmpty : entries.contains { !removed.contains($0.id) }
+            if !hasActiveEntries {
                 ContentUnavailableView {
                     Label("No developer caches found", systemImage: "internaldrive")
                 } description: {
@@ -123,7 +169,7 @@ struct CachesView: View {
                     let isCleaning = monitor.cacheMonitor.cleaningCacheID == entry.id
                     CacheEntryRow(entry: entry, isCleaning: isCleaning)
                         .tag(entry.id)
-                        .disabled(isCleaning)
+                        .disabled(monitor.cacheMonitor.isCleaningCaches)
                         .contextMenu {
                             Button("Show in Finder") {
                                 if FileManager.default.fileExists(atPath: entry.fullPath) {
@@ -240,151 +286,58 @@ struct CachesView: View {
 }
 
 private extension CachesView {
-    func outcomeBanner(_ outcome: CacheCleanupOutcome) -> some View {
-        let tone = outcomeTone(for: outcome)
-        return HStack(spacing: 8) {
-            Label(outcomeMessage(for: outcome), systemImage: outcomeSymbol(for: tone))
-                .font(.caption)
-                .foregroundStyle(tone.color)
-            Spacer()
-            if case .cleaned(_, let trashed) = outcome, trashed {
-                Button("Open Trash") {
-                    if let trashURL = try? FileManager.default.url(
-                        for: .trashDirectory, in: .userDomainMask, appropriateFor: nil, create: false
-                    ) {
-                        NSWorkspace.shared.open(trashURL)
+    struct OutcomeBannerInfo {
+        let tone: UnswapTone
+        let message: LocalizedStringKey
+        let showTrash: Bool
+    }
+
+    @ViewBuilder
+    func outcomeBanner() -> some View {
+        let bannerInfo: OutcomeBannerInfo? = {
+            if let summary = monitor.cacheMonitor.lastBatchCacheSummary {
+                return OutcomeBannerInfo(
+                    tone: summary.tone,
+                    message: summary.summaryText,
+                    showTrash: summary.movedCount > 0 && summary.trashedAny
+                )
+            }
+            if let outcome = monitor.cacheMonitor.lastCacheOutcome {
+                let trashed: Bool = if case .cleaned(_, let wasTrashed) = outcome { wasTrashed } else { false }
+                let message = outcome.displayMessage(cleanedBytes: monitor.cacheMonitor.lastCleanedSizeBytes)
+                return OutcomeBannerInfo(tone: outcome.tone, message: message, showTrash: trashed)
+            }
+            return nil
+        }()
+        if let info = bannerInfo {
+            HStack(spacing: 8) {
+                Label(info.message, systemImage: info.tone.outcomeSymbolName)
+                    .font(.caption)
+                    .foregroundStyle(info.tone.color)
+                Spacer()
+                if info.showTrash {
+                    Button("Open Trash") {
+                        if let trashURL = try? FileManager.default.url(
+                            for: .trashDirectory, in: .userDomainMask, appropriateFor: nil, create: false
+                        ) { NSWorkspace.shared.open(trashURL) }
                     }
+                    .buttonStyle(.link).font(.caption)
+                    .accessibilityIdentifier(UnswapAccessibilityID.cachesOpenTrash)
                 }
-                .buttonStyle(.link)
-                .font(.caption)
-                .accessibilityIdentifier(UnswapAccessibilityID.cachesOpenTrash)
+                Button("Dismiss") { monitor.cacheMonitor.dismissCacheOutcome() }
+                    .buttonStyle(PressScaleButtonStyle()).font(.caption)
+                    .accessibilityIdentifier(UnswapAccessibilityID.cachesOutcomeDismiss)
             }
-            Button("Dismiss") {
-                monitor.cacheMonitor.dismissCacheOutcome()
-            }
-            .buttonStyle(PressScaleButtonStyle())
-            .font(.caption)
-            .accessibilityIdentifier(UnswapAccessibilityID.cachesOutcomeDismiss)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(info.tone.calloutFill)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(tone.calloutFill)
     }
 
     func syncSelection() {
         let visible = filteredEntries
-        if let selectedCacheID, visible.contains(where: { $0.id == selectedCacheID }) {
-            return
-        }
+        if let selectedCacheID, visible.contains(where: { $0.id == selectedCacheID }) { return }
         armedCacheID = nil
         selectedCacheID = visible.first?.id
-    }
-
-    func outcomeTone(for outcome: CacheCleanupOutcome) -> UnswapTone {
-        switch outcome {
-        case .cleaned: .safe
-        case .refused, .wouldClean: .caution
-        case .failed: .critical
-        }
-    }
-
-    func outcomeSymbol(for tone: UnswapTone) -> String {
-        switch tone {
-        case .safe: "checkmark.circle.fill"
-        case .caution: "exclamationmark.triangle.fill"
-        case .critical: "xmark.circle.fill"
-        default: "info.circle"
-        }
-    }
-
-    func outcomeMessage(for outcome: CacheCleanupOutcome) -> LocalizedStringKey {
-        switch outcome {
-        case .cleaned(let root, let trashed):
-            let title = String(localized: root.guide.title)
-            if let bytes = monitor.cacheMonitor.lastCleanedSizeBytes {
-                let sizeText = cacheBytes(bytes)
-                return trashed
-                    ? "Moved \(title) (\(sizeText)) to Trash. Empty the Trash to free the space."
-                    : "Removed \(title) (\(sizeText))."
-            }
-            return trashed ? "Moved \(title) to Trash. Empty the Trash to free the space." : "Removed \(title)."
-        case .refused(let reason):
-            return reason.displayMessage
-        case .failed:
-            return "Failed to clean cache."
-        case .wouldClean:
-            return "Eligible for cleanup"
-        }
-    }
-}
-
-private struct CacheEntryRow: View {
-    let entry: CacheEntryStatus
-    var isCleaning = false
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: entry.guide.symbolName)
-                .foregroundStyle(entry.verdict.tint)
-                .frame(width: 18)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
-                    Text(entry.guide.title)
-                        .fontWeight(.semibold)
-                        .lineLimit(1)
-                    Spacer(minLength: 8)
-                    if isCleaning {
-                        ProgressView().controlSize(.mini)
-                    }
-                    Text(verbatim: cacheBytes(entry.sizeBytes))
-                        .fontWeight(.medium)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-                subtitleLine
-                Text(verbatim: entry.displayPath)
-                    .font(.caption2.monospaced())
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-        }
-        .padding(.vertical, 3)
-        .opacity(isCleaning ? 0.6 : 1)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var subtitleLine: some View {
-        HStack(spacing: 6) {
-            if isCleaning {
-                StatusPill("Moving to Trash…", tone: .caution, compact: true)
-            } else {
-                StatusPill(entry.verdict.badgeTitle, tone: entry.verdict.tone, compact: true)
-            }
-            Text(secondaryNote)
-                .font(.caption)
-                .foregroundStyle(entry.verdict == .blocked ? UnswapTone.critical.color : .secondary)
-                .lineLimit(1)
-                .truncationMode(.tail)
-            if let modified = entry.lastModifiedAt {
-                Text(verbatim: "·")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-                Text(modified, format: .relative(presentation: .named, unitsStyle: .abbreviated))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-            }
-        }
-    }
-
-    private var secondaryNote: LocalizedStringKey {
-        if let reason = entry.refusalReason {
-            return reason.shortReason
-        }
-        return entry.root.recoveryMode.shortLabel
     }
 }

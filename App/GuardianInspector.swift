@@ -2,28 +2,13 @@ import AppKit
 import SwiftUI
 import UnswapCore
 
-enum ProcessFilter: String, CaseIterable, Identifiable {
-    case all, ready, cleanup, detectOnly
-
-    var id: Self { self }
-
-    var title: LocalizedStringKey {
-        switch self {
-        case .all: "All"
-        case .ready: "Ready to clean"
-        case .cleanup: "Cleanup tools"
-        case .detectOnly: "Detection only"
-        }
+nonisolated private func existingDirectoryURL(atPath path: String?) -> URL? {
+    guard let path, !path.isEmpty else { return nil }
+    var isDirectory: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue else {
+        return nil
     }
-
-    func includes(_ process: GuardianProcess) -> Bool {
-        switch self {
-        case .all: true
-        case .ready: process.ready
-        case .cleanup: process.cleanupTool
-        case .detectOnly: !process.cleanupTool
-        }
-    }
+    return URL(fileURLWithPath: path, isDirectory: true)
 }
 
 struct ProcessRowContextMenu: View {
@@ -32,7 +17,15 @@ struct ProcessRowContextMenu: View {
 
     var body: some View {
         Button("Copy PID") { copy(String(process.id.pid)) }
+        if let command = process.descriptor.commandSummary, !command.isEmpty {
+            Button("Copy Command Summary") { copy(command) }
+        }
         if let cwd = process.workingDirectory, !cwd.isEmpty {
+            Button("Reveal Working Folder in Finder") {
+                if let folderURL = existingDirectoryURL(atPath: cwd) {
+                    NSWorkspace.shared.activateFileViewerSelecting([folderURL])
+                }
+            }
             Button("Copy Working Folder") { copy(cwd) }
         }
         if process.cleanupTool {
@@ -55,37 +48,46 @@ struct GuardianInspectorPane: View {
     let monitor: UnswapMonitor
     let process: GuardianProcess?
     @Binding var armedIdentity: ProcessIdentity?
+    @State private var revealedFolderURL: URL?
     @Namespace private var actionNamespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if let process {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    header(for: process)
-                    ProcessGuideView(monitor: monitor, process: process)
-                    Divider()
-                    metadataSection(for: process)
-                }
-                .padding(16)
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if process.cleanupTool {
-                    VStack(alignment: .leading, spacing: 0) {
+        Group {
+            if let process {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        header(for: process)
+                        ProcessGuideView(monitor: monitor, process: process)
                         Divider()
-                        actionSection(for: process)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(14)
+                        metadataSection(for: process)
                     }
-                    .background(.bar)
+                    .padding(16)
                 }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if process.cleanupTool {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Divider()
+                            actionSection(for: process)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(14)
+                        }
+                        .background(.bar)
+                    }
+                }
+            } else {
+                ContentUnavailableView(
+                    "No Process Selected",
+                    systemImage: "list.bullet.rectangle",
+                    description: Text("Select a process to inspect what it is doing and whether it is safe to clean.")
+                )
             }
-        } else {
-            ContentUnavailableView(
-                "No Process Selected",
-                systemImage: "list.bullet.rectangle",
-                description: Text("Select a process to inspect what it is doing and whether it is safe to clean.")
-            )
+        }
+        .task(id: process?.workingDirectory) {
+            revealedFolderURL = nil
+            let path = process?.workingDirectory
+            let resolved = await Task.detached(priority: .utility) { existingDirectoryURL(atPath: path) }.value
+            if !Task.isCancelled { revealedFolderURL = resolved }
         }
     }
 
@@ -142,7 +144,22 @@ struct GuardianInspectorPane: View {
     private func metadataPathsSection(for process: GuardianProcess) -> some View {
         if let cwd = process.redactedWorkingDirectory {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Working folder").font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: 4) {
+                    Text("Working folder").font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    if let folderURL = revealedFolderURL {
+                        Button {
+                            NSWorkspace.shared.activateFileViewerSelecting([folderURL])
+                        } label: {
+                            Label("Reveal in Finder", systemImage: "folder")
+                                .labelStyle(.iconOnly)
+                                .font(.caption)
+                        }
+                        .buttonStyle(IconControlButtonStyle())
+                        .help("Reveal Working Folder in Finder")
+                        .accessibilityIdentifier(UnswapAccessibilityID.processInspectorRevealFolder)
+                    }
+                }
                 Text(verbatim: cwd)
                     .font(.caption.monospaced())
                     .textSelection(.enabled)
@@ -368,30 +385,6 @@ extension SkipReason {
             return "Skipped PID \(pidText): activity resumed before stopping."
         case .observationStale:
             return "Skipped PID \(pidText): sleep or missed scans occurred, so activity must be observed again."
-        }
-    }
-}
-
-extension ToolID {
-    var englishLabel: String {
-        switch self {
-        case .gradle: "Gradle"
-        case .kotlinDaemon: "Kotlin"
-        case .node: "Node.js"
-        case .python: "Python"
-        case .mcp: "MCP"
-        default: rawValue
-        }
-    }
-
-    var displayName: LocalizedStringKey {
-        switch self {
-        case .gradle: "Gradle"
-        case .kotlinDaemon: "Kotlin"
-        case .node: "Node.js"
-        case .python: "Python"
-        case .mcp: "MCP"
-        default: LocalizedStringKey(rawValue)
         }
     }
 }

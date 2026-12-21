@@ -33,6 +33,7 @@ struct DashboardView: View {
                 }
             }
             Section {
+                memoryHeadroomRow
                 processesRow
                 cachesRow
                 historyRow
@@ -109,31 +110,10 @@ private extension DashboardView {
         }
     }
 
-    var memoryRow: some View {
-        LabeledContent("Memory") {
+    var memoryHeadroomRow: some View {
+        LabeledContent("Memory headroom") {
             HStack(spacing: 10) {
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(verbatim: Self.memoryFormatter.string(
-                        fromByteCount: Int64(clamping: monitor.hardware.totalMemoryBytes)
-                    ))
-                    if let stats = monitor.current {
-                        Text("\(guardianBytes(stats.usedBytes)) used · Swap \(guardianBytes(stats.swapUsedBytes))")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .monospacedDigit()
-                    } else if monitor.failed {
-                        Text("Memory information is unavailable")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    } else if monitor.isPaused {
-                        Text("Scanning paused")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        DashboardValueSkeleton(width: 112, label: "Reading memory…")
-                    }
-                }
-                .multilineTextAlignment(.trailing)
+                memoryHeadroomSummary
                 Button("View", action: onOpenMemory)
                     .buttonStyle(.link)
                     .fixedSize(horizontal: true, vertical: false)
@@ -141,6 +121,46 @@ private extension DashboardView {
                     .accessibilityIdentifier(UnswapAccessibilityID.dashboardViewMemory)
             }
             .accessibilityElement(children: .contain)
+        }
+    }
+
+    @ViewBuilder
+    var memoryHeadroomSummary: some View {
+        if let stats = monitor.current {
+            VStack(alignment: .trailing, spacing: 4) {
+                HStack(spacing: 6) {
+                    StatusPill(stats.pressure.title, tone: stats.pressure.tone, compact: true)
+                    Text("\(guardianBytes(stats.usedBytes)) of \(guardianBytes(stats.totalBytes))")
+                        .monospacedDigit()
+                        .lineLimit(1)
+                }
+                if let breakdown = stats.breakdown, stats.totalBytes > 0 {
+                    MemoryBreakdownBar(breakdown: breakdown, totalBytes: stats.totalBytes, height: 6)
+                        .frame(maxWidth: 200)
+                }
+                Text("Swap \(guardianBytes(stats.swapUsedBytes))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            .multilineTextAlignment(.trailing)
+        } else if monitor.failed {
+            Text("Memory information is unavailable")
+                .foregroundStyle(.secondary)
+        } else if monitor.isPaused {
+            Text("Scanning paused")
+                .foregroundStyle(.secondary)
+        } else {
+            DashboardValueSkeleton(width: 140, label: "Reading memory…")
+        }
+    }
+
+    var memoryRow: some View {
+        LabeledContent("Memory") {
+            Text(verbatim: Self.memoryFormatter.string(
+                fromByteCount: Int64(clamping: monitor.hardware.totalMemoryBytes)
+            ))
+            .monospacedDigit()
         }
     }
 

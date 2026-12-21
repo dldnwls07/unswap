@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import Synchronization
 import Testing
@@ -180,4 +181,114 @@ private final class RecordingTrashGuard: FileSystemGuard, Sendable {
     let nfdHome = fakeHome.path.decomposedStringWithCanonicalMapping
     let nfcPath = "\(fakeHome.path)/.cache/uv".precomposedStringWithCanonicalMapping
     #expect(!realGuard.hasSymlinkBelowHome(nfcPath, home: nfdHome))
+}
+
+@Test func cacheScannerDeduplicatesHardlinkedFiles() async throws {
+    let baseTemp = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+    let fakeHome = baseTemp.appendingPathComponent("unswap-hardlink-home-\(UUID())", isDirectory: true)
+    let uvDir = fakeHome.appendingPathComponent(".cache/uv", isDirectory: true)
+    let nestedDir = uvDir.appendingPathComponent("sub", isDirectory: true)
+    try FileManager.default.createDirectory(at: nestedDir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: fakeHome) }
+
+    let originalURL = uvDir.appendingPathComponent("blob.bin")
+    let sameDirLinkURL = uvDir.appendingPathComponent("blob-link.bin")
+    let nestedLinkURL = nestedDir.appendingPathComponent("blob-nested-link.bin")
+    try Data(repeating: 0xAB, count: 16384).write(to: originalURL)
+
+    #expect(Darwin.link(originalURL.path, sameDirLinkURL.path) == 0)
+    #expect(Darwin.link(originalURL.path, nestedLinkURL.path) == 0)
+
+    var fileStat = stat()
+    #expect(lstat(originalURL.path, &fileStat) == 0)
+    let expectedBytes = fileStat.st_blocks > 0
+        ? UInt64(fileStat.st_blocks) * 512
+        : UInt64(max(fileStat.st_size, 0))
+
+    let scanner = CacheScanner(home: fakeHome.path, gradleOwnerProbe: { .absent })
+    let entries = await scanner.scan(roots: DevToolCacheCatalog.roots.filter { $0.id == "uv-xdg" })
+    let uvEntry = try #require(entries.first)
+    #expect(uvEntry.canClean)
+    #expect(uvEntry.fileCount == 1)
+    #expect(uvEntry.sizeBytes == expectedBytes)
+}
+
+@Test func cacheScannerDoesNotDescendIntoSymlinkedSubdirectories() async throws {
+    let baseTemp = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+    let fakeHome = baseTemp.appendingPathComponent("unswap-sublink-home-\(UUID())", isDirectory: true)
+    let externalDir = baseTemp.appendingPathComponent("unswap-sublink-ext-\(UUID())", isDirectory: true)
+    let uvDir = fakeHome.appendingPathComponent(".cache/uv", isDirectory: true)
+    try FileManager.default.createDirectory(at: uvDir, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: externalDir, withIntermediateDirectories: true)
+    defer {
+        try? FileManager.default.removeItem(at: fakeHome)
+        try? FileManager.default.removeItem(at: externalDir)
+    }
+
+    let realFileURL = uvDir.appendingPathComponent("real.bin")
+    try Data(repeating: 0x12, count: 4096).write(to: realFileURL)
+    try Data(repeating: 0x34, count: 65536).write(to: externalDir.appendingPathComponent("external-a.bin"))
+    try Data(repeating: 0x56, count: 32768).write(to: externalDir.appendingPathComponent("external-b.bin"))
+    try FileManager.default.createSymbolicLink(
+        at: uvDir.appendingPathComponent("linked-sub"),
+        withDestinationURL: externalDir
+    )
+    try FileManager.default.createSymbolicLink(
+        at: uvDir.appendingPathComponent("dangling-link"),
+        withDestinationURL: externalDir.appendingPathComponent("does-not-exist")
+    )
+
+    var fileStat = stat()
+    #expect(lstat(realFileURL.path, &fileStat) == 0)
+    let expectedBytes = fileStat.st_blocks > 0
+        ? UInt64(fileStat.st_blocks) * 512
+        : UInt64(max(fileStat.st_size, 0))
+
+    let scanner = CacheScanner(home: fakeHome.path, gradleOwnerProbe: { .absent })
+    let entries = await scanner.scan(roots: DevToolCacheCatalog.roots.filter { $0.id == "uv-xdg" })
+    let uvEntry = try #require(entries.first)
+    #expect(uvEntry.fileCount == 1)
+    #expect(uvEntry.sizeBytes == expectedBytes)
+}
+
+@Test func cacheScannerHandlesEmptyDirectoryNestedFilesAndLatestModified() async throws {
+    let baseTemp = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+    let fakeHome = baseTemp.appendingPathComponent("unswap-meta-home-\(UUID())", isDirectory: true)
+    let uvDir = fakeHome.appendingPathComponent(".cache/uv", isDirectory: true)
+    try FileManager.default.createDirectory(at: uvDir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: fakeHome) }
+
+    let scanner = CacheScanner(home: fakeHome.path, gradleOwnerProbe: { .absent })
+    let emptyEntries = await scanner.scan(roots: DevToolCacheCatalog.roots.filter { $0.id == "uv-xdg" })
+    let emptyEntry = try #require(emptyEntries.first)
+    #expect(emptyEntry.sizeBytes == 0)
+    #expect(emptyEntry.fileCount == 0)
+    #expect(emptyEntry.lastModifiedAt != nil)
+
+    let nestedDir = uvDir.appendingPathComponent("a/b", isDirectory: true)
+    try FileManager.default.createDirectory(at: nestedDir, withIntermediateDirectories: true)
+    let olderFile = uvDir.appendingPathComponent("older.bin")
+    let newestFile = nestedDir.appendingPathComponent("newest.bin")
+    try Data(repeating: 0x01, count: 4096).write(to: olderFile)
+    try Data(repeating: 0x02, count: 8192).write(to: newestFile)
+
+    let baseDate = Date(timeIntervalSince1970: 1_700_000_000)
+    let olderDate = Date(timeIntervalSince1970: 1_700_001_000)
+    let newestDate = Date(timeIntervalSince1970: 1_700_002_000)
+
+    try FileManager.default.setAttributes([.modificationDate: olderDate], ofItemAtPath: olderFile.path)
+    try FileManager.default.setAttributes([.modificationDate: newestDate], ofItemAtPath: newestFile.path)
+    try FileManager.default.setAttributes([.modificationDate: baseDate], ofItemAtPath: nestedDir.path)
+    try FileManager.default.setAttributes(
+        [.modificationDate: baseDate],
+        ofItemAtPath: uvDir.appendingPathComponent("a").path
+    )
+    try FileManager.default.setAttributes([.modificationDate: baseDate], ofItemAtPath: uvDir.path)
+
+    let populatedEntries = await scanner.scan(roots: DevToolCacheCatalog.roots.filter { $0.id == "uv-xdg" })
+    let populatedEntry = try #require(populatedEntries.first)
+    #expect(populatedEntry.fileCount == 2)
+    #expect(populatedEntry.sizeBytes >= 12288)
+    let modified = try #require(populatedEntry.lastModifiedAt)
+    #expect(abs(modified.timeIntervalSince(newestDate)) < 0.001)
 }

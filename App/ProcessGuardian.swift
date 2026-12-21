@@ -98,6 +98,69 @@ struct GuardianProcess: Identifiable, Sendable {
     }
 }
 
+enum ProcessFilter: String, CaseIterable, Identifiable {
+    case all, ready, cleanup, detectOnly
+
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .all: "All"
+        case .ready: "Ready to clean"
+        case .cleanup: "Cleanup tools"
+        case .detectOnly: "Detection only"
+        }
+    }
+
+    func includes(_ process: GuardianProcess) -> Bool {
+        switch self {
+        case .all: true
+        case .ready: process.ready
+        case .cleanup: process.cleanupTool
+        case .detectOnly: !process.cleanupTool
+        }
+    }
+}
+
+enum ProcessSortOrder: String, CaseIterable, Identifiable {
+    case readyFirst, highestMemory, name
+
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .readyFirst: "Ready first"
+        case .highestMemory: "Highest memory"
+        case .name: "Name"
+        }
+    }
+
+    func sorted(_ rows: [GuardianProcess]) -> [GuardianProcess] {
+        switch self {
+        case .readyFirst:
+            rows.sorted { lhs, rhs in
+                if lhs.ready != rhs.ready { return lhs.ready }
+                if lhs.cleanupTool != rhs.cleanupTool { return lhs.cleanupTool }
+                if lhs.memoryBytes != rhs.memoryBytes { return lhs.memoryBytes > rhs.memoryBytes }
+                return lhs.id.pid < rhs.id.pid
+            }
+        case .highestMemory:
+            rows.sorted { lhs, rhs in
+                if lhs.memoryBytes != rhs.memoryBytes { return lhs.memoryBytes > rhs.memoryBytes }
+                let order = lhs.primaryTitle.localizedStandardCompare(rhs.primaryTitle)
+                return order == .orderedSame ? lhs.id.pid < rhs.id.pid : order == .orderedAscending
+            }
+        case .name:
+            rows.sorted { lhs, rhs in
+                let order = lhs.primaryTitle.localizedStandardCompare(rhs.primaryTitle)
+                if order != .orderedSame { return order == .orderedAscending }
+                if lhs.memoryBytes != rhs.memoryBytes { return lhs.memoryBytes > rhs.memoryBytes }
+                return lhs.id.pid < rhs.id.pid
+            }
+        }
+    }
+}
+
 struct GuardianProcessList: View {
     let monitor: UnswapMonitor
     @Binding var selected: ProcessIdentity?
@@ -107,9 +170,11 @@ struct GuardianProcessList: View {
     @State private var confirmingBatchIDs: Set<ProcessIdentity>?
     @State private var searchText = ""
     @State private var filter: ProcessFilter = .all
+    @State private var sortOrder: ProcessSortOrder = .readyFirst
 
     private var filteredRows: [GuardianProcess] {
-        (monitor.processes ?? []).filter { filter.includes($0) && $0.matches(query: searchText) }
+        let matched = (monitor.processes ?? []).filter { filter.includes($0) && $0.matches(query: searchText) }
+        return sortOrder.sorted(matched)
     }
 
     private var selectedProcess: GuardianProcess? {
@@ -188,6 +253,15 @@ struct GuardianProcessList: View {
                 }
                 .pickerStyle(.menu)
                 .accessibilityIdentifier(UnswapAccessibilityID.processesFilter)
+            }
+            ToolbarItem(placement: .automatic) {
+                Picker("Sort", selection: $sortOrder) {
+                    ForEach(ProcessSortOrder.allCases) { option in
+                        Text(option.title).tag(option)
+                    }
+                }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier(UnswapAccessibilityID.processesSort)
             }
             ToolbarItem(placement: .automatic) {
                 Button {

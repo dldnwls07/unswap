@@ -6,15 +6,20 @@ enum LiveSurface { case panel, mainWindow }
 
 @Observable
 final class UnswapMonitor {
-    struct Sample: Identifiable {
+    struct Sample: Identifiable, Equatable {
+        /// Seconds since the monitor started.
         let id: Double
         let usedBytes: UInt64
     }
 
+    private static let diskRefreshInterval: Duration = .seconds(30)
+
     private let started = ContinuousClock().now
     private(set) var hardware = HardwareInfoReader.read()
-    /// Reread every poll: cache cleanup, emptying the Trash and builds all change free space.
+    /// Reread at most every 30 s while polling (the capacity key can block on a system service),
+    /// and right after cache cleanups through `refreshDiskInfo()`.
     private(set) var disk = HardwareInfoReader.readDiskInfo()
+    @ObservationIgnored private var lastDiskRefresh = ContinuousClock.now
     private(set) var current: MemoryStats?
     private(set) var samples: [Sample] = []
     private(set) var failed = false
@@ -70,6 +75,7 @@ final class UnswapMonitor {
         self.cacheMonitor = cacheMonitor
         startPolling()
         reloadHistory()
+        cacheMonitor.onDiskChanged = { [weak self] in self?.refreshDiskInfo() }
         cacheMonitor.refreshCaches()
     }
 
@@ -222,15 +228,27 @@ final class UnswapMonitor {
             let stats = try await reader.read()
             guard !Task.isCancelled else { return }
             record(stats)
-            // Off the main actor: the important-usage capacity key can block on a system service.
-            let latestDisk = await Task.detached(priority: .utility) { HardwareInfoReader.readDiskInfo() }.value
-            guard !Task.isCancelled else { return }
-            if latestDisk != disk { disk = latestDisk }
+            if lastDiskRefresh.duration(to: .now) >= Self.diskRefreshInterval {
+                await readDiskInfo()
+            }
         } catch {
             guard !Task.isCancelled else { return }
             failed = true
             current = nil
         }
+    }
+
+    /// Rereads free space now, outside the 30 s poll cadence (after cache cleanups).
+    func refreshDiskInfo() {
+        Task { [weak self] in await self?.readDiskInfo() }
+    }
+
+    private func readDiskInfo() async {
+        lastDiskRefresh = .now
+        // Off the main actor: the important-usage capacity key can block on a system service.
+        let latestDisk = await Task.detached(priority: .utility) { HardwareInfoReader.readDiskInfo() }.value
+        guard !Task.isCancelled else { return }
+        if latestDisk != disk { disk = latestDisk }
     }
 
     private func pollProcesses(using guardian: GuardianScanner, settings: CoreSettings) async {

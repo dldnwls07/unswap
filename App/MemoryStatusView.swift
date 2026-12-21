@@ -1,5 +1,4 @@
 import AppKit
-import Charts
 import SwiftUI
 import UnswapCore
 import UnswapSystem
@@ -22,7 +21,13 @@ struct MemoryStatusView: View {
                             .monospacedDigit()
                     }
                     .accessibilityElement(children: .combine)
-                    chartArea(for: stats)
+                    MemorySparklineView(
+                        samples: monitor.samples,
+                        totalBytes: stats.totalBytes,
+                        currentUsedBytes: stats.usedBytes,
+                        accent: Color(nsColor: stats.pressure.color),
+                        chartHeight: chartHeight
+                    )
                     if let breakdown = stats.breakdown, stats.totalBytes > 0 {
                         MemoryBreakdownView(breakdown: breakdown, totalBytes: stats.totalBytes)
                     }
@@ -79,53 +84,6 @@ struct MemoryStatusView: View {
         } else {
             return Text("Memory pressure \(titleText)")
         }
-    }
-
-    private func chartArea(for stats: MemoryStats) -> some View {
-        let shape = UnswapTokens.Shape.card(UnswapTokens.Radius.chart)
-        return VStack(alignment: .trailing, spacing: 3) {
-            if monitor.samples.count > 1 {
-                let accent = Color(nsColor: stats.pressure.color)
-                Chart(monitor.samples) { sample in
-                    AreaMark(x: .value("Time", sample.id), y: .value("Memory usage", Double(sample.usedBytes)))
-                        .foregroundStyle(LinearGradient(
-                            colors: [accent.opacity(0.26), accent.opacity(0.03)],
-                            startPoint: .top, endPoint: .bottom
-                        ))
-                    LineMark(x: .value("Time", sample.id), y: .value("Memory usage", Double(sample.usedBytes)))
-                        .foregroundStyle(accent)
-                        .lineStyle(StrokeStyle(lineWidth: 1.75, lineCap: .round, lineJoin: .round))
-                }
-                .chartXScale(domain: Self.xDomain(for: monitor.samples))
-                .chartYScale(domain: 0...Double(max(stats.totalBytes, 1)))
-                .chartXAxis(.hidden).chartYAxis(.hidden)
-                .chartPlotStyle { $0.frame(maxWidth: .infinity) }
-                .frame(maxWidth: .infinity).frame(height: chartHeight)
-                .background(.quaternary.opacity(0.22), in: shape).clipShape(shape)
-                .overlay(shape.strokeBorder(.primary.opacity(0.08), lineWidth: 0.5))
-            } else {
-                Text("Collecting samples…")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: chartHeight)
-                    .background(.quaternary.opacity(0.16), in: shape)
-                    .overlay(shape.strokeBorder(.primary.opacity(0.06), lineWidth: 0.5))
-            }
-            Text("Last 15 min").font(.caption2).foregroundStyle(.tertiary)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Memory usage over the last 15 minutes")
-        .accessibilityValue(
-            monitor.samples.count > 1
-                ? Text("\(guardianBytes(stats.usedBytes)) of \(guardianBytes(stats.totalBytes))")
-                : Text("Collecting samples…")
-        )
-    }
-
-    private static func xDomain(for samples: [UnswapMonitor.Sample]) -> ClosedRange<Double> {
-        guard let first = samples.first?.id, let last = samples.last?.id else { return 0...1 }
-        return first...max(last, first + 1)
     }
 }
 
@@ -251,6 +209,8 @@ struct MenuBarPopoverContent: View {
             MemoryStatusView(monitor: monitor)
             Divider()
             guardianSummary
+            Divider()
+            cachesGlanceRow
         }
     }
 
@@ -379,5 +339,47 @@ struct MenuBarPopoverContent: View {
         .padding(.vertical, 6)
         .calmSurface(tone: .caution)
         .accessibilityIdentifier(UnswapAccessibilityID.menuBarPausedBanner)
+    }
+}
+
+private extension MenuBarPopoverContent {
+    var cachesGlanceRow: some View {
+        Button {
+            onShowPage(.caches)
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "internaldrive").foregroundStyle(.secondary)
+                    .frame(width: 18).accessibilityHidden(true)
+                Text("Developer caches").font(.subheadline.weight(.medium))
+                Spacer(minLength: 8)
+                cachesGlanceSummary.font(.caption).monospacedDigit().lineLimit(1)
+                Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
+                    .foregroundStyle(.tertiary).accessibilityHidden(true)
+            }
+            .padding(.horizontal, 6).padding(.vertical, 5).contentShape(Rectangle())
+        }
+        .buttonStyle(InteractiveRowButtonStyle(cornerRadius: 8))
+        .accessibilityIdentifier(UnswapAccessibilityID.menuBarOpenCaches)
+    }
+
+    @ViewBuilder
+    var cachesGlanceSummary: some View {
+        if let entries = monitor.cacheMonitor.caches {
+            let removed = monitor.cacheMonitor.pendingRemovedCacheIDs
+            let active = removed.isEmpty ? entries : entries.filter { !removed.contains($0.id) }
+            if active.isEmpty {
+                Text("No developer caches found").foregroundStyle(.secondary)
+            } else {
+                let safeBytes = active.filter { $0.verdict == .safe }.reduce(UInt64(0)) { $0 &+ $1.sizeBytes }
+                if safeBytes > 0 {
+                    Text("\(cacheBytes(safeBytes)) safe").foregroundStyle(UnswapTone.safe.color)
+                } else {
+                    Text(verbatim: cacheBytes(active.reduce(UInt64(0)) { $0 &+ $1.sizeBytes }))
+                        .foregroundStyle(.secondary)
+                }
+            }
+        } else {
+            Text("Scanning…").foregroundStyle(.secondary)
+        }
     }
 }

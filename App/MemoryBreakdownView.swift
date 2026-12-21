@@ -2,6 +2,203 @@ import AppKit
 import SwiftUI
 import UnswapCore
 
+struct MemoryBreakdownBar: View {
+    struct Segment: Identifiable {
+        let id: String
+        let color: Color
+        let bytes: UInt64
+    }
+
+    let breakdown: MemoryStats.Breakdown
+    let totalBytes: UInt64
+    var height: CGFloat = 7
+
+    var body: some View {
+        let segments = [
+            Segment(id: "app", color: UnswapTokens.MemoryPalette.appMemory, bytes: breakdown.appBytes),
+            Segment(id: "wired", color: UnswapTokens.MemoryPalette.wiredMemory, bytes: breakdown.wiredBytes),
+            Segment(
+                id: "compressed", color: UnswapTokens.MemoryPalette.compressedMemory, bytes: breakdown.compressedBytes
+            ),
+            Segment(id: "available", color: UnswapTokens.MemoryPalette.availableMemory, bytes: breakdown.availableBytes)
+        ]
+        let effectiveTotal = max(totalBytes, segments.reduce(UInt64(0)) { $0 &+ $1.bytes })
+        GeometryReader { geometry in
+            Group {
+                if effectiveTotal > 0, geometry.size.width > 0 {
+                    HStack(spacing: 0) {
+                        ForEach(segments) { segment in
+                            Rectangle()
+                                .fill(segment.color)
+                                .frame(
+                                    width: segmentWidth(
+                                        segment.bytes, total: effectiveTotal, width: geometry.size.width
+                                    )
+                                )
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    Capsule().fill(.secondary.opacity(0.25))
+                }
+            }
+            .background(.quaternary.opacity(0.45), in: .capsule)
+            .clipShape(.capsule)
+            .overlay(Capsule().strokeBorder(.primary.opacity(0.14), lineWidth: 0.5))
+        }
+        .frame(height: height)
+        .accessibilityHidden(true)
+    }
+
+    private func segmentWidth(_ bytes: UInt64, total: UInt64, width: CGFloat) -> CGFloat {
+        guard total > 0, width > 0 else { return 0 }
+        let scaled = width * (Double(bytes) / Double(total))
+        return scaled.isFinite ? max(0, scaled) : 0
+    }
+}
+
+struct MemorySparklineView: View {
+    let samples: [UnswapMonitor.Sample]
+    let totalBytes: UInt64
+    let currentUsedBytes: UInt64
+    let accent: Color
+    var chartHeight: CGFloat = 72
+    @State private var hoveredIndex: Int?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let shape = UnswapTokens.Shape.card(UnswapTokens.Radius.chart)
+        let activeSample = hoveredIndex.flatMap { samples.indices.contains($0) ? samples[$0] : nil }
+        return VStack(alignment: .trailing, spacing: 3) {
+            if samples.count > 1 {
+                GeometryReader { proxy in
+                    sparklineCanvas
+                        .contentShape(Rectangle())
+                        .onContinuousHover { phase in
+                            switch phase {
+                            case .active(let location):
+                                hoveredIndex = nearestIndex(at: location.x, width: proxy.size.width)
+                            case .ended:
+                                hoveredIndex = nil
+                            }
+                        }
+                }
+                .frame(maxWidth: .infinity).frame(height: chartHeight)
+                .background(.quaternary.opacity(0.22), in: shape).clipShape(shape)
+                .overlay(shape.strokeBorder(.primary.opacity(0.08), lineWidth: 0.5))
+            } else {
+                Text("Collecting samples…")
+                    .font(.caption).foregroundStyle(.tertiary)
+                    .frame(maxWidth: .infinity).frame(height: chartHeight)
+                    .background(.quaternary.opacity(0.16), in: shape)
+                    .overlay(shape.strokeBorder(.primary.opacity(0.06), lineWidth: 0.5))
+            }
+            captionText(for: activeSample)
+                .font(.caption2).foregroundStyle(activeSample == nil ? .tertiary : .secondary)
+                .monospacedDigit()
+                .animation(UnswapMotion.hover(reduceMotion: reduceMotion), value: hoveredIndex)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Memory usage over the last 15 minutes")
+        .accessibilityValue(
+            samples.count > 1
+                ? Text("\(guardianBytes(currentUsedBytes)) of \(guardianBytes(totalBytes))")
+                : Text("Collecting samples…")
+        )
+        .onDisappear { hoveredIndex = nil }
+        .onChange(of: samples.count <= 1) { _, tooFew in
+            if tooFew { hoveredIndex = nil }
+        }
+    }
+
+    private var sparklineCanvas: some View {
+        Canvas { context, size in
+            guard samples.count > 1, size.width > 8, size.height > 8 else { return }
+            let plotRect = CGRect(x: 2, y: 6, width: size.width - 8, height: size.height - 10)
+            for fraction in [0.25, 0.5, 0.75] {
+                let gridY = plotRect.minY + plotRect.height * fraction
+                var grid = Path()
+                grid.move(to: CGPoint(x: 0, y: gridY))
+                grid.addLine(to: CGPoint(x: size.width, y: gridY))
+                context.stroke(grid, with: .color(.primary.opacity(0.05)), lineWidth: 0.5)
+            }
+            let points = plotPoints(in: plotRect)
+            let curvePath = linePath(through: points)
+            if let first = points.first, let last = points.last {
+                var areaPath = curvePath
+                areaPath.addLine(to: CGPoint(x: last.x, y: size.height))
+                areaPath.addLine(to: CGPoint(x: first.x, y: size.height))
+                areaPath.closeSubpath()
+                let gradient = Gradient(colors: [accent.opacity(0.24), accent.opacity(0.02)])
+                context.fill(areaPath, with: .linearGradient(
+                    gradient, startPoint: CGPoint(x: 0, y: plotRect.minY), endPoint: CGPoint(x: 0, y: size.height)
+                ))
+            }
+            context.stroke(
+                curvePath, with: .color(accent),
+                style: StrokeStyle(lineWidth: 1.75, lineCap: .round, lineJoin: .round)
+            )
+            let focusIndex = hoveredIndex.flatMap { points.indices.contains($0) ? $0 : nil }
+            let dotPoint = points[focusIndex ?? (points.count - 1)]
+            if focusIndex != nil {
+                var crosshair = Path()
+                crosshair.move(to: CGPoint(x: dotPoint.x, y: 0))
+                crosshair.addLine(to: CGPoint(x: dotPoint.x, y: size.height))
+                context.stroke(crosshair, with: .color(.primary.opacity(0.18)), lineWidth: 1)
+            }
+            let halo = CGRect(x: dotPoint.x - 5.5, y: dotPoint.y - 5.5, width: 11, height: 11)
+            let dot = CGRect(x: dotPoint.x - 2.5, y: dotPoint.y - 2.5, width: 5, height: 5)
+            context.fill(Path(ellipseIn: halo), with: .color(accent.opacity(0.22)))
+            context.fill(Path(ellipseIn: dot), with: .color(accent))
+        }
+    }
+
+    private func plotPoints(in rect: CGRect) -> [CGPoint] {
+        guard let firstID = samples.first?.id, let lastID = samples.last?.id else { return [] }
+        let spanX = max(lastID - firstID, 1)
+        let maxY = Double(max(totalBytes, 1))
+        return samples.map { sample in
+            let xRatio = (sample.id - firstID) / spanX
+            let yRatio = min(max(Double(sample.usedBytes) / maxY, 0), 1)
+            return CGPoint(x: rect.minX + rect.width * xRatio, y: rect.maxY - rect.height * yRatio)
+        }
+    }
+
+    private func linePath(through points: [CGPoint]) -> Path {
+        var path = Path()
+        guard let first = points.first else { return path }
+        path.move(to: first)
+        for point in points.dropFirst() {
+            path.addLine(to: point)
+        }
+        return path
+    }
+
+    private func nearestIndex(at locationX: CGFloat, width: CGFloat) -> Int? {
+        guard samples.count > 1, width > 8, let firstID = samples.first?.id, let lastID = samples.last?.id else {
+            return nil
+        }
+        let usable = width - 8
+        let ratio = min(max((locationX - 2) / usable, 0), 1)
+        let targetID = firstID + Double(ratio) * max(lastID - firstID, 1)
+        var best = 0
+        var bestDist = Double.infinity
+        for (idx, sample) in samples.enumerated() {
+            let dist = abs(sample.id - targetID)
+            if dist < bestDist { bestDist = dist; best = idx }
+        }
+        return best
+    }
+
+    private func captionText(for sample: UnswapMonitor.Sample?) -> Text {
+        guard let sample, let latest = samples.last else { return Text("Last 15 min") }
+        let bytes = guardianBytes(sample.usedBytes)
+        let age = max(0, latest.id - sample.id)
+        if age < 30 { return Text("\(bytes) · now") }
+        return Text("\(bytes) · \(max(1, Int((age / 60).rounded())))m ago")
+    }
+}
+
 struct MemoryBreakdownView: View {
     private struct Segment: Identifiable {
         let id: String
@@ -32,50 +229,20 @@ struct MemoryBreakdownView: View {
                 color: UnswapTokens.MemoryPalette.availableMemory, bytes: breakdown.availableBytes
             )
         ]
-        let segmentTotal = segments.reduce(UInt64(0)) { $0 &+ $1.bytes }
-        let effectiveTotal = max(totalBytes, segmentTotal)
-
+        let effectiveTotal = max(totalBytes, segments.reduce(UInt64(0)) { $0 &+ $1.bytes })
         VStack(spacing: 5) {
-            GeometryReader { geometry in
-                barContent(segments: segments, total: effectiveTotal, width: geometry.size.width)
-            }
-            .frame(height: 7)
-            .padding(.bottom, 3)
-            .accessibilityHidden(true)
-
+            MemoryBreakdownBar(breakdown: breakdown, totalBytes: totalBytes, height: 7)
+                .padding(.bottom, 3)
             ForEach(segments) { segment in
                 if effectiveTotal > 0 {
                     let percent = Int((Double(segment.bytes) / Double(effectiveTotal) * 100).rounded())
-                    legendRow(for: segment)
-                        .accessibilityValue(Text(verbatim: "\(percent)%"))
+                    legendRow(for: segment).accessibilityValue(Text(verbatim: "\(percent)%"))
                 } else {
                     legendRow(for: segment)
                 }
             }
         }
         .font(.subheadline)
-    }
-
-    @ViewBuilder
-    private func barContent(segments: [Segment], total: UInt64, width: CGFloat) -> some View {
-        Group {
-            if total > 0, width > 0 {
-                HStack(spacing: 0) {
-                    ForEach(segments) { segment in
-                        Rectangle()
-                            .fill(segment.color)
-                            .frame(width: segmentWidth(bytes: segment.bytes, total: total, width: width))
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                Capsule()
-                    .fill(.secondary.opacity(0.25))
-            }
-        }
-        .background(.quaternary.opacity(0.45), in: .capsule)
-        .clipShape(.capsule)
-        .overlay(Capsule().strokeBorder(.primary.opacity(0.14), lineWidth: 0.5))
     }
 
     private func legendRow(for segment: Segment) -> some View {
@@ -92,12 +259,6 @@ struct MemoryBreakdownView: View {
             Text(guardianBytes(segment.bytes)).monospacedDigit()
         }
         .accessibilityElement(children: .combine)
-    }
-
-    private func segmentWidth(bytes: UInt64, total: UInt64, width: CGFloat) -> CGFloat {
-        guard total > 0, width > 0 else { return 0 }
-        let scaled = width * (Double(bytes) / Double(total))
-        return scaled.isFinite ? max(0, scaled) : 0
     }
 }
 
@@ -194,6 +355,14 @@ extension MemoryStats.Pressure {
         }
     }
 
+    var tone: UnswapTone {
+        switch self {
+        case .normal: .safe
+        case .warning: .caution
+        case .critical: .critical
+        }
+    }
+
     private static let normalColor = NSColor(name: nil) { appearance in
         MemoryStats.Pressure.normal.color(forDark: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
     }
@@ -214,62 +383,5 @@ extension MemoryStats.Pressure {
 
     func color(forDark dark: Bool) -> NSColor {
         UnswapTokens.MemoryPalette.pressureNSColor(for: self, dark: dark)
-    }
-}
-
-/// Reports the visible height of the hosting window's screen so popovers size to the display they open on.
-struct WindowScreenObserver: NSViewRepresentable {
-    let onScreenHeightChange: (CGFloat?) -> Void
-
-    func makeNSView(context: Context) -> ObserverView {
-        let view = ObserverView()
-        view.onScreenHeightChange = onScreenHeightChange
-        return view
-    }
-
-    func updateNSView(_ nsView: ObserverView, context: Context) {
-        nsView.onScreenHeightChange = onScreenHeightChange
-        nsView.reportScreen()
-    }
-
-    final class ObserverView: NSView {
-        var onScreenHeightChange: ((CGFloat?) -> Void)?
-        private weak var observedWindow: NSWindow?
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            if observedWindow !== window {
-                if let observedWindow {
-                    NotificationCenter.default.removeObserver(
-                        self,
-                        name: NSWindow.didChangeScreenNotification,
-                        object: observedWindow
-                    )
-                }
-                observedWindow = window
-                if let window {
-                    NotificationCenter.default.addObserver(
-                        self,
-                        selector: #selector(handleScreenChange(_:)),
-                        name: NSWindow.didChangeScreenNotification,
-                        object: window
-                    )
-                }
-            }
-            reportScreen()
-        }
-
-        @objc private func handleScreenChange(_ notification: Notification) {
-            reportScreen()
-        }
-
-        func reportScreen() {
-            guard let window else { return }
-            let height = window.screen?.visibleFrame.height
-            DispatchQueue.main.async { [weak self] in
-                guard let self, self.window != nil else { return }
-                self.onScreenHeightChange?(height)
-            }
-        }
     }
 }

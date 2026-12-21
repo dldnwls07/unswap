@@ -49,6 +49,11 @@ private struct DirectoryMetrics {
     let lastModifiedAt: Date?
 }
 
+private struct InodeKey: Hashable {
+    let dev: dev_t
+    let ino: ino_t
+}
+
 /// Scans allow-listed developer cache roots and routes cleanups through `CacheCleanupSink`.
 public struct CacheScanner: Sendable {
     public let fileSystem: any FileSystemGuard
@@ -172,56 +177,75 @@ public struct CacheScanner: Sendable {
         if fileType == S_IFLNK {
             return DirectoryMetrics(sizeBytes: 0, fileCount: 0, lastModifiedAt: nil)
         }
-        let rootModified = Date(
-            timeIntervalSince1970: Double(rootStatus.st_mtimespec.tv_sec)
-                + Double(rootStatus.st_mtimespec.tv_nsec) / 1_000_000_000
-        )
+        let rootModified = rootStatus.st_mtimespec
         if fileType != S_IFDIR {
             return DirectoryMetrics(
-                sizeBytes: UInt64(max(rootStatus.st_size, 0)),
+                sizeBytes: allocatedBytes(for: rootStatus),
                 fileCount: 1,
-                lastModifiedAt: rootModified
+                lastModifiedAt: makeDate(from: rootModified)
             )
         }
         return scanRegularDirectory(atPath: path, rootModified: rootModified)
     }
 
-    private static func scanRegularDirectory(atPath path: String, rootModified: Date) -> DirectoryMetrics? {
-        let keys: [URLResourceKey] = [
-            .isRegularFileKey,
-            .isSymbolicLinkKey,
-            .contentModificationDateKey,
-            .totalFileAllocatedSizeKey,
-            .fileAllocatedSizeKey,
-            .fileSizeKey
-        ]
-        let keySet = Set(keys)
-        let enumerator = FileManager.default.enumerator(
-            at: URL(fileURLWithPath: path),
-            includingPropertiesForKeys: keys,
-            options: [],
-            errorHandler: nil
-        )
+    private static func scanRegularDirectory(atPath path: String, rootModified: timespec) -> DirectoryMetrics? {
+        path.withCString { cPath in
+            var pathPointers: [UnsafeMutablePointer<CChar>?] = [UnsafeMutablePointer(mutating: cPath), nil]
+            guard let tree = pathPointers.withUnsafeMutableBufferPointer({ buffer in
+                fts_open(buffer.baseAddress, FTS_PHYSICAL | FTS_NOCHDIR, nil)
+            }) else {
+                return DirectoryMetrics(sizeBytes: 0, fileCount: 0, lastModifiedAt: makeDate(from: rootModified))
+            }
+            defer { fts_close(tree) }
+            return scanTree(tree, rootModified: rootModified)
+        }
+    }
+
+    private static func scanTree(_ tree: UnsafeMutablePointer<FTS>, rootModified: timespec) -> DirectoryMetrics? {
         var total: UInt64 = 0
+        // Counts unique regular files; hardlink duplicates sharing (st_dev, st_ino) are skipped.
         var fileCount = 0
         var latestModified = rootModified
-        while let itemURL = enumerator?.nextObject() as? URL {
-            if Task.isCancelled { return nil }
-            guard let values = try? itemURL.resourceValues(forKeys: keySet) else { continue }
-            if values.isSymbolicLink == true {
-                enumerator?.skipDescendants()
-                continue
+        var seenHardlinks: Set<InodeKey> = []
+        var entryCount = 0
+
+        while let entryPointer = fts_read(tree) {
+            entryCount &+= 1
+            if entryCount & 63 == 0, Task.isCancelled { return nil }
+            let entry = entryPointer.pointee
+            let info = Int32(entry.fts_info)
+            if info == FTS_SL || info == FTS_SLNONE { continue }
+            guard info == FTS_D || info == FTS_F, let statPointer = entry.fts_statp else { continue }
+            let fileStat = statPointer.pointee
+            if isNewer(fileStat.st_mtimespec, than: latestModified) { latestModified = fileStat.st_mtimespec }
+            guard info == FTS_F else { continue }
+            if fileStat.st_nlink > 1 {
+                let key = InodeKey(dev: fileStat.st_dev, ino: fileStat.st_ino)
+                if !seenHardlinks.insert(key).inserted { continue }
             }
-            if let modified = values.contentModificationDate, modified > latestModified {
-                latestModified = modified
-            }
-            if values.isRegularFile == true {
-                fileCount += 1
-                let bytes = values.totalFileAllocatedSize ?? values.fileAllocatedSize ?? values.fileSize ?? 0
-                total &+= UInt64(max(bytes, 0))
-            }
+            fileCount += 1
+            total &+= allocatedBytes(for: fileStat)
         }
+
         guard !Task.isCancelled else { return nil }
-        return DirectoryMetrics(sizeBytes: total, fileCount: fileCount, lastModifiedAt: latestModified)
+        return DirectoryMetrics(sizeBytes: total, fileCount: fileCount, lastModifiedAt: makeDate(from: latestModified))
+    }
+
+    private static func allocatedBytes(for fileStat: stat) -> UInt64 {
+        fileStat.st_blocks > 0 ? UInt64(fileStat.st_blocks) &* 512 : UInt64(max(fileStat.st_size, 0))
+    }
+
+    private static func isNewer(_ candidate: timespec, than current: timespec) -> Bool {
+        if candidate.tv_sec != current.tv_sec {
+            return candidate.tv_sec > current.tv_sec
+        }
+        return candidate.tv_nsec > current.tv_nsec
+    }
+
+    private static func makeDate(from timestamp: timespec) -> Date {
+        Date(
+            timeIntervalSince1970: Double(timestamp.tv_sec)
+                + Double(timestamp.tv_nsec) / 1_000_000_000
+        )
     }
 }

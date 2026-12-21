@@ -121,6 +121,7 @@ UI 자동화, 접근성 검증, AI 에이전트 조작 시 텍스트 대신 아�
 | Menu bar | `menuBarCleanReadyCancel` | `unswap.menuBar.cleanReady.cancel` |
 | Menu bar | `menuBarCleanupDismiss` | `unswap.menuBar.cleanupBanner.dismiss` |
 | Menu bar | `menuBarViewAllProcesses` | `unswap.menuBar.viewAllProcesses` |
+| Menu bar | `menuBarOpenCaches` | `unswap.menuBar.openCaches` |
 | Sidebar | `sidebarDashboard` | `unswap.sidebar.dashboard` |
 | Sidebar | `sidebarProcesses` | `unswap.sidebar.processes` |
 | Sidebar | `sidebarCaches` | `unswap.sidebar.caches` |
@@ -140,13 +141,19 @@ UI 자동화, 접근성 검증, AI 에이전트 조작 시 텍스트 대신 아�
 | Processes | `processesCleanReadyCancel` | `unswap.processes.cleanReady.cancel` |
 | Processes | `processesCleanupDismiss` | `unswap.processes.cleanupBanner.dismiss` |
 | Processes | `processesFilter` | `unswap.processes.filter` |
+| Processes | `processesSort` | `unswap.processes.sort` |
 | Processes | `processesToggleInspector` | `unswap.processes.toggleInspector` |
 | Processes | `processInspectorVerdict` | `unswap.processInspector.verdict` |
 | Processes | `processInspectorProtectToggle` | `unswap.processInspector.protectToggle` |
+| Processes | `processInspectorRevealFolder` | `unswap.processInspector.revealFolder` |
 | Processes | `processInspectorClean` | `unswap.processInspector.clean` |
 | Processes | `processInspectorConfirmStop` | `unswap.processInspector.confirmStop` |
 | Processes | `processInspectorCancelStop` | `unswap.processInspector.cancelStop` |
 | Caches | `cachesFilter` | `unswap.caches.filter` |
+| Caches | `cachesSort` | `unswap.caches.sort` |
+| Caches | `cachesCleanSafe` | `unswap.caches.cleanSafe` |
+| Caches | `cachesCleanSafeConfirm` | `unswap.caches.cleanSafe.confirm` |
+| Caches | `cachesCleanSafeCancel` | `unswap.caches.cleanSafe.cancel` |
 | Caches | `cachesRefresh` | `unswap.caches.refresh` |
 | Caches | `cachesEmptyRefresh` | `unswap.caches.emptyRefresh` |
 | Caches | `cachesToggleInspector` | `unswap.caches.toggleInspector` |

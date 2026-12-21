@@ -251,7 +251,7 @@ private extension CacheInspectorPane {
                     Task { await monitor.cacheMonitor.cleanCache(rootID: entry.id) }
                 }
                 .unswapProminentButtonStyle()
-                .disabled(monitor.cacheMonitor.cleaningCacheID != nil)
+                .disabled(monitor.cacheMonitor.isCleaningCaches)
                 .accessibilityIdentifier(UnswapAccessibilityID.cacheInspectorConfirmTrash)
                 .motionMatchedGeometry(id: "trashAction", in: actionNamespace, reduceMotion: reduceMotion)
 
@@ -268,7 +268,7 @@ private extension CacheInspectorPane {
                 withAnimation(UnswapMotion.snappySpring(reduceMotion: reduceMotion)) { armedCacheID = entry.id }
             }
             .unswapControlButtonStyle()
-            .disabled(monitor.cacheMonitor.cleaningCacheID != nil)
+            .disabled(monitor.cacheMonitor.isCleaningCaches)
             .accessibilityIdentifier(UnswapAccessibilityID.cacheInspectorMoveToTrash)
             .motionMatchedGeometry(id: "trashAction", in: actionNamespace, reduceMotion: reduceMotion)
         }
@@ -334,5 +334,65 @@ private extension CacheSafetyCheck {
         case .realFolder: "Not checked: real folder"
         case .ownerAbsent: "Not checked: Gradle status"
         }
+    }
+}
+
+struct BatchCacheConfirmBanner: View {
+    let targets: [CacheEntryStatus]
+    let onConfirm: () -> Void
+    let onCancel: () -> Void
+
+    private var totalBytes: UInt64 {
+        targets.reduce(UInt64(0)) { $0 &+ $1.sizeBytes }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Label(
+                    "Confirm safe cleanup (^[\(targets.count) cache](inflect: true))",
+                    systemImage: "checkmark.shield"
+                )
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(UnswapTone.safe.color)
+                Spacer()
+                Text(verbatim: cacheBytes(totalBytes))
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(targets.prefix(8)) { target in
+                    HStack(spacing: 6) {
+                        Text(target.guide.title).lineLimit(1).truncationMode(.tail)
+                        Spacer(minLength: 4)
+                        Text(verbatim: cacheBytes(target.sizeBytes))
+                            .foregroundStyle(.secondary).monospacedDigit()
+                    }
+                    .font(.caption2)
+                }
+                if targets.count > 8 {
+                    Text("And ^[\(targets.count - 8) more cache](inflect: true)")
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+            Text("Items move to macOS Trash so you can restore anytime. Caution caches are excluded.")
+                .font(.caption2).foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                Button("Move \(targets.count) to Trash", role: .destructive, action: onConfirm)
+                    .unswapProminentButtonStyle()
+                    .controlSize(.small)
+                    .accessibilityIdentifier(UnswapAccessibilityID.cachesCleanSafeConfirm)
+                Button("Cancel", action: onCancel)
+                    .unswapControlButtonStyle()
+                    .controlSize(.small)
+                    .keyboardShortcut(.cancelAction)
+                    .accessibilityIdentifier(UnswapAccessibilityID.cachesCleanSafeCancel)
+                Spacer()
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(UnswapTone.safe.calloutFill)
     }
 }

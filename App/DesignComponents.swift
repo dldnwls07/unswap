@@ -178,11 +178,31 @@ struct InspectorItem: View {
 
 // MARK: - Byte formatting
 
+/// Shared formatters: the class method builds a new `ByteCountFormatter` per call, and 3 s ticks format dozens
+/// of values. Main-actor isolated because `ByteCountFormatter` is not `Sendable`.
+@MainActor
+private enum ByteFormatters {
+    static let memory: ByteCountFormatter = {
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .memory
+        return formatter
+    }()
+
+    static let file: ByteCountFormatter = {
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        return formatter
+    }()
+}
+
+/// Memory sizes: binary units, as Activity Monitor shows them.
+@MainActor
 func guardianBytes(_ bytes: UInt64) -> String {
-    ByteCountFormatter.string(fromByteCount: Int64(clamping: bytes), countStyle: .memory)
+    ByteFormatters.memory.string(fromByteCount: Int64(clamping: bytes))
 }
 
 /// Disk sizes (caches): decimal units, as Finder shows them.
+@MainActor
 func cacheBytes(_ bytes: UInt64) -> String {
-    ByteCountFormatter.string(fromByteCount: Int64(clamping: bytes), countStyle: .file)
+    ByteFormatters.file.string(fromByteCount: Int64(clamping: bytes))
 }

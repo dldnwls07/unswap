@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Added a calm `Memory headroom` row at the top of Dashboard `Unswap status` with pressure badge, used/total and swap readout, compact `MemoryBreakdownBar`, and `View` link (keeping `This Mac` `Memory` focused on installed physical RAM).
+- Added a `Developer caches` glance row to the menu bar popover footer showing safe reclaimable size (or total / scanning state) and opening the Caches page.
+- Added `Sort` menu pickers to `Development processes` (`Ready first`, `Highest memory`, `Name`) and `Caches` (`Largest`, `Safety`, `Name`), plus `Reveal Working Folder in Finder`, `Copy Command`, and an inspector reveal icon button for existing working folders.
+- Added safe-only batch cache cleanup (`Clean safe (N)`) with a snapshotted 2-step inline confirmation banner (excluding caution/blocked caches), per-root revalidation through `CacheScanner.clean(rootID:)`, and semantic outcome reporting with `Open Trash`.
 - Added a calm 2-step confirmation strip for batch `Clean ready (N)` in both the menu bar popover and `Development processes`, listing target names, PIDs, and combined memory before revalidating and sending `SIGTERM`.
 - Added `Shift+Cmd+P` (`Pause Scanning` / `Resume Scanning`), `Option+Cmd+I` (`Toggle Inspector`), Help-menu `Report a Bug`, `Esc` cancel shortcuts for confirmation strips and onboarding skip, and `UnswapAccessibilityID` coverage across interactive controls.
 - `unswap-cli scan` prints a readable summary of detected development processes without `--json` (`--raw` and `--all` still require `--json`) (#25).
@@ -16,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Release workflow injects the git tag version into `UnswapCLIVersion.current`, verifies the built CLI `--version` output, and fails if the Release app contains `com.apple.security.get-task-allow`.
 
 ### Changed
+- Replaced Swift Charts with an interactive SwiftUI `Canvas` `MemorySparklineView` featuring subtle gridlines, gradient fill, endpoint halo, and hover crosshair inspection, removing `Charts.framework` from `Unswap.app`.
+- Cached `@MainActor` `ByteCountFormatter` instances for `guardianBytes` and `cacheBytes`, and throttled background disk-capacity polling to once every 30 s with immediate refreshes after cache cleanups.
 - Drove both process list rows and inspector verdicts directly from Core's `ProcessJudgment`, pinned `GuardianInspector` actions in a bottom safe-area inset, made the menu bar popover body scrollable within screen height, and displayed lifetime history totals from `recentWithSummary(limit: 50)` on the Dashboard.
 - Cached menu bar pressure dot images, isolated `MenuBarExtra` and sidebar views from 3 s polling, reserved stable chart height in `MemoryStatusView`, computed filtered lists once per render, moved breakdown palette colors into `UnswapTokens.MemoryPalette`, and raised Light `availableMemory` contrast to `white: 0.50`.
 - Polished EN pluralization, KO translations (including fixing the unsupported-version notice), VoiceOver labels/help text, post-cleanup measurement feedback, stale-settings hints, semantic banner tones with icons, `Open Trash`, and Onboarding/Settings guidance.

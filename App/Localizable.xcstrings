@@ -21,6 +21,16 @@
         }
       }
     },
+    "%@ safe": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 안전"
+          }
+        }
+      }
+    },
     "%@ safe to delete": {
       "localizations": {
         "ko": {
@@ -31,12 +41,22 @@
         }
       }
     },
-    "%@ used · Swap %@": {
+    "%@ · %lldm ago": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 사용 중 · 스왑 %@"
+            "value": "%1$@ · %2$lld분 전"
+          }
+        }
+      }
+    },
+    "%@ · now": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 방금 전"
           }
         }
       }
@@ -357,6 +377,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "이미 설치된 패키지는 그대로 동작하며, 향후 pip install 시 패키지를 다시 받습니다."
+          }
+        }
+      }
+    },
+    "And ^[%lld more cache](inflect: true)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "외 %lld개 더 있음"
           }
         }
       }
@@ -891,6 +921,16 @@
         }
       }
     },
+    "Clean safe (%lld)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "안전 항목 정리 (%lld)"
+          }
+        }
+      }
+    },
     "Cleaning…": {
       "localizations": {
         "ko": {
@@ -1101,12 +1141,32 @@
         }
       }
     },
+    "Confirm safe cleanup (^[%lld cache](inflect: true))": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "안전 캐시 정리 확인 (%lld개)"
+          }
+        }
+      }
+    },
     "Consistent with idle": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "유휴 상태를 뒷받침함"
+          }
+        }
+      }
+    },
+    "Copy Command Summary": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "명령어 요약 복사"
           }
         }
       }
@@ -1541,6 +1601,16 @@
         }
       }
     },
+    "Failed to move selected caches to Trash.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 캐시를 휴지통으로 이동하지 못했습니다."
+          }
+        }
+      }
+    },
     "Failed to stop PID %@.": {
       "localizations": {
         "ko": {
@@ -1721,6 +1791,16 @@
         }
       }
     },
+    "Highest memory": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리 높은 순"
+          }
+        }
+      }
+    },
     "History": {
       "localizations": {
         "ko": {
@@ -1851,6 +1931,16 @@
         }
       }
     },
+    "Items move to macOS Trash so you can restore anytime. Caution caches are excluded.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "항목은 macOS 휴지통으로 이동되므로 언제든 복원할 수 있습니다. 주의 캐시는 제외됩니다."
+          }
+        }
+      }
+    },
     "Its launching app exited (working folder: %@).": {
       "localizations": {
         "ko": {
@@ -1917,6 +2007,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Playwright가 테스트용으로 내려받은 대용량 Chromium·Firefox·WebKit 브라우저입니다."
+          }
+        }
+      }
+    },
+    "Largest": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "크기 큰 순"
           }
         }
       }
@@ -2071,6 +2171,16 @@
         }
       }
     },
+    "Memory headroom": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리 여유 공간"
+          }
+        }
+      }
+    },
     "Memory information is unavailable": {
       "localizations": {
         "ko": {
@@ -2131,6 +2241,16 @@
         }
       }
     },
+    "Move %lld to Trash": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld개 휴지통으로 이동"
+          }
+        }
+      }
+    },
     "Move this cache to Trash? You can put it back from Trash anytime.": {
       "localizations": {
         "ko": {
@@ -2171,6 +2291,26 @@
         }
       }
     },
+    "Moved ^[%lld cache](inflect: true) (%@) to Trash. Empty the Trash to free the space.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시 %1$lld개(%2$@)를 휴지통으로 이동했습니다. 공간을 확보하려면 휴지통을 비우세요."
+          }
+        }
+      }
+    },
+    "Moved ^[%lld cache](inflect: true) (%@) to Trash; %lld skipped or failed.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시 %1$lld개(%2$@)를 휴지통으로 이동했습니다. %3$lld개 건너뜀 또는 실패."
+          }
+        }
+      }
+    },
     "Moved to macOS Trash instead of permanent deletion, so you can restore it anytime.": {
       "localizations": {
         "ko": {
@@ -2187,6 +2327,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "휴지통으로 이동 중…"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이름"
           }
         }
       }
@@ -3141,6 +3291,16 @@
         }
       }
     },
+    "Ready first": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리 가능 우선"
+          }
+        }
+      }
+    },
     "Ready to clean": {
       "localizations": {
         "ko": {
@@ -3251,6 +3411,26 @@
         }
       }
     },
+    "Removed ^[%lld cache](inflect: true) (%@).": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시 %1$lld개(%2$@)를 삭제했습니다."
+          }
+        }
+      }
+    },
+    "Removed ^[%lld cache](inflect: true) (%@); %lld skipped or failed.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시 %1$lld개(%2$@)를 삭제했습니다. %3$lld개 건너뜀 또는 실패."
+          }
+        }
+      }
+    },
     "Report a Bug": {
       "localizations": {
         "ko": {
@@ -3341,6 +3521,26 @@
         }
       }
     },
+    "Reveal Working Folder in Finder": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finder에서 작업 폴더 열기"
+          }
+        }
+      }
+    },
+    "Reveal in Finder": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finder에서 열기"
+          }
+        }
+      }
+    },
     "Room available": {
       "localizations": {
         "ko": {
@@ -3407,6 +3607,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "안전하게 삭제할 수 있습니다 — 최근 24시간 내에 사용되었습니다."
+          }
+        }
+      }
+    },
+    "Safety": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "안전도 순"
           }
         }
       }
@@ -3481,6 +3691,16 @@
         }
       }
     },
+    "Scanning…": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스캔 중…"
+          }
+        }
+      }
+    },
     "Select a cache to see what it contains and whether it is safe to delete.": {
       "localizations": {
         "ko": {
@@ -3497,6 +3717,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "프로세스를 선택하면 무슨 일을 하는지, 정리해도 안전한지 확인할 수 있습니다."
+          }
+        }
+      }
+    },
+    "Selected caches were no longer eligible to clean.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 캐시는 더 이상 정리할 수 없는 상태입니다."
           }
         }
       }
@@ -3691,6 +3921,16 @@
         }
       }
     },
+    "Sort": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정렬"
+          }
+        }
+      }
+    },
     "Start at Mac login": {
       "localizations": {
         "ko": {
@@ -3841,6 +4081,16 @@
         }
       }
     },
+    "Swap %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스왑 %@"
+          }
+        }
+      }
+    },
     "Swap used": {
       "localizations": {
         "ko": {
@@ -3987,16 +4237,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "선택한 프로세스가 더 이상 정리 가능 상태가 아닙니다."
-          }
-        }
-      }
-    },
-    "Time": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "시각"
           }
         }
       }
