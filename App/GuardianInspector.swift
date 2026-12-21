@@ -274,11 +274,14 @@ struct GuardianProcessRow: View {
                 .lineLimit(1)
                 .layoutPriority(1)
             if !compact {
-                Text(verbatim: "PID \(process.id.pid)")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                    .monospacedDigit()
-                    .lineLimit(1)
+                ViewThatFits(in: .horizontal) {
+                    Text(verbatim: "PID \(process.id.pid)")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                    Color.clear.frame(width: 0, height: 0)
+                }
             }
             if !compact, let port = process.listeningPorts.first {
                 Text(verbatim: ":\(port)")
@@ -293,25 +296,32 @@ struct GuardianProcessRow: View {
     }
 
     private var subtitleLine: some View {
+        ViewThatFits(in: .horizontal) {
+            // Drop whole parts (launcher, project, count) instead of clipping each to "…".
+            ForEach([3, 2, 1, 0], id: \.self) { subtitleLine(detail: $0) }
+        }
+        .foregroundStyle(.secondary)
+        .font(.caption)
+    }
+
+    private func subtitleLine(detail: Int) -> some View {
         HStack(spacing: 4) {
             Text(process.match.tool.displayName)
-            if let parent = process.descriptor.parentName {
+            if detail >= 3, let parent = process.descriptor.parentName {
                 Text(verbatim: "·").accessibilityHidden(true)
                 Text(verbatim: parent)
             }
-            if !compact, let project = process.distinctProjectName {
+            if detail >= 2, !compact, let project = process.distinctProjectName {
                 Text(verbatim: "·").accessibilityHidden(true)
                 Text(verbatim: project)
             }
-            if process.childCount > 0 {
+            if detail >= 1, process.childCount > 0 {
                 Text(verbatim: "·").accessibilityHidden(true)
                 Text("\(process.processCount) processes")
             }
             Text(verbatim: "·").accessibilityHidden(true)
             Text(process.status)
         }
-        .foregroundStyle(.secondary)
-        .font(.caption)
         .lineLimit(1)
     }
 }

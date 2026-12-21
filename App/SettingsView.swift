@@ -60,7 +60,7 @@ struct AppSettingsView: View {
             Section("Background") {
                 BackgroundModePicker(selection: backgroundModeBinding)
             }
-            Section("Cleanup criteria") {
+            Section {
                 LabeledContent("Idle threshold") {
                     HStack(spacing: 6) {
                         // Typed values are clamped to IdlePolicy.idleMinutesRange on commit and save.
@@ -84,15 +84,18 @@ struct AppSettingsView: View {
                             .labelsHidden()
                     }
                 }
-                let minIdle = IdlePolicy.idleMinutesRange.lowerBound
-                let maxIdle = IdlePolicy.idleMinutesRange.upperBound
-                Text("Valid range: \(minIdle)–\(maxIdle) min.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                Text(
-                    "Applies to Gradle and Kotlin only. Unswap counts from when it started observing the process."
-                )
-                .foregroundStyle(.secondary)
+            } header: {
+                Text("Cleanup criteria")
+            } footer: {
+                // Same footer style as Automatic cleanup, so hints never read as settings.
+                VStack(alignment: .leading, spacing: 2) {
+                    let minIdle = IdlePolicy.idleMinutesRange.lowerBound
+                    let maxIdle = IdlePolicy.idleMinutesRange.upperBound
+                    Text("Valid range: \(minIdle)–\(maxIdle) min.")
+                    Text(
+                        "Applies to Gradle and Kotlin only. Unswap counts from when it started observing the process."
+                    )
+                }
             }
             Section {
                 Toggle("Clean idle Gradle and Kotlin daemons automatically", isOn: Binding(

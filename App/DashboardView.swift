@@ -130,7 +130,10 @@ private extension DashboardView {
             VStack(alignment: .trailing, spacing: 4) {
                 HStack(spacing: 6) {
                     StatusPill(stats.pressure.title, tone: stats.pressure.tone, compact: true)
-                    Text("\(guardianBytes(stats.usedBytes)) of \(guardianBytes(stats.totalBytes))")
+                    // A "headroom" row shows what is free; used-of-total read as free space here.
+                    let available = stats.breakdown?.availableBytes
+                        ?? stats.totalBytes - min(stats.usedBytes, stats.totalBytes)
+                    Text("\(guardianBytes(available)) available of \(guardianBytes(stats.totalBytes))")
                         .monospacedDigit()
                         .lineLimit(1)
                 }

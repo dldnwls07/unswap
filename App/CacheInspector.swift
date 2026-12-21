@@ -293,7 +293,7 @@ private extension CacheInspectorPane {
         guard entry.verdict == .safe, hasNotice, recency == .recent else {
             return entry.verdict.headline
         }
-        return "Safe to delete — used in the last 24 hours."
+        return "Safe to delete, but used in the last 24 hours."
     }
 
     func recencyOrSizeNotice(for entry: CacheEntryStatus, recency: CacheUsageRecency) -> LocalizedStringKey? {

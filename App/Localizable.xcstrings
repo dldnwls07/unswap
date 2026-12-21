@@ -3601,12 +3601,12 @@
         }
       }
     },
-    "Safe to delete — used in the last 24 hours.": {
+    "Safe to delete, but used in the last 24 hours.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "안전하게 삭제할 수 있습니다 — 최근 24시간 내에 사용되었습니다."
+            "value": "안전하게 삭제할 수 있지만, 최근 24시간 안에 사용됐습니다."
           }
         }
       }

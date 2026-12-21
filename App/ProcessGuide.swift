@@ -71,8 +71,11 @@ struct ProcessGuideView: View {
         verdictCallout()
         Divider()
         explanationSection()
-        Divider()
-        evidenceSection()
+        // Detect-only rows carry no idle evidence; the callout above already says why.
+        if process.cleanupTool || !process.evidence.isEmpty {
+            Divider()
+            evidenceSection()
+        }
     }
 
     private func verdictCallout() -> some View {
