@@ -163,6 +163,10 @@ unswap-cli --help | -h | help | --version | -v
 | `caches` | List discovered allow-listed developer caches (`--json` for structured output), or move one to Trash with `caches clean <id> [--dry-run]`. |
 | `watch` | Stream periodic process scans (line-buffered stdout for reliable redirection; `--interval`, `--count`, `--json`). |
 
+### Coding agent skill
+
+[`skills/unswap/SKILL.md`](skills/unswap/SKILL.md) teaches a coding agent (Claude Code, Codex and others that read `SKILL.md`) to answer "why is my Mac swapping?" with `unswap-cli`. It reads first, dry-runs before any cleanup, cleans only what you approve, and never falls back to `kill` or `rm`. For Claude Code, copy the folder to `~/.claude/skills/unswap/`. It needs `unswap-cli` on your `PATH`.
+
 ---
 
 ## Keyboard Shortcuts
