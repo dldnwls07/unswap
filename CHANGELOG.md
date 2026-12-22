@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Launching app names drop helper and version-folder names (`Cursor Helper (Plugin)` → `Cursor`, `…/claude/versions/2.1.0` → `claude`), and `uv` counts as a wrapper, so a server started through it shows the app behind it.
 
+### Security
+- A server started from a URL or a path (`uvx --from git+https://<token>@…`, `npx /Users/…`) was named after that whole value in the app, `unswap-cli scan --json` and `explain`, which could show a token or a home folder. Only the package name is shown now. The same goes for `--server`, `--mode` and `--name` values that are URLs or look like secrets, and for Python or Node code and arguments passed inline (`python3 -Ic …`, `node - …`). If you shared such output from v0.5.0 or earlier, check it and replace any token in it.
+
 ## [0.5.0] - 2026-12-22
 
 ### Added
