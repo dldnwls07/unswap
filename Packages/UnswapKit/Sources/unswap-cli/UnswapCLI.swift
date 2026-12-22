@@ -116,7 +116,7 @@ enum CommandError: Error, Equatable, CustomStringConvertible {
 
 enum UnswapCLIVersion {
     // Release builds inject the git tag version (without leading "v") into this constant.
-    static let current = "0.5.0"
+    static let current = "0.6.0"
 }
 
 enum CLICommand: Equatable {
