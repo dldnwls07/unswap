@@ -23,6 +23,8 @@ public struct CacheCleanupSink: Sendable {
     public let home: String
     public let excludedPaths: [String]
     public let gradleOwnerProbe: @Sendable () async -> OwnerPresence
+    /// Owners other than Gradle. Unwired callers refuse those roots (`CacheOwner.unverifiedProbe`).
+    public let toolOwnerProbe: @Sendable (CacheOwner) async -> OwnerPresence
     public let beforeMutationRecheck: @Sendable (String) -> Void
 
     public init(
@@ -30,12 +32,14 @@ public struct CacheCleanupSink: Sendable {
         home: String,
         excludedPaths: [String] = [],
         gradleOwnerProbe: @escaping @Sendable () async -> OwnerPresence,
+        toolOwnerProbe: @escaping @Sendable (CacheOwner) async -> OwnerPresence = CacheOwner.unverifiedProbe,
         beforeMutationRecheck: @escaping @Sendable (String) -> Void = { _ in }
     ) {
         self.fileSystem = fileSystem
         self.home = home
         self.excludedPaths = excludedPaths
         self.gradleOwnerProbe = gradleOwnerProbe
+        self.toolOwnerProbe = toolOwnerProbe
         self.beforeMutationRecheck = beforeMutationRecheck
     }
 
@@ -196,8 +200,9 @@ public struct CacheCleanupSink: Sendable {
         guard !fileSystem.hasSymlinkBelowHome(path, home: normalizedHome) else { return .symlinkInPath }
         guard !fileSystem.isProtectedFromDeletion(atPath: path) else { return .systemProtected }
 
-        if root.requiresGradleAbsent {
-            switch await gradleOwnerProbe() {
+        if let owner = root.owner {
+            let presence = owner == .gradle ? await gradleOwnerProbe() : await toolOwnerProbe(owner)
+            switch presence {
             case .absent: return nil
             case .present(let info): return .ownerActive(info)
             case .unknown(let reason): return .ownerUnknown(reason)

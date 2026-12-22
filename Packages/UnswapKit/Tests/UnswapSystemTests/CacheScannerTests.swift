@@ -340,3 +340,31 @@ private final class RecordingTrashGuard: FileSystemGuard, Sendable {
     #expect(await scanner.clean(rootID: "partial-downloads-xdg") == .cleaned(entry.root, trashed: true))
     #expect(Set(fileGuard.trashedPaths) == Set(abandoned.map(\.path)))
 }
+
+@Test func partialDownloadSweepDoesNotCountFilesInsideOtherCatalogRoots() async throws {
+    let baseTemp = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+    let fakeHome = baseTemp.appendingPathComponent("unswap-partial-overlap-\(UUID())", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: fakeHome) }
+    // ~/.cache/uv is its own root and is measured and cleaned whole, so the sweep must skip it.
+    let uvDir = fakeHome.appendingPathComponent(".cache/uv/wheels", isDirectory: true)
+    let otherDir = fakeHome.appendingPathComponent(".cache/ruflo/onnx", isDirectory: true)
+    try FileManager.default.createDirectory(at: uvDir, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: otherDir, withIntermediateDirectories: true)
+    let twoHoursAgo = Date().addingTimeInterval(-2 * 3600)
+    let insideUV = uvDir.appendingPathComponent("pkg.whl.tmp.11.a")
+    let outside = otherDir.appendingPathComponent("model.onnx.tmp.12.b")
+    for url in [insideUV, outside] {
+        try Data(repeating: 0xAB, count: 4096).write(to: url)
+        try FileManager.default.setAttributes([.modificationDate: twoHoursAgo], ofItemAtPath: url.path)
+    }
+
+    let fileGuard = RecordingTrashGuard()
+    let scanner = CacheScanner(fileSystem: fileGuard, home: fakeHome.path, gradleOwnerProbe: { .absent })
+    let entries = await scanner.scan()
+    let sweep = try #require(entries.first { $0.id == "partial-downloads-xdg" })
+    #expect(sweep.fileCount == 1)
+    #expect(entries.contains { $0.id == "uv-xdg" })
+
+    #expect(await scanner.clean(rootID: "partial-downloads-xdg") == .cleaned(sweep.root, trashed: true))
+    #expect(fileGuard.trashedPaths == [outside.path])
+}

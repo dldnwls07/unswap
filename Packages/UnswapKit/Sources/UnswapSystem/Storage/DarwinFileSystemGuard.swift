@@ -115,6 +115,21 @@ public struct DarwinFileSystemGuard: FileSystemGuard, Sendable {
         try FileManager.default.removeItem(atPath: path)
     }
 
+    /// Reads argv only for the owner's candidate executables (`CacheOwner.executableNames`).
+    public static func liveToolOwnerProbe(
+        source: LibprocSource = LibprocSource()
+    ) -> @Sendable (CacheOwner) async -> OwnerPresence {
+        { owner in
+            let names = owner.executableNames
+            do {
+                let snapshots = try await source.snapshot(argvFor: ArgvSelector { names.contains($0.lowercased()) })
+                return owner.state(from: snapshots)
+            } catch {
+                return .unknown(error.localizedDescription)
+            }
+        }
+    }
+
     public static func liveGradleOwnerProbe(
         source: LibprocSource = LibprocSource()
     ) -> @Sendable () async -> OwnerPresence {

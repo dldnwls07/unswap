@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Added Xcode DerivedData, iOS and watchOS DeviceSupport (caution, unchecked by default), npm (`~/.npm/_cacache`), Yarn 1 and Homebrew download caches (34 → 40 roots). Each is blocked while its tool runs and when Unswap cannot tell: Xcode, `xcodebuild` or its build service; npm or npx installing (recognized by npm's rewritten process title; an `npm exec` that already launched its package does not block); Yarn; or `brew`. Xcode Archives stay out because they hold shipped builds and dSYMs.
+
+### Fixed
+- The abandoned partial download sweep no longer counts files inside other cache roots under `~/.cache` (such as `~/.cache/uv`), which added them to the reclaimable total twice.
+
 ## [0.2.0] - 2026-12-22
 
 ### Added
