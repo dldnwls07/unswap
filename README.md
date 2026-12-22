@@ -130,7 +130,7 @@ Unswap scans only these 34 allow-listed roots under your home directory (`~/`):
 | Dart / Flutter | `Pub` | `~/.pub-cache/{hosted,git}` *(unchecked by default)* | Caution | Manual reinstall |
 | .NET | `NuGet` | `~/.local/share/NuGet/http-cache` *(unchecked by default)* | Safe | Auto-rebuilds |
 | .NET | `NuGet` | `~/.nuget/packages` *(unchecked by default)* | Caution | May contain local artifacts |
-| Any | Abandoned partial downloads | `~/.cache`, `~/.npm/_npx` *(only `*.tmp.<pid>.<id>`, `*.incomplete`, `*.part`, `*.partial` files untouched for 1 hour; the folders themselves are never moved)* | Safe | Re-downloaded when needed |
+| Any | Abandoned partial downloads | `~/.cache`, `~/.npm/_npx` *(only `*.tmp.<pid>.<id>` files untouched for 1 hour; the folders themselves are never moved)* | Safe | Re-downloaded when needed |
 
 Protected credential, auth, and ML model cache paths (`.npmrc`, `.netrc`, `.pypirc`, `.ssh`, `.gnupg`, `.aws`, `.aws/cli/cache`, `.yarn/berry/cache`, `.jupyter/runtime`, `.cache/huggingface`, `.cache/torch`, `.cache/tensorflow`, `.cache/wandb`) are explicitly excluded and never scanned or modified.
 

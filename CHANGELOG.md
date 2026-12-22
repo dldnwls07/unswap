@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Added an abandoned partial download sweep for `~/.cache` and `~/.npm/_npx`: files named like `*.tmp.<pid>.<id>`, `*.incomplete`, `*.part`, or `*.partial` that nobody wrote to for an hour are measured and moved to Trash one by one, each rechecked first, while the folders and protected caches such as `~/.cache/huggingface` stay untouched. This catches downloaders killed by a timeout that retry on every run and pile up partial files.
+- Added an abandoned partial download sweep for `~/.cache` and `~/.npm/_npx`: files named like `*.tmp.<pid>.<id>` that nobody wrote to for an hour are measured and moved to Trash one by one, each rechecked first, while the folders and protected caches such as `~/.cache/huggingface` stay untouched. This catches downloaders killed by a timeout that retry on every run and pile up partial files.
 - Added a calm `Memory headroom` row at the top of Dashboard `Unswap status` with pressure badge, used/total and swap readout, compact `MemoryBreakdownBar`, and `View` link (keeping `This Mac` `Memory` focused on installed physical RAM).
 - Added a `Developer caches` glance row to the menu bar popover footer showing safe reclaimable size (or total / scanning state) and opening the Caches page.
 - Added `Sort` menu pickers to `Development processes` (`Ready first`, `Highest memory`, `Name`) and `Caches` (`Largest`, `Safety`, `Name`), plus `Reveal Working Folder in Finder`, `Copy Command`, and an inspector reveal icon button for existing working folders.

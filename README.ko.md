@@ -128,7 +128,7 @@ Unswap은 홈 디렉터리(`~/`) 아래의 허용 목록 34개 경로만 스캔�
 | Dart / Flutter | `Pub` | `~/.pub-cache/{hosted,git}` *(기본 미선택)* | 주의 | 수동 재설치 필요 |
 | .NET | `NuGet` | `~/.local/share/NuGet/http-cache` *(기본 미선택)* | 안전 | 자동 재생성 |
 | .NET | `NuGet` | `~/.nuget/packages` *(기본 미선택)* | 주의 | 로컬 아티팩트 포함 가능 |
-| 공통 | 중단된 다운로드 조각 | `~/.cache`, `~/.npm/_npx` *(1시간 동안 변화 없는 `*.tmp.<pid>.<id>`, `*.incomplete`, `*.part`, `*.partial` 파일만, 폴더 자체는 옮기지 않음)* | 안전 | 필요하면 다시 받음 |
+| 공통 | 중단된 다운로드 조각 | `~/.cache`, `~/.npm/_npx` *(1시간 동안 변화 없는 `*.tmp.<pid>.<id>` 파일만, 폴더 자체는 옮기지 않음)* | 안전 | 필요하면 다시 받음 |
 
 인증·자격 증명 및 ML 모델 캐시 경로(`.npmrc`, `.netrc`, `.pypirc`, `.ssh`, `.gnupg`, `.aws`, `.aws/cli/cache`, `.yarn/berry/cache`, `.jupyter/runtime`, `.cache/huggingface`, `.cache/torch`, `.cache/tensorflow`, `.cache/wandb`)는 명시적으로 제외되어 스캔하거나 수정하지 않습니다.
 
