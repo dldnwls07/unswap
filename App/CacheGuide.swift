@@ -102,7 +102,7 @@ enum CacheGuideCatalog {
         registerNodeAndElectron(into: &entries)
         registerCargo(into: &entries)
         registerCautionCaches(into: &entries)
-        registerPartialDownloads(into: &entries)
+        registerAddedCaches(into: &entries)
         return entries
     }()
 
@@ -366,12 +366,12 @@ extension CacheRefusalReason {
         switch self {
         case .ownerActive(let detail):
             detail.isEmpty
-                ? "Blocked: Gradle process is active"
-                : "Blocked: Gradle process is active (\(detail))"
+                ? "Blocked: the tool using this cache is running"
+                : "Blocked: the tool using this cache is running (\(detail))"
         case .ownerUnknown(let detail):
             detail.isEmpty
-                ? "Blocked: cannot verify Gradle status"
-                : "Blocked: cannot verify Gradle status (\(detail))"
+                ? "Blocked: cannot verify that the tool using this cache is stopped"
+                : "Blocked: cannot verify that the tool using this cache is stopped (\(detail))"
         case .symlinkInPath: "Blocked: symlink in path"
         case .systemProtected: "Blocked: protected by macOS"
         case .excludedByUser: "Blocked: excluded in settings"
@@ -385,8 +385,8 @@ extension CacheRefusalReason {
 
     var shortReason: LocalizedStringKey {
         switch self {
-        case .ownerActive: "Gradle process is active"
-        case .ownerUnknown: "Cannot verify Gradle status"
+        case .ownerActive: "Tool using this cache is running"
+        case .ownerUnknown: "Cannot verify the tool is stopped"
         case .symlinkInPath: "Symlink in path"
         case .systemProtected: "Protected by macOS"
         case .excludedByUser: "Excluded in settings"

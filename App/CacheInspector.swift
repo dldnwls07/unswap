@@ -157,7 +157,7 @@ struct CacheInspectorPane: View {
             Text("Safety checks")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-            ForEach(CacheSafetyCheck.allCases.filter { $0 != .ownerAbsent || entry.root.requiresGradleAbsent },
+            ForEach(CacheSafetyCheck.allCases.filter { $0 != .ownerAbsent || entry.root.owner != nil },
                     id: \.self) { check in
                 safetyCheckRow(check, outcome: check.outcome(for: entry.refusalReason), refusal: entry.refusalReason)
             }
@@ -228,7 +228,7 @@ private extension CacheInspectorPane {
                 StoppingIndicator().motionActionTransition()
             } else if entry.canClean {
                 trashActionControls(for: entry)
-            } else if case .ownerActive = entry.refusalReason {
+            } else if case .ownerActive = entry.refusalReason, entry.root.owner == .gradle {
                 Button("Open Development Processes", action: onOpenProcesses)
                     .unswapControlButtonStyle()
                     .accessibilityIdentifier(UnswapAccessibilityID.cacheInspectorOpenProcesses)
@@ -325,7 +325,7 @@ private extension CacheSafetyCheck {
         case .notSensitive: "Excludes source code and credential files"
         case .allowListed: "Allow-listed developer cache path"
         case .realFolder: "Verified real folder (not a symlink)"
-        case .ownerAbsent: "No active Gradle process running"
+        case .ownerAbsent: "Tool using this cache is not running"
         }
     }
 
@@ -334,7 +334,7 @@ private extension CacheSafetyCheck {
         case .notSensitive: passedTitle  // the first check always runs
         case .allowListed: "Not checked: allow-listed path"
         case .realFolder: "Not checked: real folder"
-        case .ownerAbsent: "Not checked: Gradle status"
+        case .ownerAbsent: "Not checked: tool status"
         }
     }
 }

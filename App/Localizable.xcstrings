@@ -591,42 +591,22 @@
         }
       }
     },
-    "Blocked: Gradle process is active": {
+    "Blocked: cannot verify that the tool using this cache is stopped": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단됨: Gradle 프로세스가 실행 중입니다"
+            "value": "차단됨: 이 캐시를 쓰는 도구가 꺼졌는지 확인할 수 없습니다"
           }
         }
       }
     },
-    "Blocked: Gradle process is active (%@)": {
+    "Blocked: cannot verify that the tool using this cache is stopped (%@)": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "차단됨: Gradle 프로세스가 실행 중입니다 (%@)"
-          }
-        }
-      }
-    },
-    "Blocked: cannot verify Gradle status": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "차단됨: Gradle 상태를 확인할 수 없습니다"
-          }
-        }
-      }
-    },
-    "Blocked: cannot verify Gradle status (%@)": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "차단됨: Gradle 상태를 확인할 수 없습니다 (%@)"
+            "value": "차단됨: 이 캐시를 쓰는 도구가 꺼졌는지 확인할 수 없습니다 (%@)"
           }
         }
       }
@@ -681,6 +661,36 @@
         }
       }
     },
+    "Blocked: the tool using this cache is running": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단됨: 이 캐시를 쓰는 도구가 실행 중입니다"
+          }
+        }
+      }
+    },
+    "Blocked: the tool using this cache is running (%@)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "차단됨: 이 캐시를 쓰는 도구가 실행 중입니다 (%@)"
+          }
+        }
+      }
+    },
+    "Bottles and source archives Homebrew downloaded for installs and upgrades.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Homebrew가 설치와 업그레이드를 위해 받아 둔 bottle과 소스 압축 파일입니다."
+          }
+        }
+      }
+    },
     "Browser tests will fail until you manually run npx playwright install.": {
       "localizations": {
         "ko": {
@@ -697,6 +707,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "빌드 캐시"
+          }
+        }
+      }
+    },
+    "Build products, indexes, and logs Xcode creates for each project.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcode가 프로젝트마다 만드는 빌드 결과물, 인덱스, 로그입니다."
           }
         }
       }
@@ -791,12 +811,12 @@
         }
       }
     },
-    "Cannot verify Gradle status": {
+    "Cannot verify the tool is stopped": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gradle 상태 확인 불가"
+            "value": "도구 종료 확인 불가"
           }
         }
       }
@@ -1511,6 +1531,16 @@
         }
       }
     },
+    "Downloaded package tarballs and metadata that npm keeps in ~/.npm/_cacache.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "npm이 ~/.npm/_cacache에 보관하는 패키지 압축 파일과 메타데이터입니다."
+          }
+        }
+      }
+    },
     "Electron binary cache": {
       "localizations": {
         "ko": {
@@ -1791,16 +1821,6 @@
         }
       }
     },
-    "Gradle process is active": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gradle 프로세스 실행 중"
-          }
-        }
-      }
-    },
     "Gradle wrapper distributions": {
       "localizations": {
         "ko": {
@@ -1837,6 +1857,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "기록"
+          }
+        }
+      }
+    },
+    "Homebrew download cache": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Homebrew 다운로드 캐시"
+          }
+        }
+      }
+    },
+    "Homebrew downloads a file again only if it needs it. Blocked while brew runs.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "필요할 때만 Homebrew가 파일을 다시 받습니다. brew가 실행 중이면 정리하지 않습니다."
           }
         }
       }
@@ -1947,6 +1987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "설치된 NuGet 패키지, 프로젝트 파일, .NET SDK는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Installed formulae, casks, and your Homebrew prefix stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설치된 formula, cask, Homebrew 설치 폴더는 그대로 둡니다."
           }
         }
       }
@@ -2461,16 +2511,6 @@
         }
       }
     },
-    "No active Gradle process running": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "실행 중인 Gradle 프로세스 없음"
-          }
-        }
-      }
-    },
     "No active build workers": {
       "localizations": {
         "ko": {
@@ -2591,16 +2631,6 @@
         }
       }
     },
-    "Not checked: Gradle status": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "확인 안 함: Gradle 상태"
-          }
-        }
-      }
-    },
     "Not checked: allow-listed path": {
       "localizations": {
         "ko": {
@@ -2617,6 +2647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "확인 안 함: 실제 폴더"
+          }
+        }
+      }
+    },
+    "Not checked: tool status": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "확인 안 함: 도구 상태"
           }
         }
       }
@@ -2881,6 +2921,16 @@
         }
       }
     },
+    "Package cache of Yarn 1 (classic). Yarn 2+ keeps its cache elsewhere and stays untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yarn 1(classic)의 패키지 캐시입니다. Yarn 2 이상은 캐시를 다른 곳에 두며 건드리지 않습니다."
+          }
+        }
+      }
+    },
     "Package download cache": {
       "localizations": {
         "ko": {
@@ -3111,6 +3161,26 @@
         }
       }
     },
+    "Project node_modules, package-lock.json, ~/.npmrc, and npx environments stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트 node_modules, package-lock.json, ~/.npmrc, npx 실행 환경은 그대로 둡니다."
+          }
+        }
+      }
+    },
+    "Project node_modules, yarn.lock, and Yarn 2+ caches stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트 node_modules, yarn.lock, Yarn 2 이상의 캐시는 그대로 둡니다."
+          }
+        }
+      }
+    },
     "Project pom.xml files, ~/.m2/settings.xml, and source code stay untouched.": {
       "localizations": {
         "ko": {
@@ -3197,6 +3267,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "프로젝트 target 폴더, Cargo.lock, ~/.cargo/bin 도구, 소스 코드는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Projects, Archives, and the devices themselves stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트, Archives, 기기 자체는 그대로 둡니다."
+          }
+        }
+      }
+    },
+    "Projects, source code, Archives, signing certificates, and simulators stay untouched.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로젝트, 소스 코드, Archives, 서명 인증서, 시뮬레이터는 그대로 둡니다."
           }
         }
       }
@@ -3377,6 +3467,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 확보"
+          }
+        }
+      }
+    },
+    "Recopied when a device on that OS version connects. Old versions' crash logs lose symbols.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "그 OS 버전의 기기를 연결하면 다시 복사됩니다. 지난 버전의 크래시 로그는 심볼을 잃습니다."
           }
         }
       }
@@ -4171,6 +4271,16 @@
         }
       }
     },
+    "Symbol files Xcode copies from each iPhone or iPad you connect, one folder per OS version.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결한 iPhone이나 iPad에서 Xcode가 OS 버전마다 복사해 온 심볼 파일입니다."
+          }
+        }
+      }
+    },
     "Symlink in path": {
       "localizations": {
         "ko": {
@@ -4237,6 +4347,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "새 데몬이 시작되는 동안 다음 Kotlin 컴파일이 더 오래 걸릴 수 있습니다."
+          }
+        }
+      }
+    },
+    "The next build and indexing take longer once. Blocked while Xcode or xcodebuild runs.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 빌드와 인덱싱이 한 번 더 오래 걸립니다. Xcode나 xcodebuild가 실행 중이면 정리하지 않습니다."
           }
         }
       }
@@ -4367,6 +4487,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "보호된 도구 또는 프로세스입니다"
+          }
+        }
+      }
+    },
+    "Tool using this cache is not running": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시를 쓰는 도구가 실행 중이 아님"
+          }
+        }
+      }
+    },
+    "Tool using this cache is running": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시를 쓰는 도구 실행 중"
           }
         }
       }
@@ -4821,12 +4961,42 @@
         }
       }
     },
+    "Xcode DerivedData": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcode DerivedData"
+          }
+        }
+      }
+    },
     "Xcode, project .build folders, Package.resolved, and source code stay untouched.": {
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
             "value": "Xcode, 프로젝트 .build 폴더, Package.resolved, 소스 코드는 그대로 유지됩니다."
+          }
+        }
+      }
+    },
+    "Yarn downloads packages again on the next install. Blocked while Yarn runs.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 설치 때 Yarn이 패키지를 다시 받습니다. Yarn이 실행 중이면 정리하지 않습니다."
+          }
+        }
+      }
+    },
+    "Yarn package cache": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yarn 패키지 캐시"
           }
         }
       }
@@ -5031,6 +5201,16 @@
         }
       }
     },
+    "iOS device support files": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 기기 지원 파일"
+          }
+        }
+      }
+    },
     "macOS %@": {
       "localizations": {
         "ko": {
@@ -5067,6 +5247,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "node-gyp 헤더 캐시 (~/.cache)"
+          }
+        }
+      }
+    },
+    "npm downloads packages again on the next install. Blocked while npm or npx runs.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다음 설치 때 npm이 패키지를 다시 받습니다. npm이나 npx가 실행 중이면 정리하지 않습니다."
+          }
+        }
+      }
+    },
+    "npm package cache": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "npm 패키지 캐시"
           }
         }
       }
@@ -5117,6 +5317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "uv 패키지 캐시 (~/.cache)"
+          }
+        }
+      }
+    },
+    "watchOS device support files": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "watchOS 기기 지원 파일"
           }
         }
       }

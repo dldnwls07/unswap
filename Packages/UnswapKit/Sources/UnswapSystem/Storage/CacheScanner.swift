@@ -65,17 +65,43 @@ public struct CacheScanner: Sendable {
     public let home: String
     public let excludedPaths: [String]
     public let gradleOwnerProbe: @Sendable () async -> OwnerPresence
+    public let toolOwnerProbe: @Sendable (CacheOwner) async -> OwnerPresence
 
     public init(
         fileSystem: any FileSystemGuard = DarwinFileSystemGuard(),
         home: String = NSHomeDirectory(),
         excludedPaths: [String] = [],
-        gradleOwnerProbe: @escaping @Sendable () async -> OwnerPresence = DarwinFileSystemGuard.liveGradleOwnerProbe()
+        gradleOwnerProbe: @escaping @Sendable () async -> OwnerPresence = DarwinFileSystemGuard.liveGradleOwnerProbe(),
+        toolOwnerProbe: @escaping @Sendable (CacheOwner) async -> OwnerPresence =
+            DarwinFileSystemGuard.liveToolOwnerProbe()
     ) {
         self.fileSystem = fileSystem
         self.home = home
         self.excludedPaths = excludedPaths
         self.gradleOwnerProbe = gradleOwnerProbe
+        self.toolOwnerProbe = toolOwnerProbe
+    }
+
+    /// A sink whose owner probes answer from one process listing per owner, taken once for this scan and
+    /// only for owners whose cache exists. Cleanup itself always probes again.
+    private func snapshotSink(for roots: [DevToolCacheRoot], home: String) async -> CacheCleanupSink {
+        let gradleState: OwnerPresence = roots.contains(where: \.requiresGradleAbsent)
+            ? await gradleOwnerProbe()
+            : .absent
+        var toolStates: [CacheOwner: OwnerPresence] = [:]
+        for root in roots {
+            guard let owner = root.owner, owner != .gradle, toolStates[owner] == nil,
+                  fileSystem.exists(atPath: "\(home)/\(root.relativePath)") else { continue }
+            toolStates[owner] = await toolOwnerProbe(owner)
+        }
+        let cachedToolStates = toolStates
+        return CacheCleanupSink(
+            fileSystem: fileSystem,
+            home: home,
+            excludedPaths: excludedPaths,
+            gradleOwnerProbe: { gradleState },
+            toolOwnerProbe: { cachedToolStates[$0] ?? .unknown("\($0.displayName) status not checked") }
+        )
     }
 
     /// Scans existing allow-listed cache roots without descending into symlinks or spawning subprocesses.
@@ -85,15 +111,7 @@ public struct CacheScanner: Sendable {
             return []
         }
 
-        let cachedGradleState: OwnerPresence = roots.contains(where: \.requiresGradleAbsent)
-            ? await gradleOwnerProbe()
-            : .absent
-        let sink = CacheCleanupSink(
-            fileSystem: fileSystem,
-            home: normalizedHome,
-            excludedPaths: excludedPaths,
-            gradleOwnerProbe: { cachedGradleState }
-        )
+        let sink = await snapshotSink(for: roots, home: normalizedHome)
 
         let now = Date()
         var entries: [CacheEntryStatus] = []
@@ -154,7 +172,8 @@ public struct CacheScanner: Sendable {
             fileSystem: fileSystem,
             home: normalizedHome,
             excludedPaths: excludedPaths,
-            gradleOwnerProbe: gradleOwnerProbe
+            gradleOwnerProbe: gradleOwnerProbe,
+            toolOwnerProbe: toolOwnerProbe
         )
         let path = "\(normalizedHome)/\(root.relativePath)"
         if root.partialDownloadsOnly {
@@ -323,6 +342,9 @@ extension CacheScanner {
         var latestModified: Date?
         var paths: [String] = []
         var entryCount = 0
+        let ownRootPaths = Set(DevToolCacheCatalog.roots.filter { !$0.partialDownloadsOnly }.map {
+            "\(home)/\($0.relativePath)"
+        })
 
         while let entryPointer = fts_read(tree) {
             entryCount &+= 1
@@ -333,7 +355,9 @@ extension CacheScanner {
                   let cEntryPath = entry.fts_path else { continue }
             let entryPath = String(cString: cEntryPath)
             if info == FTS_D {
-                if DevToolCacheCatalog.isSensitivePath(entryPath, home: home) {
+                // Other catalog roots are measured and cleaned whole; counting their files here too would
+                // add them to the total twice.
+                if DevToolCacheCatalog.isSensitivePath(entryPath, home: home) || ownRootPaths.contains(entryPath) {
                     fts_set(tree, entryPointer, FTS_SKIP)
                 }
                 continue

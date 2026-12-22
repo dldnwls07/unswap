@@ -44,7 +44,9 @@ public struct DevToolCacheRoot: Hashable, Sendable {
     public let safetyLevel: CacheSafetyLevel
     public let recoveryMode: CacheRecoveryMode
     public let selectedByDefault: Bool
-    public let requiresGradleAbsent: Bool
+    /// Tool that must not be running while this root is cleaned (see `CacheOwner`).
+    public let owner: CacheOwner?
+    public var requiresGradleAbsent: Bool { owner == .gradle }
     public let trashPreferred: Bool
     /// Cleanup moves only abandoned partial downloads inside the root (see `PartialDownloadRule`), never
     /// the root itself, because the rest of the folder belongs to tools that may still need it.
@@ -58,7 +60,7 @@ public struct DevToolCacheRoot: Hashable, Sendable {
         safetyLevel: CacheSafetyLevel = .safe,
         recoveryMode: CacheRecoveryMode = .automatic,
         selectedByDefault: Bool = true,
-        requiresGradleAbsent: Bool = false,
+        owner: CacheOwner? = nil,
         trashPreferred: Bool = true,
         partialDownloadsOnly: Bool = false
     ) {
@@ -69,7 +71,7 @@ public struct DevToolCacheRoot: Hashable, Sendable {
         self.safetyLevel = safetyLevel
         self.recoveryMode = recoveryMode
         self.selectedByDefault = selectedByDefault
-        self.requiresGradleAbsent = requiresGradleAbsent
+        self.owner = owner
         self.trashPreferred = trashPreferred
         self.partialDownloadsOnly = partialDownloadsOnly
     }
@@ -128,7 +130,7 @@ public enum DevToolCacheCatalog {
             category: .buildCache,
             safetyLevel: .safe,
             recoveryMode: .automatic,
-            requiresGradleAbsent: true
+            owner: .gradle
         ),
         DevToolCacheRoot(
             id: "gradle-wrapper",
@@ -137,7 +139,7 @@ public enum DevToolCacheCatalog {
             category: .toolBinary,
             safetyLevel: .safe,
             recoveryMode: .automatic,
-            requiresGradleAbsent: true
+            owner: .gradle
         ),
         DevToolCacheRoot(
             id: "cargo-registry-cache", relativePath: ".cargo/registry/cache",
@@ -248,6 +250,33 @@ public enum DevToolCacheCatalog {
             selectedByDefault: false
         ),
         DevToolCacheRoot(
+            id: "npm-cache", tool: .node, relativePath: ".npm/_cacache",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic, owner: .npm
+        ),
+        DevToolCacheRoot(
+            id: "yarn-classic", relativePath: "Library/Caches/Yarn",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic, owner: .yarn
+        ),
+        DevToolCacheRoot(
+            id: "homebrew", relativePath: "Library/Caches/Homebrew",
+            category: .packageCache, safetyLevel: .safe, recoveryMode: .automatic, owner: .homebrew
+        ),
+        DevToolCacheRoot(
+            id: "xcode-derived-data", relativePath: "Library/Developer/Xcode/DerivedData",
+            category: .buildCache, safetyLevel: .safe, recoveryMode: .automatic, owner: .xcode
+        ),
+        // Device support files come back only when the device is connected again, which can take minutes.
+        DevToolCacheRoot(
+            id: "xcode-ios-device-support", relativePath: "Library/Developer/Xcode/iOS DeviceSupport",
+            category: .toolBinary, safetyLevel: .caution, recoveryMode: .automatic,
+            selectedByDefault: false, owner: .xcode
+        ),
+        DevToolCacheRoot(
+            id: "xcode-watchos-device-support", relativePath: "Library/Developer/Xcode/watchOS DeviceSupport",
+            category: .toolBinary, safetyLevel: .caution, recoveryMode: .automatic,
+            selectedByDefault: false, owner: .xcode
+        ),
+        DevToolCacheRoot(
             id: "partial-downloads-xdg",
             relativePath: ".cache",
             category: .partialDownload,
@@ -280,15 +309,6 @@ public enum DevToolCacheCatalog {
         ".cache/torch",
         ".cache/tensorflow",
         ".cache/wandb"
-    ]
-
-    /// The Kotlin daemon loads compiler jars from `~/.gradle/caches` on demand, so it blocks cleanup too.
-    public static let gradleProcessMarkers: [String] = [
-        "GradleDaemon",
-        "KotlinCompileDaemon",
-        "GradleWrapperMain",
-        "GradleWorkerMain",
-        "org.gradle.launcher.GradleMain"
     ]
 
     private static let containerUserFolders: [String] = [
@@ -358,24 +378,5 @@ extension DevToolCacheCatalog {
             let realUserRoot = "\(lowerHome)/\(folder.lowercased())"
             return lowerResolved == realUserRoot || lowerResolved.hasPrefix(realUserRoot + "/")
         }
-    }
-
-    public static func gradleOwnerState(from snapshots: [ProcessSnapshot]?) -> OwnerPresence {
-        guard let snapshots else { return .unknown("process list unavailable") }
-        for snapshot in snapshots {
-            if let marker = gradleProcessMarkers.first(where: { marker in
-                snapshot.executablePath.contains(marker)
-                    || snapshot.arguments.contains { $0.contains(marker) }
-            }) {
-                return .present("pid \(snapshot.id.pid) (\(marker))")
-            }
-        }
-        // A java process whose argv could not be read may be a Gradle daemon; unknown refuses cleanup.
-        if let unread = snapshots.first(where: {
-            $0.argumentsUnreadable && $0.executableName.lowercased() == "java"
-        }) {
-            return .unknown("arguments unreadable for pid \(unread.id.pid)")
-        }
-        return .absent
     }
 }

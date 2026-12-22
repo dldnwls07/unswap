@@ -44,7 +44,7 @@ Unswap은 Apple Silicon 맥(`macOS 15+`, `arm64` 전용)을 위한 가벼운 메
 
 - **메뉴 막대 및 빠른 팝오버**: 실시간 메모리 압박 표시와 빠른 정리 버튼을 제공하며, 백그라운드 동작 모드(`Cmd+Q`/`Cmd+W` 시 메뉴 막대 유지, 창 닫기만 유지, 함께 종료)를 선택할 수 있습니다.
 - **Process Guardian**: `.inspector` 패널로 판정 근거를 보여주고, 원클릭 일괄 정리(Gradle 우선 종료 → 재스캔 → Kotlin) 및 선택형(기본값 꺼짐) 유휴 Gradle/Kotlin 데몬 자동 정리를 지원합니다.
-- **허용 목록 기반 개발자 캐시 정리**: 허용 목록에 등록된 개발자 캐시 34개 경로만 스캔하며, 유지되는 항목·복구 방식·실행 중인 Gradle/Kotlin 데몬 차단 여부를 안내한 뒤 macOS 휴지통으로 안전하게 이동합니다.
+- **허용 목록 기반 개발자 캐시 정리**: 허용 목록에 등록된 개발자 캐시 40개 경로만 스캔하며, 유지되는 항목·복구 방식·캐시를 쓰는 도구(Gradle/Kotlin, Xcode, Homebrew, npm, Yarn)가 실행 중일 때의 차단 여부를 안내한 뒤 macOS 휴지통으로 안전하게 이동합니다.
 - **정리 기록 (History)**: 로컬 `history.jsonl`에 정리 내역을 저장하고, 종료 10초 뒤 실제 확보된 메모리와 데몬 재실행(respawn) 여부를 추적합니다.
 - **대시보드 및 메모리 화면**: Apple Silicon 사양, 디스크 여유 공간, 스왑 사용량, 최근 15분 메모리 압박 그래프 및 앱/와이어드/압축/여유 메모리 세부 내역을 제공합니다.
 - **차분한 네이티브 디자인**: SwiftUI/AppKit 기반 macOS 15+ 디자인, 절제된 macOS 26+ Liquid Glass 컨트롤, 동작 줄이기(Reduce Motion) 지원, 한국어/영어 현지화를 제공합니다.
@@ -84,7 +84,7 @@ Identify (식별) ──▶ Assess (판단) ──▶ Approve (승인) ──▶
 5. **SIGTERM only**: 격리된 단일 종료 경로(`SignalTerminator.swift`)가 `fileprivate` 이니셜라이저로 보호된 `RevalidatedTarget` 토큰만 받아 `SIGTERM`을 전송하며, SwiftLint 규칙으로 강제됩니다.
 
 ### 캐시 안전 가드
-- **엄격한 허용 목록(34개 경로)**: `DevToolCacheCatalog`에 정확히 등록된 경로만 정리 대상으로 취급합니다.
+- **엄격한 허용 목록(40개 경로)**: `DevToolCacheCatalog`에 정확히 등록된 경로만 정리 대상으로 취급합니다.
 - **심볼릭 링크 및 컨테이너 별칭 차단**: 경로 내 심볼릭 링크와 샌드박스 컨테이너의 사용자 폴더 별칭(`Documents`, `Downloads`, `Desktop`, `Pictures`, `Music`, `Movies`)은 거부합니다.
 - **실행 중인 소유자 확인**: Gradle 또는 Kotlin 데몬/워커 프로세스가 실행 중이거나 프로세스 목록을 확인할 수 없을 때는 Gradle 캐시 정리를 차단합니다.
 - **보호 경로 제외 목록**: `.npmrc`, `.netrc`, `.pypirc`, `.ssh`, `.gnupg`, `.aws`, `.aws/cli/cache`, `.yarn/berry/cache`, `.jupyter/runtime`, `.cache/huggingface`, `.cache/torch`, `.cache/tensorflow`, `.cache/wandb`는 절대 건드리지 않습니다.
@@ -106,7 +106,7 @@ Identify (식별) ──▶ Assess (판단) ──▶ Approve (승인) ──▶
 
 ## 지원 개발자 캐시 (v0.1)
 
-Unswap은 홈 디렉터리(`~/`) 아래의 허용 목록 34개 경로만 스캔합니다:
+Unswap은 홈 디렉터리(`~/`) 아래의 허용 목록 40개 경로만 스캔합니다:
 
 | 생태계 | 도구 | 경로 | 안전 등급 | 복구 방식 |
 | --- | --- | --- | --- | --- |
@@ -115,8 +115,12 @@ Unswap은 홈 디렉터리(`~/`) 아래의 허용 목록 34개 경로만 스캔�
 | Python | `Poetry` | `~/Library/Caches/pypoetry/{cache,artifacts}`, `~/.cache/pypoetry/{cache,artifacts}` | 안전 | 자동 재생성 |
 | JVM / Android | `Gradle` | `~/.gradle/caches`, `~/.gradle/wrapper/dists` *(Gradle/Kotlin 실행 중 차단)* | 안전 | 자동 재생성 |
 | JVM / Android | `Maven` | `~/.m2/repository` *(기본 미선택)* | 주의 | 로컬 아티팩트 포함 가능 |
+| Swift / Apple | `Xcode` | `~/Library/Developer/Xcode/DerivedData` *(Xcode나 xcodebuild 실행 중에는 차단)* | 안전 | 자동 재생성 |
+| Swift / Apple | `Xcode` | `~/Library/Developer/Xcode/{iOS,watchOS} DeviceSupport` *(기본 선택 해제, Xcode 실행 중에는 차단)* | 주의 | 기기를 다시 연결하면 복사됨 |
 | Swift / Apple | `SwiftPM` | `~/Library/Caches/org.swift.swiftpm` | 안전 | 자동 재생성 |
 | Swift / Apple | `CocoaPods` | `~/Library/Caches/CocoaPods` | 안전 | 자동 재생성 |
+| JS / TS | `npm` | `~/.npm/_cacache` *(npm이나 npx가 설치 중이면 차단)* | 안전 | 자동 재생성 |
+| JS / TS | `Yarn 1` | `~/Library/Caches/Yarn` *(Yarn 실행 중에는 차단)* | 안전 | 자동 재생성 |
 | JS / TS | `Bun` | `~/.bun/install/cache` | 안전 | 자동 재생성 |
 | JS / TS | `Deno` | `~/Library/Caches/deno`, `~/.cache/deno` | 안전 | 자동 재생성 |
 | JS / TS | `node-gyp` | `~/Library/Caches/node-gyp`, `~/.cache/node-gyp` | 안전 | 자동 재생성 |
@@ -124,6 +128,7 @@ Unswap은 홈 디렉터리(`~/`) 아래의 허용 목록 34개 경로만 스캔�
 | JS / TS | `Playwright` | `~/Library/Caches/ms-playwright`, `~/.cache/ms-playwright` *(기본 미선택)* | 주의 | 수동 재설치 필요 |
 | JS / TS | `Puppeteer` | `~/.cache/puppeteer` *(기본 미선택)* | 주의 | 수동 재설치 필요 |
 | Rust | `Cargo` | `~/.cargo/registry/{cache,index}`, `~/.cargo/git/{db,checkouts}` | 안전 | 자동 재생성 |
+| macOS | `Homebrew` | `~/Library/Caches/Homebrew` *(brew 실행 중에는 차단)* | 안전 | 필요하면 다시 받음 |
 | Go | `Go build` | `~/Library/Caches/go-build` | 안전 | 자동 재생성 |
 | Dart / Flutter | `Pub` | `~/.pub-cache/{hosted,git}` *(기본 미선택)* | 주의 | 수동 재설치 필요 |
 | .NET | `NuGet` | `~/.local/share/NuGet/http-cache` *(기본 미선택)* | 안전 | 자동 재생성 |
