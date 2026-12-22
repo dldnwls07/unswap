@@ -5,7 +5,7 @@
   <h1>Unswap</h1>
   <p><strong>Get your headroom back on the Mac you actually have.</strong></p>
   <p>
-    <code>v0.1.0</code> · macOS 15+ · Apple Silicon (<code>arm64</code>) · Zero Telemetry · MIT License
+    <code>v0.2.0</code> · macOS 15+ · Apple Silicon (<code>arm64</code>) · Zero Telemetry · MIT License
   </p>
   <p>
     <a href="#features-at-a-glance">Features</a> ·
@@ -130,7 +130,7 @@ Unswap scans only these 34 allow-listed roots under your home directory (`~/`):
 | Dart / Flutter | `Pub` | `~/.pub-cache/{hosted,git}` *(unchecked by default)* | Caution | Manual reinstall |
 | .NET | `NuGet` | `~/.local/share/NuGet/http-cache` *(unchecked by default)* | Safe | Auto-rebuilds |
 | .NET | `NuGet` | `~/.nuget/packages` *(unchecked by default)* | Caution | May contain local artifacts |
-| Any | Abandoned partial downloads | `~/.cache`, `~/.npm/_npx` *(only `*.tmp.<pid>.<id>`, `*.incomplete`, `*.part`, `*.partial` files untouched for 1 hour; the folders themselves are never moved)* | Safe | Re-downloaded when needed |
+| Any | Abandoned partial downloads | `~/.cache`, `~/.npm/_npx` *(only `*.tmp.<pid>.<id>` files untouched for 1 hour; the folders themselves are never moved)* | Safe | Re-downloaded when needed |
 
 Protected credential, auth, and ML model cache paths (`.npmrc`, `.netrc`, `.pypirc`, `.ssh`, `.gnupg`, `.aws`, `.aws/cli/cache`, `.yarn/berry/cache`, `.jupyter/runtime`, `.cache/huggingface`, `.cache/torch`, `.cache/tensorflow`, `.cache/wandb`) are explicitly excluded and never scanned or modified.
 
@@ -187,13 +187,13 @@ Follow [Build from Source](#build-from-source) to compile both `Unswap.app` and 
 Download the release archive and verify its checksum before running:
 
 ```sh
-curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.1.0/Unswap-v0.1.0-macos-arm64.zip
-curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.1.0/Unswap-v0.1.0-macos-arm64.zip.sha256
-shasum -a 256 -c Unswap-v0.1.0-macos-arm64.zip.sha256
-unzip Unswap-v0.1.0-macos-arm64.zip
+curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.2.0/Unswap-v0.2.0-macos-arm64.zip
+curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.2.0/Unswap-v0.2.0-macos-arm64.zip.sha256
+shasum -a 256 -c Unswap-v0.2.0-macos-arm64.zip.sha256
+unzip Unswap-v0.2.0-macos-arm64.zip
 ```
 
-For the CLI archive, replace `Unswap-v0.1.0-macos-arm64.zip` with `unswap-cli-v0.1.0-macos-arm64.zip`.
+For the CLI archive, replace `Unswap-v0.2.0-macos-arm64.zip` with `unswap-cli-v0.2.0-macos-arm64.zip`.
 
 ### Option 3: Browser download + "Open Anyway"
 Because v0.1 builds are not Apple-notarized yet, macOS Gatekeeper will warn on first launch when downloaded via a browser:

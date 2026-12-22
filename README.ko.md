@@ -5,7 +5,7 @@
   <h1>Unswap</h1>
   <p><strong>지금 쓰고 있는 맥의 메모리 여유 공간을 되찾으세요.</strong><br /><sub><em>Get your headroom back on the Mac you actually have.</em></sub></p>
   <p>
-    <code>v0.1.0</code> · macOS 15+ · Apple Silicon (<code>arm64</code>) · 텔레메트리 없음 · MIT 라이선스
+    <code>v0.2.0</code> · macOS 15+ · Apple Silicon (<code>arm64</code>) · 텔레메트리 없음 · MIT 라이선스
   </p>
   <p>
     <a href="#주요-기능">주요 기능</a> ·
@@ -128,7 +128,7 @@ Unswap은 홈 디렉터리(`~/`) 아래의 허용 목록 34개 경로만 스캔�
 | Dart / Flutter | `Pub` | `~/.pub-cache/{hosted,git}` *(기본 미선택)* | 주의 | 수동 재설치 필요 |
 | .NET | `NuGet` | `~/.local/share/NuGet/http-cache` *(기본 미선택)* | 안전 | 자동 재생성 |
 | .NET | `NuGet` | `~/.nuget/packages` *(기본 미선택)* | 주의 | 로컬 아티팩트 포함 가능 |
-| 공통 | 중단된 다운로드 조각 | `~/.cache`, `~/.npm/_npx` *(1시간 동안 변화 없는 `*.tmp.<pid>.<id>`, `*.incomplete`, `*.part`, `*.partial` 파일만, 폴더 자체는 옮기지 않음)* | 안전 | 필요하면 다시 받음 |
+| 공통 | 중단된 다운로드 조각 | `~/.cache`, `~/.npm/_npx` *(1시간 동안 변화 없는 `*.tmp.<pid>.<id>` 파일만, 폴더 자체는 옮기지 않음)* | 안전 | 필요하면 다시 받음 |
 
 인증·자격 증명 및 ML 모델 캐시 경로(`.npmrc`, `.netrc`, `.pypirc`, `.ssh`, `.gnupg`, `.aws`, `.aws/cli/cache`, `.yarn/berry/cache`, `.jupyter/runtime`, `.cache/huggingface`, `.cache/torch`, `.cache/tensorflow`, `.cache/wandb`)는 명시적으로 제외되어 스캔하거나 수정하지 않습니다.
 
@@ -185,13 +185,13 @@ v0.1은 **미서명(ad-hoc 서명)** 빌드로 배포됩니다. 아래 세 가�
 릴리스 아카이브와 체크섬 파일을 내려받아 검증한 뒤 실행합니다:
 
 ```sh
-curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.1.0/Unswap-v0.1.0-macos-arm64.zip
-curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.1.0/Unswap-v0.1.0-macos-arm64.zip.sha256
-shasum -a 256 -c Unswap-v0.1.0-macos-arm64.zip.sha256
-unzip Unswap-v0.1.0-macos-arm64.zip
+curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.2.0/Unswap-v0.2.0-macos-arm64.zip
+curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.2.0/Unswap-v0.2.0-macos-arm64.zip.sha256
+shasum -a 256 -c Unswap-v0.2.0-macos-arm64.zip.sha256
+unzip Unswap-v0.2.0-macos-arm64.zip
 ```
 
-CLI 아카이브를 내려받으려면 `Unswap-v0.1.0-macos-arm64.zip`을 `unswap-cli-v0.1.0-macos-arm64.zip`으로 바꾸세요.
+CLI 아카이브를 내려받으려면 `Unswap-v0.2.0-macos-arm64.zip`을 `unswap-cli-v0.2.0-macos-arm64.zip`으로 바꾸세요.
 
 ### 방법 3: 브라우저 다운로드 + "확인 없이 열기 (Open Anyway)"
 v0.1 빌드는 Apple 공증(Notarization)이 적용되지 않아 브라우저로 내려받으면 macOS Gatekeeper 경고가 표시됩니다:

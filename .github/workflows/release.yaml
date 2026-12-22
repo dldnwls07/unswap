@@ -53,7 +53,7 @@ jobs:
           PY
           fi
           (cd Packages/UnswapKit && swift build -c release --arch arm64 --product unswap-cli -Xswiftc -warnings-as-errors)
-          BIN_PATH="Packages/UnswapKit/.build/arm64-apple-macosx/release/unswap-cli"
+          BIN_PATH="$(cd Packages/UnswapKit && swift build -c release --arch arm64 --product unswap-cli --show-bin-path)/unswap-cli"
           ACTUAL_CLI_VERSION="$("${BIN_PATH}" --version)"
           echo "Built CLI version: ${ACTUAL_CLI_VERSION}"
           if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
@@ -72,7 +72,7 @@ jobs:
           else
             VERSION="dry-run-${GITHUB_SHA::7}"
           fi
-          BIN_PATH="Packages/UnswapKit/.build/arm64-apple-macosx/release/unswap-cli"
+          BIN_PATH="$(cd Packages/UnswapKit && swift build -c release --arch arm64 --product unswap-cli --show-bin-path)/unswap-cli"
           ARCHIVE="unswap-cli-${VERSION}-macos-arm64.zip"
           zip -j "dist/${ARCHIVE}" "${BIN_PATH}" LICENSE
           (cd dist && shasum -a 256 "${ARCHIVE}" > "${ARCHIVE}.sha256")
