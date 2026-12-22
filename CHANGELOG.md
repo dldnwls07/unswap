@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
 ### Added
 - Processes whose launching app, window or session has ended now say which app left them behind, and since when ("Left by Cursor"), in the process list, the inspector and search. The Memory page sums them up per app. Unswap remembers the launcher while it runs, in memory only, so it stays silent about apps that quit before Unswap started. Display only: no verdict or cleanup rule changed.
 - A tool that keeps coming back after cleanup (it restarted within 10 seconds after at least 80% of its last 3 to 5 cleanups in two weeks) says so above the Clean button, and automatic cleanup skips it until the pattern ends. Manual cleanup is unchanged.
