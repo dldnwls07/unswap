@@ -41,7 +41,7 @@ UI는 프로세스 식별자만 넘긴다. Engine이 자기 상태에서 `SafeCa
 | UI | SwiftUI `MenuBarExtra`(window 스타일) + `Window` 씬 1개. 설정은 메인 창의 탭 (`Settings` 씬 안 씀) |
 | 엔진 | 앱 프로세스 안의 Swift `actor` 1개 (helper · XPC 없음) |
 | 시스템 접근 | `Darwin`의 libproc, sysctl 직접 호출. `ps` 파싱은 폴백 |
-| 저장 | `UserDefaults` + `history.jsonl` |
+| 저장 | `UserDefaults` + `history.jsonl` + `cache-sizes.json` (캐시 ID·크기만, 12시간 간격 30일) |
 | 테스트 | Swift Testing + JSON fixture |
 | 품질 | SwiftLint custom rule |
 

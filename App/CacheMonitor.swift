@@ -141,8 +141,11 @@ final class CacheMonitor {
     private(set) var lastCacheOutcome: CacheCleanupOutcome?
     private(set) var lastCleanedSizeBytes: UInt64?
     private(set) var lastBatchCacheSummary: BatchCacheSummary?
+    /// Size change per root over recent scans; empty until there is a day of history.
+    private(set) var growth: [String: CacheGrowth] = [:]
     @ObservationIgnored var onDiskChanged: (() -> Void)?
     private let cacheScanner: CacheScanner
+    private let sizeHistory = CacheSizeHistoryStore()
     @ObservationIgnored nonisolated(unsafe) private var cacheTask: Task<Void, Never>?
     @ObservationIgnored private var lastCacheScanAt: ContinuousClock.Instant?
 
@@ -166,11 +169,17 @@ final class CacheMonitor {
         cacheTask?.cancel()
         isRefreshingCaches = true
         let scanner = cacheScanner
+        let sizeHistory = sizeHistory
         cacheTask = Task { [weak self] in
             // Detached tasks do not inherit cancellation; forward it so a new refresh stops the old walk.
             let scan = Task.detached(priority: .utility) { await scanner.scan() }
             let entries = await withTaskCancellationHandler { await scan.value } onCancel: { scan.cancel() }
             guard !Task.isCancelled else { return }
+            let sizes = Dictionary(entries.map { ($0.id, $0.sizeBytes) }, uniquingKeysWith: { first, _ in first })
+            let trends = await sizeHistory.record(sizes)
+            // A newer refresh may have started during the history write; its results win.
+            guard !Task.isCancelled else { return }
+            self?.growth = trends
             self?.caches = entries
             self?.pendingRemovedCacheIDs.removeAll()
             self?.lastCacheScanAt = ContinuousClock().now
@@ -188,6 +197,7 @@ final class CacheMonitor {
             await scanner.clean(rootID: rootID)
         }.value
         if case .cleaned = outcome {
+            await sizeHistory.forget([rootID])
             lastCleanedSizeBytes = removedBytes
             pendingRemovedCacheIDs.insert(rootID)
             onDiskChanged?()
@@ -231,6 +241,7 @@ final class CacheMonitor {
 
         let (removedIDs, summary) = Self.summarizeBatch(results, preRefused: preRefused)
         pendingRemovedCacheIDs.formUnion(removedIDs)
+        await sizeHistory.forget(removedIDs)
         lastBatchCacheSummary = summary
         cleaningBatchCaches = false
         refreshCaches()
@@ -274,6 +285,7 @@ final class CacheMonitor {
 struct CacheEntryRow: View {
     let entry: CacheEntryStatus
     var isCleaning = false
+    var growth: CacheGrowth?
 
     var body: some View {
         HStack(spacing: 10) {
@@ -314,6 +326,9 @@ struct CacheEntryRow: View {
                 StatusPill("Moving to Trash…", tone: .caution, compact: true)
             } else {
                 StatusPill(entry.verdict.badgeTitle, tone: entry.verdict.tone, compact: true)
+            }
+            if growth?.isFast == true {
+                StatusPill("Growing fast", tone: .caution, compact: true)
             }
             Text(secondaryNote)
                 .font(.caption)

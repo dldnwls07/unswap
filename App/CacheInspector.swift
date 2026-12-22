@@ -194,6 +194,7 @@ private extension CacheInspectorPane {
         return VStack(alignment: .leading, spacing: 8) {
             LabeledContent("Category") { Text(entry.root.category.displayName) }
             PartialDownloadSourceRow(sources: entry.partialDownloadSources)
+            CacheGrowthRow(growth: monitor.cacheMonitor.growth[entry.id])
             LabeledContent("Last modified") {
                 lastModifiedText(for: entry)
             }
