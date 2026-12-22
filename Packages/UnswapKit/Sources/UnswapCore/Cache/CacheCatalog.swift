@@ -27,6 +27,7 @@ public enum CacheCategory: String, Hashable, Sendable, Codable {
     case buildCache
     case toolBinary
     case localRepository
+    case partialDownload
 }
 
 public enum CacheRecoveryMode: String, Hashable, Sendable, Codable {
@@ -45,6 +46,9 @@ public struct DevToolCacheRoot: Hashable, Sendable {
     public let selectedByDefault: Bool
     public let requiresGradleAbsent: Bool
     public let trashPreferred: Bool
+    /// Cleanup moves only abandoned partial downloads inside the root (see `PartialDownloadRule`), never
+    /// the root itself, because the rest of the folder belongs to tools that may still need it.
+    public let partialDownloadsOnly: Bool
 
     public init(
         id: String,
@@ -55,7 +59,8 @@ public struct DevToolCacheRoot: Hashable, Sendable {
         recoveryMode: CacheRecoveryMode = .automatic,
         selectedByDefault: Bool = true,
         requiresGradleAbsent: Bool = false,
-        trashPreferred: Bool = true
+        trashPreferred: Bool = true,
+        partialDownloadsOnly: Bool = false
     ) {
         self.id = id
         self.tool = tool
@@ -66,6 +71,7 @@ public struct DevToolCacheRoot: Hashable, Sendable {
         self.selectedByDefault = selectedByDefault
         self.requiresGradleAbsent = requiresGradleAbsent
         self.trashPreferred = trashPreferred
+        self.partialDownloadsOnly = partialDownloadsOnly
     }
 }
 
@@ -240,6 +246,23 @@ public enum DevToolCacheCatalog {
             safetyLevel: .safe,
             recoveryMode: .automatic,
             selectedByDefault: false
+        ),
+        DevToolCacheRoot(
+            id: "partial-downloads-xdg",
+            relativePath: ".cache",
+            category: .partialDownload,
+            safetyLevel: .safe,
+            recoveryMode: .automatic,
+            partialDownloadsOnly: true
+        ),
+        DevToolCacheRoot(
+            id: "partial-downloads-npx",
+            tool: .node,
+            relativePath: ".npm/_npx",
+            category: .partialDownload,
+            safetyLevel: .safe,
+            recoveryMode: .automatic,
+            partialDownloadsOnly: true
         )
     ]
 

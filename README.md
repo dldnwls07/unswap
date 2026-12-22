@@ -46,7 +46,7 @@ Unswap is a lightweight Apple Silicon macOS menu bar app (`macOS 15+`, `arm64` o
 
 - **Menu Bar & Quick Popover**: Live memory pressure indicator with quick access to detected processes, one-click cleanup, and configurable Background Mode (keep running on `Cmd+Q` / `Cmd+W`, keep running on window close only, or quit immediately).
 - **Process Guardian**: Inspects resident development processes with an `.inspector` evidence pane, offers one-click batch cleanup (Gradle first → re-scan → Kotlin), and supports opt-in (off by default) automatic cleanup of idle Gradle and Kotlin daemons.
-- **Allow-Listed Developer Caches**: Scans 32 strictly allow-listed developer cache paths, explains what stays intact and how caches rebuild, blocks cleanup while owning Gradle/Kotlin daemons are active, and moves approved items to macOS Trash instead of deleting permanently.
+- **Allow-Listed Developer Caches**: Scans 34 strictly allow-listed developer cache paths, explains what stays intact and how caches rebuild, blocks cleanup while owning Gradle/Kotlin daemons are active, and moves approved items to macOS Trash instead of deleting permanently.
 - **Cleanup History**: Logs cleanups locally in `history.jsonl`, measures reclaimed RAM 10 seconds after termination, and tracks daemon respawns.
 - **Dashboard & Memory View**: Displays Apple Silicon hardware details, disk availability, swap usage, a 15-minute memory pressure chart, and App / Wired / Compressed / Free breakdowns.
 - **Calm Native Design**: Built in SwiftUI and AppKit for macOS 15+ with restrained macOS 26+ Liquid Glass controls, Reduce Motion support, and full English and Korean localization.
@@ -86,7 +86,7 @@ Identify ──▶ Assess ──▶ Approve ──▶ Revalidate ──▶ SIGTE
 5. **SIGTERM only**: Sends `SIGTERM` through a single isolated terminator (`SignalTerminator.swift`) that accepts only a type-gated `RevalidatedTarget` (`fileprivate` initializer), enforced by SwiftLint.
 
 ### Cache Safety Guards
-- **Strict allow-list (32 roots)**: Only exact paths defined in `DevToolCacheCatalog` are ever eligible for cleanup.
+- **Strict allow-list (34 roots)**: Only exact paths defined in `DevToolCacheCatalog` are ever eligible for cleanup.
 - **Symlink & container alias checks**: Symlinks anywhere in the target path and sandbox container aliases pointing to user folders (`Documents`, `Downloads`, `Desktop`, `Pictures`, `Music`, `Movies`) are refused.
 - **Active owner checks**: Gradle caches are blocked while any Gradle or Kotlin daemon/worker process is running (or when the process list cannot be verified).
 - **Protected path blocklist**: `.npmrc`, `.netrc`, `.pypirc`, `.ssh`, `.gnupg`, `.aws`, `.aws/cli/cache`, `.yarn/berry/cache`, `.jupyter/runtime`, `.cache/huggingface`, `.cache/torch`, `.cache/tensorflow`, and `.cache/wandb` are never touched.
@@ -108,7 +108,7 @@ Identify ──▶ Assess ──▶ Approve ──▶ Revalidate ──▶ SIGTE
 
 ## Supported Developer Caches (v0.1)
 
-Unswap scans only these 32 allow-listed roots under your home directory (`~/`):
+Unswap scans only these 34 allow-listed roots under your home directory (`~/`):
 
 | Ecosystem | Tool | Paths | Safety | Recovery |
 | --- | --- | --- | --- | --- |
@@ -130,6 +130,7 @@ Unswap scans only these 32 allow-listed roots under your home directory (`~/`):
 | Dart / Flutter | `Pub` | `~/.pub-cache/{hosted,git}` *(unchecked by default)* | Caution | Manual reinstall |
 | .NET | `NuGet` | `~/.local/share/NuGet/http-cache` *(unchecked by default)* | Safe | Auto-rebuilds |
 | .NET | `NuGet` | `~/.nuget/packages` *(unchecked by default)* | Caution | May contain local artifacts |
+| Any | Abandoned partial downloads | `~/.cache`, `~/.npm/_npx` *(only `*.tmp.<pid>.<id>`, `*.incomplete`, `*.part`, `*.partial` files untouched for 1 hour; the folders themselves are never moved)* | Safe | Re-downloaded when needed |
 
 Protected credential, auth, and ML model cache paths (`.npmrc`, `.netrc`, `.pypirc`, `.ssh`, `.gnupg`, `.aws`, `.aws/cli/cache`, `.yarn/berry/cache`, `.jupyter/runtime`, `.cache/huggingface`, `.cache/torch`, `.cache/tensorflow`, `.cache/wandb`) are explicitly excluded and never scanned or modified.
 

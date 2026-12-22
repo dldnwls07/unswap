@@ -100,6 +100,13 @@ public struct DarwinFileSystemGuard: FileSystemGuard, Sendable {
         return String(bytes: buffer.prefix(length).map { UInt8(bitPattern: $0) }, encoding: .utf8)
     }
 
+    public func regularFileModificationDate(atPath path: String) -> Date? {
+        var fileStatus = stat()
+        guard lstat(path, &fileStatus) == 0, (fileStatus.st_mode & S_IFMT) == S_IFREG else { return nil }
+        let modified = fileStatus.st_mtimespec
+        return Date(timeIntervalSince1970: Double(modified.tv_sec) + Double(modified.tv_nsec) / 1_000_000_000)
+    }
+
     public func trashItem(atPath path: String) throws {
         try FileManager.default.trashItem(at: URL(fileURLWithPath: path), resultingItemURL: nil)
     }

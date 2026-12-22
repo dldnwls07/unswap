@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UnswapCore
 @testable import unswap_cli
 
 @Suite struct CachesOutputTests {
@@ -75,12 +76,16 @@ import Testing
         #expect(lines[2] == "Total reclaimable: \(expectedTotal)")
     }
 
-    @Test func cacheCleanMessagesFormatRefusalsErrorsAndOutcomes() {
+    @Test func cacheCleanMessagesFormatRefusalsErrorsAndOutcomes() throws {
         #expect(formatUnknownCacheError(rootID: "bogus") == "Refused: unknown cache id 'bogus'.")
         #expect(formatCacheRefusal(displayPath: "~/.gradle/caches", reason: "symlink in path")
             == "Refused ~/.gradle/caches: symlink in path.")
         #expect(formatCacheFailure(displayPath: "~/.cache/uv", message: "permission denied")
             == "Failed to clean ~/.cache/uv: permission denied")
+        let sweep = try #require(DevToolCacheCatalog.roots.first { $0.id == "partial-downloads-xdg" })
+        let uvRoot = try #require(DevToolCacheCatalog.roots.first { $0.id == "uv-xdg" })
+        #expect(cleanupTargetDescription(for: sweep) == "abandoned partial downloads in ~/.cache")
+        #expect(cleanupTargetDescription(for: uvRoot) == "~/.cache/uv")
         #expect(formatCacheCleaned(displayPath: "~/.cache/uv", trashed: true, dryRun: true)
             == "Dry run: would move ~/.cache/uv to Trash.")
         #expect(formatCacheCleaned(displayPath: "~/.cache/uv", trashed: true, dryRun: false)
