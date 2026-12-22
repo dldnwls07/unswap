@@ -4,6 +4,7 @@ import UnswapCore
 public struct SettingsStore: SettingsSource {
     private static let key = "guardianSettings"
     private static let autoCleanKey = "autoCleanProcesses"
+    private static let memoryAlertsKey = "memoryAlerts"
     private static let optionalRules = Set(RuleRegistry.standard.optionalRuleIDs)
     private let suiteName: String
     private let currentBundleID: String?
@@ -42,9 +43,17 @@ public struct SettingsStore: SettingsSource {
         resolvedDefaults?.set(enabled, forKey: Self.autoCleanKey)
     }
 
+    /// Opt-in low-memory notifications (`MemoryAlertGate`); off by default and cleared by `reset()`.
+    public var memoryAlertsEnabled: Bool { resolvedDefaults?.bool(forKey: Self.memoryAlertsKey) ?? false }
+
+    public func setMemoryAlertsEnabled(_ enabled: Bool) {
+        resolvedDefaults?.set(enabled, forKey: Self.memoryAlertsKey)
+    }
+
     public func reset() {
         resolvedDefaults?.removeObject(forKey: Self.key)
         resolvedDefaults?.removeObject(forKey: Self.autoCleanKey)
+        resolvedDefaults?.removeObject(forKey: Self.memoryAlertsKey)
     }
 
     private func toolIDs(_ value: Any?) -> Set<ToolID> {

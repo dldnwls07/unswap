@@ -27,6 +27,7 @@ final class UnswapMonitor {
     private(set) var processScanFailed = false
     private(set) var settings = SettingsStore().current()
     private(set) var autoCleanEnabled = SettingsStore().autoCleanEnabled
+    private(set) var memoryAlertsEnabled = SettingsStore().memoryAlertsEnabled
     private(set) var cleaningIdentity: ProcessIdentity?
     private(set) var cleaningBatch = false
     private(set) var lastCleanupResult: CleanupResult?
@@ -53,6 +54,7 @@ final class UnswapMonitor {
     @ObservationIgnored private var visibleSurfaces: Set<LiveSurface> = []
     @ObservationIgnored private var consecutiveProcessScanFailures = 0
     @ObservationIgnored private var autoCleanGate = AutoCleanGate()
+    @ObservationIgnored private var memoryAlertGate = MemoryAlertGate()
     @ObservationIgnored private var deferredAutoCleanIDs: Set<ProcessIdentity> = []
     @ObservationIgnored private var manuallyAttemptedIDs: Set<ProcessIdentity> = []
 
@@ -140,6 +142,7 @@ final class UnswapMonitor {
     private func applyGuardianSettings() {
         settings = settingsStore.current()
         autoCleanEnabled = settingsStore.autoCleanEnabled
+        memoryAlertsEnabled = settingsStore.memoryAlertsEnabled
         processScanFailed = false
         rowsPredateSettings = processes != nil
         startPolling()
@@ -286,11 +289,44 @@ final class UnswapMonitor {
     private func record(_ stats: MemoryStats) {
         current = stats
         failed = false
-        let elapsed = started.duration(to: ContinuousClock().now) / .seconds(1)
+        let uptime = started.duration(to: ContinuousClock().now)
+        alertIfDue(stats, uptime: uptime)
+        let elapsed = uptime / .seconds(1)
         samples.append(Sample(id: elapsed, usedBytes: stats.usedBytes))
         let cutoff = elapsed - 15 * 60
         samples.removeAll { $0.id < cutoff }
         if samples.count > 301 { samples.removeFirst(samples.count - 301) }
+    }
+}
+
+// MARK: - Memory alerts
+
+extension UnswapMonitor {
+    /// Turning alerts on asks macOS for permission first; they stay off when it is declined.
+    /// The gate is kept, so switching off and on again does not skip the cooldown.
+    func setMemoryAlerts(_ enabled: Bool) async -> Bool {
+        let allowed = enabled ? await MemoryAlertNotifier.requestAuthorization() : false
+        settingsStore.setMemoryAlertsEnabled(allowed)
+        memoryAlertsEnabled = allowed
+        return allowed || !enabled
+    }
+
+    /// Posts the notification the gate asks for; it only informs and never cleans.
+    fileprivate func alertIfDue(_ stats: MemoryStats, uptime: Duration) {
+        guard memoryAlertsEnabled, let reason = memoryAlertGate.evaluate(stats, now: uptime) else { return }
+        let ready = readyProcesses
+        Task {
+            guard await !dropMemoryAlertsIfRevoked() else { return }
+            MemoryAlertNotifier.post(reason, stats: stats, ready: ready)
+        }
+    }
+
+    /// Turns alerts off when banners were disabled in System Settings since; true when that happened.
+    func dropMemoryAlertsIfRevoked() async -> Bool {
+        guard memoryAlertsEnabled, await !MemoryAlertNotifier.canShowBanners() else { return false }
+        settingsStore.setMemoryAlertsEnabled(false)
+        memoryAlertsEnabled = false
+        return true
     }
 }
 
