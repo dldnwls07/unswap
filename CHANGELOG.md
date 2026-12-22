@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-22
+
 ### Fixed
 - Closing the dashboard window now stops it from rendering. macOS kept the closed window offscreen and redrew it on every background scan, which held idle memory near 80 MB with spikes to about 160 MB every 30 seconds. Idle memory with the window closed is now a steady 50–65 MB.
 
