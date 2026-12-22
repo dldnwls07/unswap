@@ -1,0 +1,7 @@
+{
+  "name": "unswap",
+  "description": "Find forgotten dev processes and large caches with unswap-cli, and hear about left-behind MCP servers when a session starts.",
+  "author": { "name": "dldnwls07" },
+  "homepage": "https://github.com/dldnwls07/unswap",
+  "license": "MIT"
+}
