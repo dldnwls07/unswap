@@ -44,7 +44,7 @@ Unswap is a lightweight Apple Silicon macOS menu bar app (`macOS 15+`, `arm64` o
 
 ## Features at a Glance
 
-- **Menu Bar & Quick Popover**: Live memory pressure indicator with quick access to detected processes, one-click cleanup, and configurable Background Mode (keep running on `Cmd+Q` / `Cmd+W`, keep running on window close only, or quit immediately).
+- **Menu Bar & Quick Popover**: Live memory pressure indicator with quick access to detected processes, one-click cleanup (with the RAM it frees), an optional quiet icon that only shows pressure when memory is tight (for Stats or iStat Menus users), and configurable Background Mode (keep running on `Cmd+Q` / `Cmd+W`, keep running on window close only, or quit immediately).
 - **Process Guardian**: Inspects resident development processes with an `.inspector` evidence pane, offers one-click batch cleanup (Gradle first → re-scan → Kotlin), and supports opt-in (off by default) automatic cleanup of idle Gradle and Kotlin daemons.
 - **Allow-Listed Developer Caches**: Scans 40 strictly allow-listed developer cache paths, explains what stays intact and how caches rebuild, blocks cleanup while the owning tool (Gradle/Kotlin, Xcode, Homebrew, npm, Yarn) is running, and moves approved items to macOS Trash instead of deleting permanently.
 - **Low-Memory Alerts (opt-in)**: A quiet banner when memory pressure rises or swap passes a quarter of RAM, at most once an hour, naming the idle development processes you could clean. Clicking it opens the evidence; an alert never cleans anything.

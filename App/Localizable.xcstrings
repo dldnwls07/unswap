@@ -131,6 +131,16 @@
         }
       }
     },
+    "%lld ready to clean · %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld개 정리 가능 · %2$@"
+          }
+        }
+      }
+    },
     "%lldd %lldh": {
       "localizations": {
         "ko": {
@@ -427,6 +437,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "이미 설치된 패키지는 그대로 동작하며, 향후 pip install 시 패키지를 다시 받습니다."
+          }
+        }
+      }
+    },
+    "Always show memory pressure": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리 압박 항상 표시"
           }
         }
       }
@@ -2361,6 +2381,16 @@
         }
       }
     },
+    "Menu bar": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메뉴 막대"
+          }
+        }
+      }
+    },
     "Model identifier": {
       "localizations": {
         "ko": {
@@ -2907,6 +2937,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "이 임시 파일만 휴지통으로 옮깁니다. 다 받은 파일과 Hugging Face 같은 보호된 캐시는 그대로 둡니다."
+          }
+        }
+      }
+    },
+    "Only when memory is tight": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리가 부족할 때만"
           }
         }
       }
