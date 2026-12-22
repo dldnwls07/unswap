@@ -51,6 +51,16 @@
         }
       }
     },
+    "%@ · ^[%lld file](inflect: true)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$lld개 파일"
+          }
+        }
+      }
+    },
     "%@ · now": {
       "localizations": {
         "ko": {
@@ -2337,6 +2347,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "모델 식별자"
+          }
+        }
+      }
+    },
+    "Mostly left by": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주로 남긴 곳"
           }
         }
       }

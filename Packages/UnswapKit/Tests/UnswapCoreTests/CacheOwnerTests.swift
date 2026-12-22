@@ -135,3 +135,10 @@ private func process(_ pid: Int32, _ path: String, _ arguments: [String], unread
     #expect(CacheOwner.yarn.state(from: [lookalike]) == .absent)
     #expect(CacheOwner.npm.state(from: [globalYarn]) == .absent)
 }
+
+@Test func partialDownloadSourceIsTheFirstFolderBelowTheRoot() {
+    let root = "/Users/dev/.cache"
+    #expect(PartialDownloadRule.sourceFolder(ofFile: "\(root)/ruflo/onnx/model.onnx.tmp.1.a", inRoot: root) == "ruflo")
+    #expect(PartialDownloadRule.sourceFolder(ofFile: "\(root)/model.onnx.tmp.1.a", inRoot: root) == nil)
+    #expect(PartialDownloadRule.sourceFolder(ofFile: "/Users/dev/.cachex/a/b.tmp.1.a", inRoot: root) == nil)
+}

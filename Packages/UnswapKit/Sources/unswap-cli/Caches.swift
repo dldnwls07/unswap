@@ -48,6 +48,8 @@ struct CachesJSONEntry: Encodable, Equatable {
     let lastModifiedAt: String?
     let eligible: Bool
     let refusalReason: String?
+    /// What left a sweep root's partial downloads behind, largest first. Omitted for whole roots.
+    var partialDownloadSources: [PartialDownloadSource]?
 
     init(
         id: String,
@@ -86,6 +88,7 @@ struct CachesJSONEntry: Encodable, Equatable {
             eligible: entry.canClean,
             refusalReason: entry.refusalReason.map(describeRefusal)
         )
+        partialDownloadSources = entry.partialDownloadSources.isEmpty ? nil : entry.partialDownloadSources
     }
 }
 
@@ -134,7 +137,10 @@ func formatCachesList(_ entries: [CachesJSONEntry]) -> String {
         let sizeText = ByteCountFormatter.string(fromByteCount: Int64(clamping: entry.sizeBytes), countStyle: .file)
         let statusText = entry.refusalReason.map { "refused: \($0)" } ?? "eligible"
         if entry.eligible { totalReclaimable &+= entry.sizeBytes }
-        lines.append("\(entry.id)\t\(entry.safety)\t\(sizeText)\t\(entry.path)\t\(statusText)")
+        let source = entry.partialDownloadSources?.first.map { top in
+            "\tmostly from \(top.name) (\(top.fileCount) file\(top.fileCount == 1 ? "" : "s"))"
+        }
+        lines.append("\(entry.id)\t\(entry.safety)\t\(sizeText)\t\(entry.path)\t\(statusText)\(source ?? "")")
     }
     let totalText = ByteCountFormatter.string(fromByteCount: Int64(clamping: totalReclaimable), countStyle: .file)
     lines.append("Total reclaimable: \(totalText)")
