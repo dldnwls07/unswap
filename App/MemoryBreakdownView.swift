@@ -271,6 +271,8 @@ struct MemoryMenuLabel: View {
     let pressure: MemoryStats.Pressure?
     let pressurePercent: Int?
     var isPaused = false
+    /// Coexisting with other monitors: a plain template icon while pressure is normal.
+    var quietWhenNormal = false
     @Environment(\.colorScheme) private var colorScheme
 
     private static let cachedDots: [DotKey: NSImage] = {
@@ -290,7 +292,10 @@ struct MemoryMenuLabel: View {
 
     var body: some View {
         Group {
-            if let pressure, let image = statusDotImage(for: pressure) {
+            if let pressure, quietWhenNormal, pressure == .normal {
+                Image(systemName: "memorychip")
+                    .accessibilityLabel(menuAccessibilityLabel(for: pressure))
+            } else if let pressure, let image = statusDotImage(for: pressure) {
                 Label {
                     if let pressurePercent {
                         Text(verbatim: "\(pressurePercent)%").monospacedDigit()

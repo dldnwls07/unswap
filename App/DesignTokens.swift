@@ -174,6 +174,7 @@ enum UnswapAccessibilityID {
     static let settingsIdleThreshold = "unswap.settings.idleThreshold"
     static let settingsAutoCleanToggle = "unswap.settings.autoCleanToggle"
     static let settingsMemoryAlertsToggle = "unswap.settings.memoryAlertsToggle"
+    static let settingsMenuBarStyle = "unswap.settings.menuBarStyle"
     static let settingsExportDiagnostics = "unswap.settings.exportDiagnostics"
     static let settingsClearHistory = "unswap.settings.clearHistory"
     static let settingsResetSettings = "unswap.settings.resetSettings"

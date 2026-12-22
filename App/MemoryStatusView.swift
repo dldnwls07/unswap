@@ -89,12 +89,14 @@ struct MemoryStatusView: View {
 
 struct MenuBarStatusLabel: View {
     let monitor: UnswapMonitor
+    @AppStorage(MenuBarStyle.storageKey) private var style = MenuBarStyle.pressure
 
     var body: some View {
         MemoryMenuLabel(
             pressure: monitor.current?.pressure,
             pressurePercent: monitor.current?.pressurePercent,
-            isPaused: monitor.isPaused
+            isPaused: monitor.isPaused,
+            quietWhenNormal: style == .quiet
         )
         .opacity(monitor.isPaused ? 0.4 : 1)
         .motionStateAnimation(value: monitor.isPaused)
@@ -306,7 +308,8 @@ struct MenuBarPopoverContent: View {
             .motionBannerTransition()
         } else if readyCount > 0 {
             HStack {
-                Text("\(readyCount) ready to clean")
+                let readyBytes = ready.reduce(UInt64(0)) { $0 &+ $1.memoryBytes }
+                Text("\(readyCount) ready to clean · \(guardianBytes(readyBytes))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()

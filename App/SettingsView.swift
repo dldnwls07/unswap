@@ -45,6 +45,7 @@ struct AppSettingsView: View {
                 }
                 .pickerStyle(.menu)
                 .accessibilityIdentifier(UnswapAccessibilityID.settingsUpdateCadence)
+                MenuBarStylePicker()
                 Toggle("Start at Mac login", isOn: Binding(
                     get: { launchAtLogin },
                     set: update
@@ -232,7 +233,7 @@ private extension AppSettingsView {
     func resetSettings() {
         loginError = nil
         resetError = nil
-        UserDefaults.standard.removeObject(forKey: BackgroundMode.storageKey)
+        [BackgroundMode.storageKey, MenuBarStyle.storageKey].forEach(UserDefaults.standard.removeObject(forKey:))
         monitor.resetGuardianSettings()
         monitor.updates.resetPreferences()
         let service = SMAppService.mainApp

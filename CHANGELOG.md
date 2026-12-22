@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Settings → General → Menu bar: "Only when memory is tight" shows a plain memory chip icon while pressure is normal and switches to the colored dot only under pressure, so Unswap sits quietly next to Stats or iStat Menus. The default is unchanged.
+- The popover's "ready to clean" line now shows the RAM those processes hold.
 - Opt-in low-memory notifications (Settings → Notifications, off by default). Unswap posts one quiet banner when memory pressure rises from normal or swap passes a quarter of RAM (at least 2 GiB), then stays quiet until that clears, and never more than once an hour. The banner names the idle development processes ready to clean and opens them, or the Memory page, when clicked. A notification never cleans anything.
 
 ## [0.3.1] - 2026-12-22
