@@ -14,6 +14,7 @@ struct UnswapApp: App {
     @State private var revealRequest: ProcessRevealRequest?
     @State private var showProcessInspector = true
     @State private var showCacheInspector = true
+    @State private var mainWindowOpen = false
 
     private var backgroundMode: BackgroundMode {
         BackgroundMode(rawValue: backgroundModeRaw) ?? .alwaysKeepRunning
@@ -52,19 +53,28 @@ struct UnswapApp: App {
         .menuBarExtraStyle(.window)
 
         Window("Unswap", id: "main") {
-            NavigationSplitView {
-                SidebarView(
-                    monitor: monitor,
-                    page: $page,
-                    backgroundMode: backgroundMode,
-                    onOpenBugReport: { NSWorkspace.shared.open(bugReportURL) },
-                    onQuit: { appDelegate.quitExplicitly() }
-                )
-            } detail: {
-                detailContent
+            // A closed Window keeps its NSWindow, and its content kept redrawing on every scan (about 75 MB of
+            // graphics memory each time). The content exists only while the window is open: the page and
+            // inspectors (state here in UnswapApp) come back on reopen, list filters and search reset.
+            ZStack {
+                if mainWindowOpen {
+                    NavigationSplitView {
+                        SidebarView(
+                            monitor: monitor,
+                            page: $page,
+                            backgroundMode: backgroundMode,
+                            onOpenBugReport: { NSWorkspace.shared.open(bugReportURL) },
+                            onQuit: { appDelegate.quitExplicitly() }
+                        )
+                    } detail: {
+                        detailContent
+                    }
+                    .firstRunOnboardingSheet(monitor: monitor)
+                }
             }
             .frame(minWidth: 780, minHeight: 480)
-            .firstRunOnboardingSheet(monitor: monitor)
+            .onAppear { mainWindowOpen = true }
+            .onDisappear { mainWindowOpen = false }
             .reportsLiveSurface(.mainWindow, to: monitor)
         }
         .defaultSize(width: 880, height: 500)
@@ -226,6 +236,8 @@ private struct LiveSurfaceReporter: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onChange(of: appearsActive, initial: true) { _, active in monitor.setVisible(active, surface: surface) }
+            // A reopened window can come back with appearsActive unchanged, so onChange alone would leave it hidden.
+            .onAppear { monitor.setVisible(appearsActive, surface: surface) }
             .onDisappear { monitor.setVisible(false, surface: surface) }
     }
 }
