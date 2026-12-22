@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
 ### Added
 - Cache growth over time. Each scan keeps at most one size sample per cache every 12 hours for 30 days, in `cache-sizes.json` (cache IDs and sizes only, no paths). After a day of history the cache inspector shows the change over the last 7 days, and a cache growing 2 GB a day or more gets a "Growing fast" badge in the list.
 - Settings → General → Menu bar: "Only when memory is tight" shows a plain memory chip icon while pressure is normal and switches to the colored dot only under pressure, so Unswap sits quietly next to Stats or iStat Menus. The default is unchanged.
