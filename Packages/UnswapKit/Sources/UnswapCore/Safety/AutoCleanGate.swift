@@ -32,6 +32,11 @@ public struct AutoCleanGate: Sendable {
             held: Set(ready.lazy.filter { excluding.contains($0.tool) }.map(\.identity)))
     }
 
+    /// Takes back an offer whose batch never started, so nothing was signaled: the identities are offered again.
+    public mutating func withdraw(_ identities: Set<ProcessIdentity>) {
+        offered.subtract(identities)
+    }
+
     public mutating func reset() {
         offered = []
     }

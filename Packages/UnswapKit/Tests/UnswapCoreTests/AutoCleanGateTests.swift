@@ -49,6 +49,16 @@ struct AutoCleanGateTests {
         #expect(offer(&gate, [first]))
     }
 
+    @Test func aBatchThatNeverStartedIsOfferedOnceMore() {
+        var gate = AutoCleanGate()
+        #expect(offer(&gate, [first, second]))
+        gate.withdraw([first])
+        // Held while its tool keeps respawning, then offered once; `second` was signaled and stays out.
+        #expect(gate.freshIdentities(ready: [first, second], held: [first]).isEmpty)
+        #expect(gate.freshIdentities(ready: [first, second]) == [first])
+        #expect(!offer(&gate, [first, second]))
+    }
+
     @Test func resetForgetsOfferedIdentities() {
         var gate = AutoCleanGate()
         #expect(offer(&gate, [first]))
