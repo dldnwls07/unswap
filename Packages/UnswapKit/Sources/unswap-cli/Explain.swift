@@ -96,6 +96,7 @@ private func describe(_ item: Evidence) -> String {
     case .listeningServer: detail = "TCP listening ports: \(value)"
     case .orphaned: detail = "The process has been reparented to launchd"
     case .relatedToolActive: detail = item.pointsToIdle ? "No Gradle activity detected" : "Gradle shows activity"
+    case .launchedProcesses: detail = "A process it launched is busy or cannot be checked"
     }
     return formatEvidenceLine(detail: detail, pointsToIdle: item.pointsToIdle)
 }

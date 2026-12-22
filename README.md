@@ -56,13 +56,13 @@ Unswap is a lightweight Apple Silicon macOS menu bar app (`macOS 15+`, `arm64` o
 ## What Unswap Does & Does Not Do
 
 ### What it does
-- Detects resident development processes consuming RAM and swap (Gradle 8/9 and Kotlin 2.x daemons for safe manual or opt-in automatic cleanup; Node.js, Python, and MCP servers in detect-only mode).
+- Detects resident development processes consuming RAM and swap (Gradle 8/9 and Kotlin 2.x daemons for safe manual or opt-in automatic cleanup; Node.js, Python, and MCP servers in detect-only mode, except orphaned MCP servers, which you can clean manually).
 - Scans allow-listed developer caches and moves approved items to macOS Trash so they can be restored anytime.
 - Surfaces clear process identity, memory footprint, safety verdicts, Cleanup History, and a hardware Dashboard with keyboard shortcuts (`Cmd+1`–`5`, `Cmd+R`, `Cmd+,`).
 - Provides a lightweight menu bar interface and `unswap-cli` commands (`scan`, `explain`, `clean`, `caches`, `watch`, `help`, `--help`, `--version`).
 
 ### What it does NOT do
-- **Never kills processes automatically unless you turn it on** — automatic cleanup is off by default. When enabled in Settings, it only stops idle Gradle/Kotlin daemons that pass the exact same pre-termination safety check as the manual button; protected tools are never touched. Node/Python/MCP are detect-only, and disk caches always require your approval.
+- **Never kills processes automatically unless you turn it on** — automatic cleanup is off by default. When enabled in Settings, it only stops idle Gradle/Kotlin daemons that pass the exact same pre-termination safety check as the manual button; protected tools are never touched. Node/Python/MCP are never cleaned automatically, and disk caches always require your approval.
 - **Never uses `SIGKILL` (`kill -9`)** — termination uses `SIGTERM` only.
 - **Never kills unknown processes** — unrecognized or ambiguous processes are left untouched.
 - **Never touches root, system, or other users' processes** — strictly scoped to your current UID.
@@ -102,7 +102,7 @@ Identify ──▶ Assess ──▶ Approve ──▶ Revalidate ──▶ SIGTE
 | Kotlin 2.x compiler daemons | Detect + manual / opt-in automatic cleanup | Safe `SIGTERM` cleanup after revalidation (5s grace) |
 | Node.js dev processes | Detect-only | Visibility, working directory, and script context |
 | Python dev processes | Detect-only | Visibility, working directory, and script context |
-| MCP servers (`npx`, `npm exec`, `uvx`, Node entrypoints) | Detect-only | Visibility and orphan detection |
+| MCP servers (`npx`, `npm exec`, `uvx`, Node entrypoints) | Detect-only; manual cleanup when orphaned | Orphaned = launching app exited, no listening port or inbound connection |
 
 ---
 

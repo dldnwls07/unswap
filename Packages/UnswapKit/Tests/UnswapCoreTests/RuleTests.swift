@@ -31,8 +31,13 @@ private func match(_ process: ProcessSnapshot) -> ToolMatch? {
     let npx = snap("/usr/local/bin/node", ["node", "/usr/local/bin/npx", "-y", "@acme/mcp-server"], ppid: 1)
     #expect(match(npx) == ToolMatch(tool: .mcp, role: .server, detail: "@acme/mcp-server"))
     #expect(MCPRule().evidence(for: npx, ctx: RuleContext(tree: ProcessTree([npx]))) == [
-        Evidence(.orphaned, pointsToIdle: true)
+        Evidence(.orphaned, pointsToIdle: true),
+        Evidence(.listeningServer, pointsToIdle: true, value: 0),
+        Evidence(.clientConnections, pointsToIdle: true, value: 0)
     ])
+    // A non-orphan gets no evidence and stays detect-only.
+    let launched = snap("/usr/local/bin/node", npx.arguments)
+    #expect(MCPRule().evidence(for: launched, ctx: RuleContext(tree: ProcessTree([launched]))) == [])
     #expect(match(snap("/usr/local/bin/npm", ["npm exec @acme/mcp-github"]))?.tool == .mcp)
     #expect(match(snap("/bin/uvx", ["uvx", "--quiet", "mcp-server-time"]))?.detail == "mcp-server-time")
     // Not an MCP package: falls through to the plain Node rule.

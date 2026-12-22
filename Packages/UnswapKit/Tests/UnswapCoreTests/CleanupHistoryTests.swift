@@ -164,7 +164,16 @@ private func sizedGradle(
     }
     #expect(step3State == .idle(idleFor: .seconds(90), candidate: true))
 
-    for name in ["gradle-building", "gradle-10", "mcp-orphan", "node-server", "unknown-java"] {
+    // An orphaned, portless MCP server is the one detect-only process offered for manual cleanup.
+    let orphanSource = try fixture("mcp-orphan")
+    var orphanEngine = Engine()
+    for step in orphanSource.steps {
+        clock.set(reading(step.seconds))
+        _ = try await orphanEngine.scan(orphanSource, time: clock, settings: CoreSettings())
+    }
+    #expect(orphanEngine.manualCandidates.keys.map(\.pid) == [5230])
+
+    for name in ["gradle-building", "gradle-10", "node-server", "unknown-java"] {
         let source = try fixture(name)
         var fixtureEngine = Engine()
         for step in source.steps {

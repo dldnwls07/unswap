@@ -204,8 +204,7 @@ public struct CleanupExecutor: Sendable {
             live, in: context.tree, disabled: context.settings.disabledRules
         ),
               liveMatch.tool == candidate.tool,
-              liveRule.support.allowsCleanup(version: liveMatch.version),
-              let refreshedPlan = liveRule.cleanupPlan(for: liveMatch) else {
+              let refreshedPlan = liveRule.manualCleanupPlan(for: live, match: liveMatch) else {
             return .skip(.identityChanged)
         }
 
@@ -225,6 +224,17 @@ public struct CleanupExecutor: Sendable {
         let active = liveEvidence.filter { !$0.pointsToIdle }
         guard active.isEmpty else {
             return .skip(.becameActive(active))
+        }
+        if !liveRule.support.isCleanupSupported {
+            let launchedQuiet = context.tree.launchedProcessesAreQuiet(live.id.pid) { child in
+                guard measurable, context.baselines[child.id] != nil,
+                      let (childRule, _) = registry.match(child, in: context.tree) else { return false }
+                return (rateEvidence(for: child, in: context) + childRule.evidence(for: child, ctx: finalContext))
+                    .allSatisfy(\.pointsToIdle)
+            }
+            guard launchedQuiet else {
+                return .skip(.becameActive([Evidence(.launchedProcesses, pointsToIdle: false)]))
+            }
         }
 
         let target = RevalidatedTarget(

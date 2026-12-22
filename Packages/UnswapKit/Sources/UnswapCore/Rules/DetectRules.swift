@@ -1,4 +1,4 @@
-// Detect-only rules: they explain a process, never offer cleanup.
+// Detect-only rules: they explain a process. Only an orphaned MCP server is offered for manual cleanup.
 
 /// Data-only detect rule: executable name/prefix + required argv substrings.
 public struct SignatureRule: ToolRule {
@@ -44,8 +44,23 @@ public struct MCPRule: ToolRule {
         return ToolMatch(tool: id, role: .server, detail: detail)
     }
 
+    /// An orphan (its AI app exited, reparented to launchd) has no client left on its stdio. A LISTEN port or
+    /// inbound connection could still mean HTTP clients. Other MCP servers get no evidence: they stay detect-only.
     public func evidence(for process: ProcessSnapshot, ctx: RuleContext) -> [Evidence] {
-        process.parentPID == 1 ? [Evidence(.orphaned, pointsToIdle: true)] : []
+        guard process.parentPID == 1 else { return [] }
+        return [
+            Evidence(.orphaned, pointsToIdle: true),
+            Evidence(.listeningServer, pointsToIdle: process.listeningPorts.isEmpty,
+                     value: Double(process.listeningPorts.count)),
+            Evidence(.clientConnections, pointsToIdle: !process.socketsUnreadable && process.inboundConnections == 0,
+                     value: Double(process.inboundConnections))
+        ]
+    }
+
+    /// Only an orphan may be cleaned, by hand. Its evidence must be quiet, and so must everything it launched
+    /// (`ProcessTree.launchedProcessesAreQuiet`, checked by Engine and again before SIGTERM).
+    public func manualCleanupPlan(for process: ProcessSnapshot, match: ToolMatch) -> CleanupPlan? {
+        process.parentPID == 1 ? .terminate(grace: .seconds(5), order: 2) : nil
     }
 
     /// First non-flag token after the launcher. npm may rewrite argv to one "npm exec pkg" title.

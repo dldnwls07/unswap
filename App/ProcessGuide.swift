@@ -223,7 +223,11 @@ extension ProcessJudgment.Verdict {
         case .detectOnlyActive:
             "Currently active and shown for memory visibility only. Stop it from the app that started it."
         case .detectOnlyIdle:
-            "Shown for memory visibility only. Close it from the app or terminal that started it if needed."
+            if canCleanManually {
+                "Its launching app exited and nothing connects to it. You can clean it manually from this panel."
+            } else {
+                "Shown for memory visibility only. Close it from the app or terminal that started it if needed."
+            }
         case .unsupportedVersion:
             "This version is outside Unswap's verified cleanup range, so it is shown for visibility only."
         case .protected:
@@ -303,6 +307,7 @@ private extension Evidence {
         case .listeningServer: value == 0 ? "No listening ports" : "Listening on a port"
         case .orphaned: "Parent process exited"
         case .relatedToolActive: pointsToIdle ? "No related build tool activity" : "Related build tool is active"
+        case .launchedProcesses: "A process it launched is busy"
         }
     }
 }

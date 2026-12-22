@@ -28,7 +28,7 @@ func runClean(_ options: CleanOptions) async throws -> Int32 {
     }
 
     printSummary(process: process, diagnosis: diagnosis)
-    if let refusal = eligibilityFailure(for: diagnosis, pid: options.pid) {
+    if let refusal = eligibilityFailure(for: diagnosis, process: process, tree: sample.tree) {
         writeCLIStderr(refusal)
         return 1
     }
@@ -59,12 +59,20 @@ func printSummary(process: ProcessSnapshot, diagnosis: ProcessDiagnosis) {
     ))
 }
 
-private func eligibilityFailure(for diagnosis: ProcessDiagnosis, pid: PID) -> String? {
+private func eligibilityFailure(
+    for diagnosis: ProcessDiagnosis, process: ProcessSnapshot, tree: ProcessTree
+) -> String? {
+    let pid = process.id.pid
     if diagnosis.state == .protected {
         return "PID \(pid) is protected by settings. Refusing cleanup."
     }
-    if !diagnosis.support.allowsCleanup(version: diagnosis.match.version) {
-        return "PID \(pid) (\(diagnosis.toolName)) is detect-only and cannot be cleaned."
+    let plan = RuleRegistry.standard.match(process, in: tree).flatMap { matched in
+        matched.rule.manualCleanupPlan(for: process, match: matched.match)
+    }
+    if plan == nil {
+        return diagnosis.match.tool == .mcp
+            ? "PID \(pid) (mcp) can be cleaned only after its launching app exited and with no listening ports."
+            : "PID \(pid) (\(diagnosis.toolName)) is detect-only and cannot be cleaned."
     }
     if diagnosis.state.isActive {
         return "PID \(pid) (\(diagnosis.toolName)) is currently active. Refusing cleanup."

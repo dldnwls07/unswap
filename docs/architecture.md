@@ -131,7 +131,7 @@ docs/                        이 문서들
 | --- | --- | --- | --- |
 | GradleRule | 정리 (8, 9) | argv `org.gradle.launcher.daemon.bootstrap.GradleDaemon`, 다음 토큰이 버전 | **[Gate 0]** inbound > 0 또는 worker 자식(Kotlin 데몬 제외)이면 Active. 자체 LISTEN과 outbound 연결은 기준선 |
 | KotlinDaemonRule | 정리 (2.x) | argv `KotlinCompileDaemon`, 버전은 `kotlin-daemon-embeddable-<ver>.jar` | Gradle 데몬이 하나라도 Active면 Active. 자체 inbound · CPU도 본다. 정리 순서는 Gradle 다음 |
-| MCPRule | 탐지 | `npm exec` · `npx` · `uvx`로 뜬 패키지명에 `mcp` | PPID 1이면 고아 표시 |
+| MCPRule | 탐지 (고아는 수동 정리) | `npm exec` · `npx` · `uvx`로 뜬 패키지명에 `mcp` | PPID 1이면 고아 표시. 고아이고 LISTEN 포트 · 들어오는 연결이 없으면 수동 정리 후보 (자동 정리는 안 함). SIGTERM이 자식에게도 전달되므로 띄운 프로세스도 모두 Rule에 맞고, 조용하고, 포트 · 들어오는 연결이 없고, 소켓을 읽을 수 있어야 한다 (64개 넘으면 거부). 목록에 올릴 때와 종료 직전 두 번 확인 |
 | NodeRule | 탐지 | `node` | LISTEN 포트가 있으면 서버 |
 | PythonRule | 탐지 | `python`으로 시작 (대소문자 무시) | NodeRule과 같다 |
 
