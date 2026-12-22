@@ -269,7 +269,10 @@ final class UnswapMonitor {
             let readyIDs = Set(rows.lazy.filter(\.ready).map(\.id))
             deferredAutoCleanIDs.formIntersection(readyIDs)
             manuallyAttemptedIDs.formIntersection(readyIDs)
-            var fresh = autoCleanGate.batch(states: rows.map(\.state), enabled: autoCleanEnabled, allowed: canClean)
+            let returning = Set(respawnPatterns.keys)
+            deferredAutoCleanIDs.subtract(rows.lazy.filter { returning.contains($0.match.tool) }.map(\.id))
+            var fresh = autoCleanGate.batch(
+                states: rows.map(\.state), enabled: autoCleanEnabled, allowed: canClean, excluding: returning)
             if autoCleanEnabled, canClean, !deferredAutoCleanIDs.isEmpty {
                 fresh.formUnion(deferredAutoCleanIDs)
                 deferredAutoCleanIDs.removeAll()

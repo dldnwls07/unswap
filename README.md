@@ -64,7 +64,7 @@ Unswap is a lightweight Apple Silicon macOS menu bar app (`macOS 15+`, `arm64` o
 - Provides a lightweight menu bar interface and `unswap-cli` commands (`scan`, `explain`, `clean`, `caches`, `watch`, `help`, `--help`, `--version`).
 
 ### What it does NOT do
-- **Never kills processes automatically unless you turn it on** — automatic cleanup is off by default. When enabled in Settings, it only stops idle Gradle/Kotlin daemons that pass the exact same pre-termination safety check as the manual button; protected tools are never touched. Node/Python/MCP are never cleaned automatically, and disk caches always require your approval.
+- **Never kills processes automatically unless you turn it on** — automatic cleanup is off by default. When enabled in Settings, it only stops idle Gradle/Kotlin daemons that pass the exact same pre-termination safety check as the manual button; protected tools are never touched, and a tool that keeps restarting after cleanup is skipped. Node/Python/MCP are never cleaned automatically, and disk caches always require your approval.
 - **Never uses `SIGKILL` (`kill -9`)** — termination uses `SIGTERM` only.
 - **Never kills unknown processes** — unrecognized or ambiguous processes are left untouched.
 - **Never touches root, system, or other users' processes** — strictly scoped to your current UID.
