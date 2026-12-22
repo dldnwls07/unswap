@@ -158,6 +158,7 @@ struct UnswapApp: App {
                     }
                 }
                 Section { MemoryStatusView(monitor: monitor, chartHeight: 112) }
+                MemoryByToolSection(monitor: monitor) { page = .processes }
             }
             .formStyle(.grouped)
             .motionSpringAnimation(value: monitor.isPaused)

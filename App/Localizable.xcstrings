@@ -21,6 +21,16 @@
         }
       }
     },
+    "%@ ready to clean": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 정리 가능"
+          }
+        }
+      }
+    },
     "%@ safe": {
       "localizations": {
         "ko": {
@@ -1441,6 +1451,16 @@
         }
       }
     },
+    "Development processes using memory": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리를 쓰는 개발 프로세스"
+          }
+        }
+      }
+    },
     "Disk": {
       "localizations": {
         "ko": {
@@ -2681,6 +2701,16 @@
         }
       }
     },
+    "No development processes are holding memory right now.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 메모리를 쥐고 있는 개발 프로세스가 없습니다."
+          }
+        }
+      }
+    },
     "No development processes match the current filter.": {
       "localizations": {
         "ko": {
@@ -3881,6 +3911,16 @@
         }
       }
     },
+    "Review processes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로세스 보기"
+          }
+        }
+      }
+    },
     "Room available": {
       "localizations": {
         "ko": {
@@ -4637,6 +4677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "PID %@ 종료 대기 시간이 지났습니다 (강제 종료 안 함)."
+          }
+        }
+      }
+    },
+    "Together %@ of the %@ in use. Unswap only counts development processes it recognizes.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용 중인 %2$@ 가운데 %1$@를 차지합니다. Unswap이 알아보는 개발 프로세스만 셉니다."
           }
         }
       }
