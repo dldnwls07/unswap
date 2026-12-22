@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
 ### Added
 - Added an abandoned partial download sweep for `~/.cache` and `~/.npm/_npx`: files named like `*.tmp.<pid>.<id>` that nobody wrote to for an hour are measured and moved to Trash one by one, each rechecked first, while the folders and protected caches such as `~/.cache/huggingface` stay untouched. This catches downloaders killed by a timeout that retry on every run and pile up partial files.
 - Added a calm `Memory headroom` row at the top of Dashboard `Unswap status` with pressure badge, used/total and swap readout, compact `MemoryBreakdownBar`, and `View` link (keeping `This Mac` `Memory` focused on installed physical RAM).
