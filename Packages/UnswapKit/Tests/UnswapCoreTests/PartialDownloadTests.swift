@@ -94,3 +94,22 @@ private let partialTestHome = "/Users/dev"
     #expect(await sink.cleanPartialDownload(path: file, in: root, now: now) == .refused(.notInAllowList))
     #expect(fileSystem.trashedPaths.isEmpty)
 }
+
+@Test func partialDownloadCleanupChecksSensitivePathsUnderResolvedHome() async throws {
+    let cacheRoot = "\(partialTestHome)/.cache"
+    let now = Date(timeIntervalSince1970: 2_000_000)
+    let file = "\(cacheRoot)/ruflo/model.onnx.tmp.9.a"
+    // `~` is a symlink and the file resolves into a protected folder under the real home. The symlink guard
+    // is left unaware on purpose: the sensitive-path check has to hold on its own, as it does for whole roots.
+    let fileSystem = FakeFileSystemGuard(
+        existing: [cacheRoot, file],
+        resolved: [partialTestHome: "/Volumes/Data/dev",
+                   file: "/Volumes/Data/dev/.cache/huggingface/hub/model.onnx.tmp.9.a"],
+        modified: [file: now.addingTimeInterval(-7200)]
+    )
+    let sink = CacheCleanupSink(fileSystem: fileSystem, home: partialTestHome, gradleOwnerProbe: { .absent })
+    let root = try #require(DevToolCacheCatalog.roots.first { $0.id == "partial-downloads-xdg" })
+
+    #expect(await sink.cleanPartialDownload(path: file, in: root, now: now) == .refused(.sensitivePathProtected))
+    #expect(fileSystem.trashedPaths.isEmpty)
+}

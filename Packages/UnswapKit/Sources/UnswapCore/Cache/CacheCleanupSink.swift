@@ -122,8 +122,10 @@ public struct CacheCleanupSink: Sendable {
 
     private func evaluatePartialDownloadFile(path: String, home: String, now: Date) -> CacheRefusalReason? {
         let resolvedPath = fileSystem.resolveSymlinks(atPath: path)
+        let resolvedHome = DevToolCacheCatalog.normalizeLexicalPath(fileSystem.resolveSymlinks(atPath: home)) ?? home
         if DevToolCacheCatalog.isSensitivePath(path, home: home)
-            || DevToolCacheCatalog.isSensitivePath(resolvedPath, home: home) {
+            || DevToolCacheCatalog.isSensitivePath(resolvedPath, home: home)
+            || DevToolCacheCatalog.isSensitivePath(resolvedPath, home: resolvedHome) {
             return .sensitivePathProtected
         }
         if isExcluded(path, resolvedPath: resolvedPath) { return .excludedByUser }
