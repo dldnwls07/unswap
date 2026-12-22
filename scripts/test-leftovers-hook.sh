@@ -40,19 +40,20 @@ check "nothing running" "" ""
 check "server in use" "" "$(proc 10 9 mcp a-mcp 50)"
 check "orphan of another tool" "" "$(proc 10 1 node dev-server 50)"
 check "one orphan with its children" \
-  "Unswap: 1 MCP server was left behind by an app that closed (80 MB): a-mcp$tail" \
+  "Unswap: 1 MCP server is still running after the app or session that launched it ended (80 MB): a-mcp$tail" \
   "$(proc 10 1 mcp a-mcp 50),$(proc 11 10 mcp a-mcp 20),$(proc 12 11 chrome x 10)"
 check "names are cut at three" \
-  "Unswap: 4 MCP servers were left behind by an app that closed (100 MB): a, b, c and 1 more$tail" \
+  "Unswap: 4 MCP servers are still running after the apps or sessions that launched them ended (100 MB): a, b, c and 1 more$tail" \
   "$(proc 10 1 mcp a 25),$(proc 11 1 mcp b 25),$(proc 12 1 mcp c 25),$(proc 13 1 mcp d 25)"
 check "listening server may have clients" "" "$(proc 10 1 mcp a-mcp 50 3000)"
 check "listening child may have clients" "" "$(proc 10 1 mcp a-mcp 50),$(proc 11 10 mcp a-mcp 20 3000)"
 check "unreadable sockets may hide clients" "" \
   "$(proc 10 1 mcp a-mcp 50 | sed 's/"clientConnections","idle":true/"clientConnections","idle":false/')"
-unnamed="Unswap: 1 MCP server was left behind by an app that closed (50 MB): unnamed$tail"
+unnamed="Unswap: 1 MCP server is still running after the app or session that launched it ended (50 MB): unnamed$tail"
 check "a token in a URL is not shown" "$unnamed" "$(proc 10 1 mcp git+https://ghp_secret@github.com/org/x-mcp 50)"
 check "a path is not shown" "$unnamed" "$(proc 10 1 mcp /Users/someone/client/mcp-server 50)"
 check "a scoped package is shown" "${unnamed/unnamed/@playwright/mcp@latest}" "$(proc 10 1 mcp @playwright/mcp@latest 50)"
+check "a protected tool stays quiet" "" "$(proc 10 1 mcp a-mcp 50 | sed 's/^{/{"state":"protected",/')"
 check "broken output" "" "{"
 
 # Without unswap-cli: only what the script itself needs is on PATH.

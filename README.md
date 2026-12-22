@@ -174,7 +174,7 @@ claude plugin marketplace add dldnwls07/unswap
 claude plugin install unswap@unswap
 ```
 
-The plugin also adds a session start check. When MCP servers were left behind by an app that closed, Claude Code shows you one line with how many, how much memory they hold and their names. It only reads, never cleans, and stays silent when there is nothing to report or `unswap-cli` is missing. For the skill alone, copy `skills/unswap/` to `~/.claude/skills/unswap/` instead.
+The plugin also adds a session start check. When MCP servers are still running after the app or session that launched them ended, Claude Code shows you one line with how many, how much memory they hold and their names. It only reads, never cleans, and stays silent when there is nothing to report or `unswap-cli` is missing. For the skill alone, copy `skills/unswap/` to `~/.claude/skills/unswap/` instead.
 
 ---
 

@@ -172,7 +172,7 @@ claude plugin marketplace add dldnwls07/unswap
 claude plugin install unswap@unswap
 ```
 
-플러그인에는 세션 시작 확인도 들어 있습니다. 종료된 앱이 남긴 MCP 서버가 있으면 Claude Code가 개수, 메모리, 이름을 한 줄로 보여 줍니다. 읽기만 하고 정리하지 않으며, 알릴 것이 없거나 `unswap-cli`가 없으면 아무것도 표시하지 않습니다. 스킬만 쓰려면 `skills/unswap/`을 `~/.claude/skills/unswap/`에 복사하세요.
+플러그인에는 세션 시작 확인도 들어 있습니다. 실행한 앱이나 세션이 끝났는데도 남아 있는 MCP 서버가 있으면 Claude Code가 개수, 메모리, 이름을 한 줄로 보여 줍니다. 읽기만 하고 정리하지 않으며, 알릴 것이 없거나 `unswap-cli`가 없으면 아무것도 표시하지 않습니다. 스킬만 쓰려면 `skills/unswap/`을 `~/.claude/skills/unswap/`에 복사하세요.
 
 ---
 

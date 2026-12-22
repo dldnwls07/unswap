@@ -22,7 +22,7 @@ Processes (`scan --json`):
 - `memory` gives `pressure`, `usedBytes`, `totalBytes` and `swapUsedBytes`. Start here: with normal pressure and no swap, memory is not why the Mac is slow, so say so.
 - Each process has `tool`, `pid`, `ppid`, `detail`, `footprint` (bytes), `state` and `evidence`. `evidence` holds codes only; run `explain <pid>` for the reasons you report.
 - `state` is `active`, `observing`, `idle`, `safeToClean`, `protected` or `unknown`. One `scan` samples only 3 seconds, so most quiet processes show `observing`: Unswap has not watched them long enough to call them idle. That is normal, not a sign they are about to be cleaned. The menu bar app tracks idle time over hours.
-- `orphaned` in the `evidence` of an `mcp` process means the app that launched it has closed, so it is a leftover even while its `state` is `observing`. If its `listeningServer` or `clientConnections` has `idle: false`, something may still use it: say so and do not offer to clean it.
+- `orphaned` in the `evidence` of an `mcp` process means the process that launched it has ended (an app that closed, a reloaded window or a finished session), so it is a leftover even while its `state` is `observing`. If its `listeningServer` or `clientConnections` has `idle: false`, or any process whose `ppid` chain leads to it has a non-empty `listen` or an `inbound` above 0, something may still use it: say so and do not offer to clean it.
 - `scan --json --all` adds every other process with `tool: null` and `state: "unknown"`; leave those out of the summary.
 - Processes whose `ppid` chain leads to your own agent session (your MCP servers and tools) are in use by you right now. Do not report them as leftovers or offer to clean them.
 

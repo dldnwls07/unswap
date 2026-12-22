@@ -1,5 +1,5 @@
 {
-  "description": "Says when MCP servers were left behind by an app that closed. Reads only, never cleans.",
+  "description": "Says when MCP servers are still running after what launched them ended. Reads only, never cleans.",
   "hooks": {
     "SessionStart": [
       {
