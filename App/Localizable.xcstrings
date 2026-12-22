@@ -1751,16 +1751,6 @@
         }
       }
     },
-    "Filter processes": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "프로세스 검색"
-          }
-        }
-      }
-    },
     "First ./gradlew build takes longer while dependencies re-download and cache warms.": {
       "localizations": {
         "ko": {
@@ -2517,6 +2507,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "이름"
+          }
+        }
+      }
+    },
+    "Name, project, PID or port": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이름, 프로젝트, PID 또는 포트"
           }
         }
       }
