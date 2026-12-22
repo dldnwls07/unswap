@@ -92,7 +92,8 @@ struct GuardianProcess: Identifiable, Sendable {
             descriptor.parentName,
             descriptor.projectName,
             descriptor.commandSummary,
-            String(id.pid)
+            String(id.pid),
+            listeningPorts.map { ":\($0)" }.joined(separator: " ")
         ].compactMap { $0?.lowercased() }
         return haystacks.contains { $0.contains(trimmed) }
     }
@@ -229,7 +230,7 @@ struct GuardianProcessList: View {
         .motionSpringAnimation(value: monitor.scanDelayed)
         .motionSpringAnimation(value: confirmingBatchIDs != nil)
         .motionSpringAnimation(value: monitor.lastCleanupResult != nil || monitor.lastBatchSummary != nil)
-        .searchable(text: $searchText, prompt: "Filter processes")
+        .searchable(text: $searchText, prompt: "Name, project, PID or port")
         .toolbar {
             if readyCount > 0 {
                 ToolbarItem(placement: .automatic) {
