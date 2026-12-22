@@ -5,7 +5,7 @@ import UnswapSystem
 extension UnswapMonitor {
     /// Core's reading of the loaded history: tools that keep coming back after cleanup.
     var respawnPatterns: [ToolID: RespawnPattern] {
-        RespawnPattern.all(in: history, now: SystemTimeSource().now())
+        RespawnPattern.all(in: storedHistory, now: SystemTimeSource().now())
     }
 }
 

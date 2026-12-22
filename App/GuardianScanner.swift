@@ -129,14 +129,13 @@ actor GuardianScanner {
         let recorded = await recorder.recordBatch(
             results: results, beforeSnapshots: beforeSnapshots, settings: settings, measureDelay: .seconds(10)
         )
-        return (try? await loadHistoryWithSummary(limit: 50), recorded.writeError == nil)
+        return (try? await loadHistoryWithSummary(), recorded.writeError == nil)
     }
 
     /// Throws when the file exists but cannot be read, so the app can say so instead of showing it empty.
-    func loadHistoryWithSummary(
-        limit: Int = 50
-    ) async throws -> (entries: [CleanupHistoryEntry], summary: CleanupHistorySummary) {
-        try await historyStore.recentWithSummary(limit: limit)
+    /// Loads as many entries as the store keeps: `RespawnPattern` needs two weeks, not only the rows shown.
+    func loadHistoryWithSummary() async throws -> (entries: [CleanupHistoryEntry], summary: CleanupHistorySummary) {
+        try await historyStore.recentWithSummary(limit: 500)
     }
 
     func clearHistory() async throws {
