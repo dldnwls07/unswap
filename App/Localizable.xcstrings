@@ -941,6 +941,16 @@
         }
       }
     },
+    "Change over ^[%lld day](inflect: true)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최근 %lld일 변화"
+          }
+        }
+      }
+    },
     "Check before deleting": {
       "localizations": {
         "ko": {
@@ -1857,6 +1867,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gradle Wrapper 배포판"
+          }
+        }
+      }
+    },
+    "Growing fast": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "빠르게 증가"
+          }
+        }
+      }
+    },
+    "Growing fast, about %@ a day. Check which tool writes here.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "빠르게 늘고 있습니다. 하루 약 %@. 어떤 도구가 여기에 쓰는지 확인하세요."
           }
         }
       }

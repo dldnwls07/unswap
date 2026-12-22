@@ -167,7 +167,7 @@ private extension CachesView {
             } else {
                 List(visible, selection: $selectedCacheID) { entry in
                     let isCleaning = monitor.cacheMonitor.cleaningCacheID == entry.id
-                    CacheEntryRow(entry: entry, isCleaning: isCleaning)
+                    CacheEntryRow(entry: entry, isCleaning: isCleaning, growth: monitor.cacheMonitor.growth[entry.id])
                         .tag(entry.id)
                         .disabled(monitor.cacheMonitor.isCleaningCaches)
                         .contextMenu {
