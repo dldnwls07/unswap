@@ -1921,6 +1921,16 @@
         }
       }
     },
+    "Idle development processes ready to clean: %lld, using %@.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리할 수 있는 유휴 개발 프로세스: %1$lld개, 메모리 %2$@"
+          }
+        }
+      }
+    },
     "Idle threshold": {
       "localizations": {
         "ko": {
@@ -2317,6 +2327,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "메모리 압박 %1$@, %2$lld%%"
+          }
+        }
+      }
+    },
+    "Memory pressure is high": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리 압박이 높습니다"
           }
         }
       }
@@ -2741,6 +2761,36 @@
         }
       }
     },
+    "Notifications": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "알림"
+          }
+        }
+      }
+    },
+    "Notifications are off for Unswap. Allow them in System Settings → Notifications.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unswap 알림이 꺼져 있습니다. 시스템 설정 → 알림에서 허용하세요."
+          }
+        }
+      }
+    },
+    "Notify when memory runs low": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리가 부족해지면 알림"
+          }
+        }
+      }
+    },
     "NuGet HTTP cache": {
       "localizations": {
         "ko": {
@@ -2797,6 +2847,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "기본값은 꺼짐입니다. 유휴 기준에 도달하고 종료 직전 안전 검사를 통과한 데몬만 정리합니다. 보호한 도구는 건드리지 않습니다."
+          }
+        }
+      }
+    },
+    "Off by default. Unswap tells you when memory pressure rises or swap passes a quarter of RAM, at most once an hour. A notification never cleans anything.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기본값은 꺼짐입니다. 메모리 압박이 높아지거나 스왑이 RAM의 4분의 1을 넘으면 알려 줍니다. 알림은 한 시간에 최대 한 번이며, 알림으로 정리가 실행되지는 않습니다."
           }
         }
       }
@@ -2907,6 +2967,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unswap 열기 (⌘O)"
+          }
+        }
+      }
+    },
+    "Open Unswap to see which development processes are using memory.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어떤 개발 프로세스가 메모리를 쓰는지 Unswap에서 확인하세요."
           }
         }
       }
@@ -4287,6 +4357,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "스왑 %@"
+          }
+        }
+      }
+    },
+    "Swap is building up: %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스왑이 쌓이고 있습니다: %@"
           }
         }
       }

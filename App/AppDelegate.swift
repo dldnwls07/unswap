@@ -1,9 +1,13 @@
 import AppKit
 import ObjectiveC
 import SwiftUI
+import UserNotifications
 
 final class UnswapAppDelegate: NSObject, NSApplicationDelegate {
     var openMainWindow: (@MainActor () -> Void)?
+    /// Opens the main window on a page; a clicked memory alert uses it.
+    var showPage: (@MainActor (AppPage) -> Void)?
+    var pendingPage: AppPage?
     var pendingOpenMainWindow = false
     private var explicitQuitRequested = false
     private var isSystemShuttingDown = false
@@ -11,6 +15,7 @@ final class UnswapAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.suppressStatusBarTilingConstraintUpdates()
         NSApp.setActivationPolicy(.accessory)
+        UNUserNotificationCenter.current().delegate = self
         NSWorkspace.shared.notificationCenter.addObserver(
             self,
             selector: #selector(handlePowerOff(_:)),

@@ -181,7 +181,12 @@ struct UnswapApp: App {
 
     private func bindDelegate() {
         appDelegate.openMainWindow = { show(.dashboard) }
-        if appDelegate.pendingOpenMainWindow {
+        appDelegate.showPage = { show($0) }
+        if let pending = appDelegate.pendingPage {
+            appDelegate.pendingPage = nil
+            appDelegate.pendingOpenMainWindow = false
+            show(pending)
+        } else if appDelegate.pendingOpenMainWindow {
             appDelegate.pendingOpenMainWindow = false
             show(.dashboard)
         }

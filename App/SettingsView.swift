@@ -111,6 +111,7 @@ struct AppSettingsView: View {
                 right before stopping are cleaned. Protected tools are never touched.
                 """)
             }
+            MemoryAlertsSection(monitor: monitor)
             Section("Protected tools") {
                 ForEach(cleanupTools, id: \.self) { tool in
                     Toggle("Protect \(tool.englishLabel)", isOn: protection(for: tool))
