@@ -261,6 +261,36 @@
         }
       }
     },
+    "Abandoned partial downloads": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중단된 다운로드 조각"
+          }
+        }
+      }
+    },
+    "Abandoned partial downloads (npx)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중단된 다운로드 조각 (npx)"
+          }
+        }
+      }
+    },
+    "Abandoned partial downloads (~/.cache)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중단된 다운로드 조각 (~/.cache)"
+          }
+        }
+      }
+    },
     "Activity resumed before stopping": {
       "localizations": {
         "ko": {
@@ -2241,6 +2271,16 @@
         }
       }
     },
+    "Move %lld abandoned files to Trash? The folder stays. You can put them back anytime.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중단된 다운로드 파일 %lld개를 휴지통으로 옮길까요? 폴더는 그대로 둡니다. 언제든 되돌릴 수 있습니다."
+          }
+        }
+      }
+    },
     "Move %lld to Trash": {
       "localizations": {
         "ko": {
@@ -2611,6 +2651,16 @@
         }
       }
     },
+    "Nothing breaks: no tool ever resumes these files. A tool that needs the download starts it again.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "망가지는 것은 없습니다. 이 파일을 이어 받는 도구는 없고, 필요한 도구는 다운로드를 처음부터 다시 합니다."
+          }
+        }
+      }
+    },
     "NuGet HTTP cache": {
       "localizations": {
         "ko": {
@@ -2707,6 +2757,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "다시 생성 가능한 개발 도구 캐시만 표시합니다. 영구 삭제 대신 휴지통으로 이동합니다."
+          }
+        }
+      }
+    },
+    "Only these temp files move to Trash; finished files and protected caches like Hugging Face stay.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 임시 파일만 휴지통으로 옮깁니다. 다 받은 파일과 Hugging Face 같은 보호된 캐시는 그대로 둡니다."
           }
         }
       }
@@ -4117,6 +4177,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "경로에 심볼릭 링크 포함"
+          }
+        }
+      }
+    },
+    "Temp files from downloads killed mid-way, such as a model fetch that a timeout restarts on every run.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "중간에 끊긴 다운로드가 남긴 임시 파일입니다. 시간 제한 때문에 실행할 때마다 다시 시작되는 모델 다운로드가 대표적입니다."
           }
         }
       }

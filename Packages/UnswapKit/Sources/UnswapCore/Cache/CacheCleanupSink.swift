@@ -5,6 +5,8 @@ public protocol FileSystemGuard: Sendable {
     func isProtectedFromDeletion(atPath path: String) -> Bool
     func hasSymlinkBelowHome(_ path: String, home: String) -> Bool
     func resolveSymlinks(atPath path: String) -> String
+    /// Modification time of a regular file, without following a final symlink; nil for anything else.
+    func regularFileModificationDate(atPath path: String) -> Date?
     func trashItem(atPath path: String) throws
     func removeItem(atPath path: String) throws
 }
@@ -64,6 +66,8 @@ public struct CacheCleanupSink: Sendable {
         case .success(let revalidated):
             root = revalidated
         }
+        // The rest of such a root belongs to tools that may still need it; see `cleanPartialDownload`.
+        guard !root.partialDownloadsOnly else { return .refused(.notInAllowList) }
 
         do {
             if root.trashPreferred {
@@ -76,6 +80,62 @@ public struct CacheCleanupSink: Sendable {
         } catch {
             return .failed(error.localizedDescription)
         }
+    }
+
+    /// Moves one abandoned partial download inside a `partialDownloadsOnly` root to Trash. The root passes
+    /// the same checks as a whole-root cleanup, and the file is checked again right before it moves.
+    public func cleanPartialDownload(path: String, in root: DevToolCacheRoot, now: Date) async -> CacheCleanupOutcome {
+        if let reason = await evaluatePartialDownload(path: path, in: root, now: now) {
+            return .refused(reason)
+        }
+        beforeMutationRecheck(path)
+        if let reason = await evaluatePartialDownload(path: path, in: root, now: now) {
+            return .refused(reason)
+        }
+        do {
+            try fileSystem.trashItem(atPath: path)
+            return .cleaned(root, trashed: true)
+        } catch {
+            return .failed(error.localizedDescription)
+        }
+    }
+
+    private func evaluatePartialDownload(
+        path: String,
+        in root: DevToolCacheRoot,
+        now: Date
+    ) async -> CacheRefusalReason? {
+        guard root.partialDownloadsOnly,
+              let normalizedHome = DevToolCacheCatalog.normalizeLexicalPath(home), normalizedHome != "/" else {
+            return .notInAllowList
+        }
+        let rootPath = "\(normalizedHome)/\(root.relativePath)"
+        switch await evaluate(path: rootPath) {
+        case .failure(let reason): return reason
+        case .success(let catalogRoot): guard catalogRoot == root else { return .notInAllowList }
+        }
+        guard DevToolCacheCatalog.normalizeLexicalPath(path) == path, path.hasPrefix(rootPath + "/") else {
+            return .notInAllowList
+        }
+        return evaluatePartialDownloadFile(path: path, home: normalizedHome, now: now)
+    }
+
+    private func evaluatePartialDownloadFile(path: String, home: String, now: Date) -> CacheRefusalReason? {
+        let resolvedPath = fileSystem.resolveSymlinks(atPath: path)
+        if DevToolCacheCatalog.isSensitivePath(path, home: home)
+            || DevToolCacheCatalog.isSensitivePath(resolvedPath, home: home) {
+            return .sensitivePathProtected
+        }
+        if isExcluded(path, resolvedPath: resolvedPath) { return .excludedByUser }
+        guard fileSystem.exists(atPath: path) else { return .missing }
+        guard !fileSystem.hasSymlinkBelowHome(path, home: home) else { return .symlinkInPath }
+        guard !fileSystem.isProtectedFromDeletion(atPath: path) else { return .systemProtected }
+        let fileName = String(path[path.index(after: path.lastIndex(of: "/") ?? path.startIndex)...])
+        guard let modifiedAt = fileSystem.regularFileModificationDate(atPath: path),
+              PartialDownloadRule.isAbandoned(fileName: fileName, modifiedAt: modifiedAt, now: now) else {
+            return .notInAllowList
+        }
+        return nil
     }
 
     private func evaluate(path: String) async -> Result<DevToolCacheRoot, CacheRefusalReason> {

@@ -241,7 +241,7 @@ private extension CacheInspectorPane {
     @ViewBuilder
     func trashActionControls(for entry: CacheEntryStatus) -> some View {
         if armedCacheID == entry.id {
-            Text("Move this cache to Trash? You can put it back from Trash anytime.")
+            Text(entry.trashConfirmation)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .motionActionTransition()
@@ -297,6 +297,8 @@ private extension CacheInspectorPane {
     }
 
     func recencyOrSizeNotice(for entry: CacheEntryStatus, recency: CacheUsageRecency) -> LocalizedStringKey? {
+        // A sweep's newest file is the last failed retry, not a sign the files are in use.
+        guard !entry.root.partialDownloadsOnly else { return nil }
         guard entry.canClean, entry.sizeBytes > 0 || entry.fileCount > 0 else { return nil }
         switch recency {
         case .recent:

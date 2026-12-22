@@ -160,12 +160,19 @@ func formatCacheCleaned(displayPath: String, trashed: Bool, dryRun: Bool) -> Str
     return trashed ? "Moved \(displayPath) to Trash." : "Removed \(displayPath)."
 }
 
+/// A sweep root moves only its abandoned partial downloads, so the message must not name the whole folder.
+func cleanupTargetDescription(for root: DevToolCacheRoot) -> String {
+    root.partialDownloadsOnly
+        ? "abandoned partial downloads in ~/\(root.relativePath)"
+        : "~/\(root.relativePath)"
+}
+
 private func cleanCache(rootID: String, dryRun: Bool) async -> Int32 {
     guard let root = DevToolCacheCatalog.roots.first(where: { $0.id == rootID }) else {
         writeCLIStderr(formatUnknownCacheError(rootID: rootID))
         return 1
     }
-    let displayPath = "~/\(root.relativePath)"
+    let displayPath = cleanupTargetDescription(for: root)
 
     switch await CacheScanner().clean(rootID: rootID, dryRun: dryRun) {
     case .wouldClean:

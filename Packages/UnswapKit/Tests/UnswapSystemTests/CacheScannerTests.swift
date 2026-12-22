@@ -19,6 +19,9 @@ private final class RecordingTrashGuard: FileSystemGuard, Sendable {
         delegate.hasSymlinkBelowHome(path, home: home)
     }
     func resolveSymlinks(atPath path: String) -> String { delegate.resolveSymlinks(atPath: path) }
+    func regularFileModificationDate(atPath path: String) -> Date? {
+        delegate.regularFileModificationDate(atPath: path)
+    }
 
     func trashItem(atPath path: String) throws {
         trashedStorage.withLock { $0.append(path) }
@@ -291,4 +294,49 @@ private final class RecordingTrashGuard: FileSystemGuard, Sendable {
     #expect(populatedEntry.sizeBytes >= 12288)
     let modified = try #require(populatedEntry.lastModifiedAt)
     #expect(abs(modified.timeIntervalSince(newestDate)) < 0.001)
+}
+
+@Test func cacheScannerFindsAndTrashesOnlyAbandonedPartialDownloads() async throws {
+    let baseTemp = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+    let fakeHome = baseTemp.appendingPathComponent("unswap-partial-home-\(UUID())", isDirectory: true)
+    defer { try? FileManager.default.removeItem(at: fakeHome) }
+    let onnxDir = fakeHome.appendingPathComponent(".cache/ruflo/models/Xenova/mini/onnx", isDirectory: true)
+    let hubDir = fakeHome.appendingPathComponent(".cache/huggingface/hub", isDirectory: true)
+    try FileManager.default.createDirectory(at: onnxDir, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: hubDir, withIntermediateDirectories: true)
+
+    let twoHoursAgo = Date().addingTimeInterval(-2 * 3600)
+    let fileGuardForDirectoryCheck = DarwinFileSystemGuard()
+    func write(_ url: URL, modifiedAt: Date?) throws {
+        try Data(repeating: 0xEE, count: 4096).write(to: url)
+        if let modifiedAt {
+            try FileManager.default.setAttributes([.modificationDate: modifiedAt], ofItemAtPath: url.path)
+        }
+    }
+    let abandoned = (1...3).map { onnxDir.appendingPathComponent("model.onnx.tmp.\(100 + $0).abc\($0)") }
+    for url in abandoned { try write(url, modifiedAt: twoHoursAgo) }
+    try write(onnxDir.appendingPathComponent("model.onnx.tmp.200.inflight"), modifiedAt: nil)
+    try write(onnxDir.deletingLastPathComponent().appendingPathComponent("tokenizer.json"), modifiedAt: twoHoursAgo)
+    try write(hubDir.appendingPathComponent("blob.tmp.300.x"), modifiedAt: twoHoursAgo)
+    let dirNamedLikeTemp = onnxDir.appendingPathComponent("dir.tmp.400.y", isDirectory: true)
+    try FileManager.default.createDirectory(at: dirNamedLikeTemp, withIntermediateDirectories: true)
+    try FileManager.default.setAttributes([.modificationDate: twoHoursAgo], ofItemAtPath: dirNamedLikeTemp.path)
+    #expect(fileGuardForDirectoryCheck.regularFileModificationDate(atPath: dirNamedLikeTemp.path) == nil)
+
+    let fileGuard = RecordingTrashGuard()
+    let scanner = CacheScanner(fileSystem: fileGuard, home: fakeHome.path, gradleOwnerProbe: { .absent })
+    let entries = await scanner.scan()
+
+    #expect(entries.map(\.id) == ["partial-downloads-xdg"])
+    let entry = try #require(entries.first)
+    #expect(entry.canClean)
+    #expect(entry.fileCount == 3)
+    #expect(entry.sizeBytes >= 3 * 4096)
+    #expect(entry.displayPath == "~/.cache")
+
+    #expect(await scanner.clean(rootID: "partial-downloads-xdg", dryRun: true) == .wouldClean(entry.root))
+    #expect(fileGuard.trashedPaths.isEmpty)
+
+    #expect(await scanner.clean(rootID: "partial-downloads-xdg") == .cleaned(entry.root, trashed: true))
+    #expect(Set(fileGuard.trashedPaths) == Set(abandoned.map(\.path)))
 }

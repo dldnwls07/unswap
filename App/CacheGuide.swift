@@ -102,6 +102,7 @@ enum CacheGuideCatalog {
         registerNodeAndElectron(into: &entries)
         registerCargo(into: &entries)
         registerCautionCaches(into: &entries)
+        registerPartialDownloads(into: &entries)
         return entries
     }()
 
@@ -345,6 +346,7 @@ extension CacheCategory {
         case .buildCache: "Build artifact cache"
         case .toolBinary: "Tool & runtime binaries"
         case .localRepository: "Local package repository"
+        case .partialDownload: "Abandoned partial downloads"
         }
     }
 }
