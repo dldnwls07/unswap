@@ -5,7 +5,7 @@
   <h1>Unswap</h1>
   <p><strong>지금 쓰고 있는 맥의 메모리 여유 공간을 되찾으세요.</strong><br /><sub><em>Get your headroom back on the Mac you actually have.</em></sub></p>
   <p>
-    <code>v0.3.0</code> · macOS 15+ · Apple Silicon (<code>arm64</code>) · 텔레메트리 없음 · MIT 라이선스
+    <code>v0.3.1</code> · macOS 15+ · Apple Silicon (<code>arm64</code>) · 텔레메트리 없음 · MIT 라이선스
   </p>
   <p>
     <a href="#주요-기능">주요 기능</a> ·
@@ -190,13 +190,13 @@ v0.1은 **미서명(ad-hoc 서명)** 빌드로 배포됩니다. 아래 세 가�
 릴리스 아카이브와 체크섬 파일을 내려받아 검증한 뒤 실행합니다:
 
 ```sh
-curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.3.0/Unswap-v0.3.0-macos-arm64.zip
-curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.3.0/Unswap-v0.3.0-macos-arm64.zip.sha256
-shasum -a 256 -c Unswap-v0.3.0-macos-arm64.zip.sha256
-unzip Unswap-v0.3.0-macos-arm64.zip
+curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.3.1/Unswap-v0.3.1-macos-arm64.zip
+curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.3.1/Unswap-v0.3.1-macos-arm64.zip.sha256
+shasum -a 256 -c Unswap-v0.3.1-macos-arm64.zip.sha256
+unzip Unswap-v0.3.1-macos-arm64.zip
 ```
 
-CLI 아카이브를 내려받으려면 `Unswap-v0.3.0-macos-arm64.zip`을 `unswap-cli-v0.3.0-macos-arm64.zip`으로 바꾸세요.
+CLI 아카이브를 내려받으려면 `Unswap-v0.3.1-macos-arm64.zip`을 `unswap-cli-v0.3.1-macos-arm64.zip`으로 바꾸세요.
 
 ### 방법 3: 브라우저 다운로드 + "확인 없이 열기 (Open Anyway)"
 v0.1 빌드는 Apple 공증(Notarization)이 적용되지 않아 브라우저로 내려받으면 macOS Gatekeeper 경고가 표시됩니다:
