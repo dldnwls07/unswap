@@ -1,0 +1,13 @@
+{
+  "description": "Says when MCP servers are still running after what launched them ended. Reads only, never cleans.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/leftovers.sh\"", "timeout": 5 }
+        ]
+      }
+    ]
+  }
+}
