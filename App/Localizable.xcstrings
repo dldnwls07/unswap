@@ -541,6 +541,16 @@
         }
       }
     },
+    "Automatic cleanup skips it for now.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "당분간 자동 정리에서 제외됩니다."
+          }
+        }
+      }
+    },
     "Automatically check for updates": {
       "localizations": {
         "ko": {
@@ -2121,6 +2131,16 @@
         }
       }
     },
+    "It restarted within 10 seconds after %lld of the last %lld cleanups. An open IDE or a running build usually restarts it.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최근 정리 %2$lld번 중 %1$lld번은 10초 안에 다시 실행되었습니다. 보통 열려 있는 IDE나 진행 중인 빌드가 다시 띄웁니다."
+          }
+        }
+      }
+    },
     "Items move to macOS Trash so you can restore anytime. Caution caches are excluded.": {
       "localizations": {
         "ko": {
@@ -2977,6 +2997,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "NuGet 로컬 패키지"
+          }
+        }
+      }
+    },
+    "Often comes back": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자주 다시 실행됨"
           }
         }
       }

@@ -7,24 +7,29 @@ public struct AutoCleanGate: Sendable {
 
     /// The identities in `ready` not offered before; they count as offered afterwards.
     /// Only these go into the batch, so a survivor is not signaled again when another daemon becomes ready.
-    public mutating func freshIdentities(ready: [ProcessIdentity]) -> Set<ProcessIdentity> {
+    /// `held` identities are ready but held back: never returned, and offered later only if they were not before.
+    public mutating func freshIdentities(
+        ready: [ProcessIdentity], held: Set<ProcessIdentity> = []
+    ) -> Set<ProcessIdentity> {
         // Identities no longer ready are dropped; a later idle episode of the same process is offered again.
         offered.formIntersection(ready)
-        let fresh = Set(ready).subtracting(offered)
-        offered.formUnion(ready)
+        let fresh = Set(ready).subtracting(offered).subtracting(held)
+        offered.formUnion(fresh)
         return fresh
     }
 
     /// The automatic batch for one poll: empty unless auto-clean is on and cleanup is allowed right now,
     /// otherwise the Safe to Clean candidates not offered before. Only cleanup-capable rules ever produce
-    /// `.safeToClean`, so detect-only tools cannot enter.
+    /// `.safeToClean`, so detect-only tools cannot enter. Tools in `excluding` keep respawning
+    /// (`RespawnPattern`) and are held back until the pattern ends.
     public mutating func batch(
-        states: some Sequence<ProcessState>, enabled: Bool, allowed: Bool
+        states: some Sequence<ProcessState>, enabled: Bool, allowed: Bool, excluding: Set<ToolID> = []
     ) -> Set<ProcessIdentity> {
         guard enabled, allowed else { return [] }
-        return freshIdentities(ready: states.compactMap { state in
-            if case .safeToClean(let candidate) = state { candidate.identity } else { nil }
-        })
+        let ready = states.compactMap { if case .safeToClean(let candidate) = $0 { candidate } else { nil } }
+        return freshIdentities(
+            ready: ready.map(\.identity),
+            held: Set(ready.lazy.filter { excluding.contains($0.tool) }.map(\.identity)))
     }
 
     public mutating func reset() {
