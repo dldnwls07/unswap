@@ -250,6 +250,9 @@ private enum ProcessGuideCatalog {
     }
 
     static func launchContext(for process: GuardianProcess) -> Text {
+        if let leftBehind = process.leftBehind {
+            return leftBehind.context(workingFolder: process.redactedWorkingDirectory)
+        }
         let parent = process.descriptor.parentName
         let cwd = process.redactedWorkingDirectory
         let orphaned = process.evidence.contains { $0.code == .orphaned }

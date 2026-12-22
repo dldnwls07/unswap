@@ -32,7 +32,7 @@ public struct ProcessDescriptor: Hashable, Sendable {
         "node", "nodejs", "npm", "npx", "python", "uvx"
     ]
     private static let wrapperNames: Set<String> = [
-        "bash", "bunx", "env", "fish", "npm", "npx", "pnpm", "sh", "uvx", "yarn", "zsh"
+        "bash", "bunx", "env", "fish", "npm", "npx", "pnpm", "sh", "uv", "uvx", "yarn", "zsh"
     ]
 
     public static func describe(
@@ -109,31 +109,6 @@ public struct ProcessDescriptor: Hashable, Sendable {
             return segment
         }
         return nil
-    }
-
-    public static func parentName(for process: ProcessSnapshot, in tree: ProcessTree) -> String? {
-        var currentPID = process.parentPID
-        var visited: Set<PID> = [process.id.pid]
-        var fallback: String?
-
-        for _ in 0..<6 {
-            guard currentPID > 1,
-                  visited.insert(currentPID).inserted,
-                  let parent = tree.processes[currentPID] else {
-                break
-            }
-            // A Kotlin daemon's parent is a Gradle daemon; "java" told the user nothing.
-            let name = parent.arguments.contains(GradleRule.mainClass) ? "Gradle" : parent.executableName
-            fallback = fallback ?? name
-            let lower = name.lowercased()
-            let isWrapper = wrapperNames.contains(lower)
-                || (lower == "node" && MCPRule.launchedPackage(parent.arguments) != nil)
-            if !isWrapper || parent.parentPID <= 1 {
-                return name
-            }
-            currentPID = parent.parentPID
-        }
-        return fallback
     }
 
     private static func scriptFolderName(from scriptPath: String) -> String? {
@@ -269,6 +244,69 @@ public struct ProcessDescriptor: Hashable, Sendable {
         let stripped = segment.hasPrefix("v") ? String(segment.dropFirst()) : segment
         guard let first = stripped.first, first.isNumber, stripped.contains(".") else { return false }
         return stripped.unicodeScalars.allSatisfy { CharacterSet.decimalDigits.contains($0) || $0 == "." || $0 == "-" }
+    }
+}
+
+// MARK: - Launching app
+
+extension ProcessDescriptor {
+    public static func parentName(for process: ProcessSnapshot, in tree: ProcessTree) -> String? {
+        launchChain(of: process, in: tree).name
+    }
+
+    struct LaunchChain {
+        /// What to call the parent; may be a wrapper such as `npx` when nothing better is known.
+        var name: String?
+        /// The first ancestor that is not a wrapper, when there is one.
+        var app: ProcessSnapshot?
+        /// launchd was reached through wrappers only: whatever launched this process is gone.
+        var reachedLaunchd = false
+    }
+
+    static func launchChain(of process: ProcessSnapshot, in tree: ProcessTree) -> LaunchChain {
+        var currentPID = process.parentPID
+        var visited: Set<PID> = [process.id.pid]
+        var chain = LaunchChain()
+
+        for _ in 0..<6 {
+            if currentPID == 1 {
+                chain.reachedLaunchd = true
+                break
+            }
+            guard currentPID > 1,
+                  visited.insert(currentPID).inserted,
+                  let parent = tree.processes[currentPID] else {
+                break
+            }
+            let name = launcherName(parent)
+            let lower = name.lowercased()
+            let isWrapper = wrapperNames.contains(lower)
+                || (lower == "node" && MCPRule.launchedPackage(parent.arguments) != nil)
+            if !isWrapper {
+                chain.name = name
+                chain.app = parent
+                break
+            }
+            if chain.name == nil || parent.parentPID <= 1 { chain.name = name }
+            currentPID = parent.parentPID
+        }
+        return chain
+    }
+
+    /// The app's name rather than its helper's or version folder's:
+    /// `Cursor Helper (Plugin)` → `Cursor`, `…/claude/versions/2.1.0` → `claude`.
+    static func launcherName(_ process: ProcessSnapshot) -> String {
+        // A Kotlin daemon's parent is a Gradle daemon; "java" told the user nothing.
+        if process.arguments.contains(GradleRule.mainClass) { return "Gradle" }
+        let name = process.executableName
+        if let helper = name.range(of: " Helper"), helper.lowerBound > name.startIndex {
+            return String(name[..<helper.lowerBound])
+        }
+        let parts = process.executablePath.split(separator: "/").map(String.init)
+        if isVersionSegment(name), parts.count > 2, parts[parts.count - 2] == "versions" {
+            return parts[parts.count - 3]
+        }
+        return name
     }
 }
 

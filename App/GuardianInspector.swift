@@ -307,9 +307,9 @@ struct GuardianProcessRow: View {
     private func subtitleLine(detail: Int) -> some View {
         HStack(spacing: 4) {
             Text(process.match.tool.displayName)
-            if detail >= 3, let parent = process.descriptor.parentName {
+            if detail >= process.launcherDetail, let launcher = process.launcherText {
                 Text(verbatim: "·").accessibilityHidden(true)
-                Text(verbatim: parent)
+                launcher
             }
             if detail >= 2, !compact, let project = process.distinctProjectName {
                 Text(verbatim: "·").accessibilityHidden(true)

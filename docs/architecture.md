@@ -135,6 +135,7 @@ docs/                        이 문서들
 | NodeRule | 탐지 | `node` | LISTEN 포트가 있으면 서버 |
 | PythonRule | 탐지 | `python`으로 시작 (대소문자 무시) | NodeRule과 같다 |
 
+- **누가 두고 갔나** (`LaunchMemory`, 2026-12-22): 실행한 앱이 살아 있을 때 이름을 메모리에만 기억하고, 그 앱이 사라진 뒤 launchd까지 래퍼(`npx`, `uv`, 셸 등)만 남으면 표시한다. 앱이 아직 실행 중이거나, 본 적이 없거나, 런타임 이름(`node`, `java` 등)뿐이면 표시하지 않는다. 표시 전용이며 판정 · 정리 후보에 쓰지 않는다.
 - `java`라는 이름만 보고 종료하지 않는다.
 - Built-in Rule은 Active / Idle / 빌드 중 fixture 필수. 지원 목록에는 fixture로 검증한 메이저 버전만 넣는다.
 - Declarative Rule(v0.3, JSON)은 `.detectOnly` 고정, `cleanupPlan`은 항상 `nil`.

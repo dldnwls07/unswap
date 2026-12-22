@@ -2281,6 +2281,46 @@
         }
       }
     },
+    "Left behind by %@, %@ (working folder: %@).": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@가 남긴 프로세스입니다 (%2$@, 작업 폴더: %3$@)."
+          }
+        }
+      }
+    },
+    "Left behind by %@, %@.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@가 남긴 프로세스입니다 (%2$@)."
+          }
+        }
+      }
+    },
+    "Left behind by apps": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱이 남긴 프로세스"
+          }
+        }
+      }
+    },
+    "Left by %@": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@가 남김"
+          }
+        }
+      }
+    },
     "Listening on a port": {
       "localizations": {
         "ko": {
@@ -4647,6 +4687,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "필요할 때 도구가 이 파일들을 자동으로 다시 생성합니다."
+          }
+        }
+      }
+    },
+    "The app window or session that started these processes has ended, but they still run. Unswap only knows apps it saw running since it started.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 프로세스를 실행한 앱 창이나 세션은 끝났지만 프로세스는 계속 실행 중입니다. Unswap이 켜진 뒤 실행 중인 것을 본 앱만 표시합니다."
           }
         }
       }

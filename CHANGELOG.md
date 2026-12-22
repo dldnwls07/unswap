@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Processes whose launching app, window or session has ended now say which app left them behind, and since when ("Left by Cursor"), in the process list, the inspector and search. The Memory page sums them up per app. Unswap remembers the launcher while it runs, in memory only, so it stays silent about apps that quit before Unswap started. Display only: no verdict or cleanup rule changed.
+
+### Changed
+- Launching app names drop helper and version-folder names (`Cursor Helper (Plugin)` → `Cursor`, `…/claude/versions/2.1.0` → `claude`), and `uv` counts as a wrapper, so a server started through it shows the app behind it.
+
 ## [0.5.0] - 2026-12-22
 
 ### Added
