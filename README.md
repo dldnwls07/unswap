@@ -10,10 +10,10 @@
   <p>
     <a href="#features-at-a-glance">Features</a> ·
     <a href="#safety-model">Safety Model</a> ·
-    <a href="#supported-process-rules-v01">Rules</a> ·
-    <a href="#supported-developer-caches-v01">Caches</a> ·
+    <a href="#supported-process-rules">Rules</a> ·
+    <a href="#supported-developer-caches">Caches</a> ·
     <a href="#cli-unswap-cli">CLI</a> ·
-    <a href="#installing-unsigned-builds-v01">Install</a> ·
+    <a href="#installing-unsigned-builds">Install</a> ·
     <a href="#build-from-source">Build from Source</a> ·
     <a href="#faq">FAQ</a>
   </p>
@@ -96,7 +96,7 @@ Identify ──▶ Assess ──▶ Approve ──▶ Revalidate ──▶ SIGTE
 
 ---
 
-## Supported Process Rules (v0.1)
+## Supported Process Rules
 
 | Target | Mode | Scope |
 | --- | --- | --- |
@@ -108,7 +108,7 @@ Identify ──▶ Assess ──▶ Approve ──▶ Revalidate ──▶ SIGTE
 
 ---
 
-## Supported Developer Caches (v0.1)
+## Supported Developer Caches
 
 Unswap scans only these 40 allow-listed roots under your home directory (`~/`):
 
@@ -187,9 +187,9 @@ unswap-cli --help | -h | help | --version | -v
 
 ---
 
-## Installing Unsigned Builds (v0.1)
+## Installing Unsigned Builds
 
-v0.1 distributes **unsigned (ad-hoc signed)** builds. Choose any of the three installation paths below:
+Unswap is distributed as **unsigned (ad-hoc signed)** builds. Choose any of the three installation paths below:
 
 ### Option 1: Build from source
 Follow [Build from Source](#build-from-source) to compile both `Unswap.app` and `unswap-cli` directly on your Mac.
@@ -207,7 +207,7 @@ unzip Unswap-v0.4.0-macos-arm64.zip
 For the CLI archive, replace `Unswap-v0.4.0-macos-arm64.zip` with `unswap-cli-v0.4.0-macos-arm64.zip`.
 
 ### Option 3: Browser download + "Open Anyway"
-Because v0.1 builds are not Apple-notarized yet, macOS Gatekeeper will warn on first launch when downloaded via a browser:
+Because Unswap is not notarized by Apple, macOS Gatekeeper will warn on first launch when downloaded via a browser:
 1. Move `Unswap.app` to `/Applications` and try opening it once.
 2. Open **System Settings → Privacy & Security**.
 3. Scroll to the security notice for Unswap and click **Open Anyway**.
