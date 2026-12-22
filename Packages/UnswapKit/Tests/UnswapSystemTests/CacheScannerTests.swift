@@ -5,7 +5,7 @@ import Testing
 @testable import UnswapCore
 @testable import UnswapSystem
 
-private final class RecordingTrashGuard: FileSystemGuard, Sendable {
+final class RecordingTrashGuard: FileSystemGuard, Sendable {
     private let delegate = DarwinFileSystemGuard()
     private let trashedStorage = Mutex<[String]>([])
 

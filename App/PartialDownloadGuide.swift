@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UnswapCore
 import UnswapSystem
 
 extension CacheGuideCatalog {
@@ -16,6 +17,20 @@ extension CacheGuideCatalog {
         )
         map["partial-downloads-xdg"] = base
         map["partial-downloads-npx"] = base.withTitle("Abandoned partial downloads (npx)")
+    }
+}
+
+/// The biggest source of a sweep root's abandoned files, as the scan found it; nothing for whole roots.
+struct PartialDownloadSourceRow: View {
+    let sources: [PartialDownloadSource]
+
+    var body: some View {
+        if let top = sources.first {
+            LabeledContent("Mostly left by") {
+                Text("\(top.name) · ^[\(top.fileCount) file](inflect: true)")
+                    .textSelection(.enabled)
+            }
+        }
     }
 }
 

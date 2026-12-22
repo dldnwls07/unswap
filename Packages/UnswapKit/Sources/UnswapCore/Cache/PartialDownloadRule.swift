@@ -23,4 +23,25 @@ public enum PartialDownloadRule {
         let pid = parts[parts.count - 2]
         return !pid.isEmpty && pid.allSatisfy { $0.isASCII && $0.isNumber }
     }
+
+    /// What left a partial download behind: the first folder below the sweep root, such as `ruflo` in
+    /// `~/.cache` or one npx run's folder in `~/.npm/_npx`. Nil for a file directly in the root.
+    public static func sourceFolder(ofFile path: String, inRoot rootPath: String) -> String? {
+        guard path.hasPrefix(rootPath + "/") else { return nil }
+        let parts = path.dropFirst(rootPath.count + 1).split(separator: "/", maxSplits: 1)
+        return parts.count == 2 ? String(parts[0]) : nil
+    }
+}
+
+/// One source of abandoned partial downloads in a sweep root, as found by the last scan.
+public struct PartialDownloadSource: Hashable, Sendable, Codable {
+    public let name: String
+    public let fileCount: Int
+    public let sizeBytes: UInt64
+
+    public init(name: String, fileCount: Int, sizeBytes: UInt64) {
+        self.name = name
+        self.fileCount = fileCount
+        self.sizeBytes = sizeBytes
+    }
 }

@@ -11,6 +11,8 @@ public struct CacheEntryStatus: Identifiable, Hashable, Sendable {
     public let fileCount: Int
     public let lastModifiedAt: Date?
     public let eligibility: CacheCleanupOutcome
+    /// For a partial download sweep: what left the files behind, largest first (at most three).
+    public let partialDownloadSources: [PartialDownloadSource]
 
     public var id: String { root.id }
 
@@ -31,7 +33,8 @@ public struct CacheEntryStatus: Identifiable, Hashable, Sendable {
         sizeBytes: UInt64,
         fileCount: Int = 0,
         lastModifiedAt: Date? = nil,
-        eligibility: CacheCleanupOutcome
+        eligibility: CacheCleanupOutcome,
+        partialDownloadSources: [PartialDownloadSource] = []
     ) {
         self.root = root
         self.fullPath = fullPath
@@ -40,6 +43,7 @@ public struct CacheEntryStatus: Identifiable, Hashable, Sendable {
         self.fileCount = fileCount
         self.lastModifiedAt = lastModifiedAt
         self.eligibility = eligibility
+        self.partialDownloadSources = partialDownloadSources
     }
 }
 
@@ -52,6 +56,8 @@ private struct DirectoryMetrics {
 private struct PartialDownloadMatches {
     let metrics: DirectoryMetrics
     let paths: [String]
+    /// Allocated bytes of each file in `paths`, in the same order.
+    var sizes: [UInt64] = []
 }
 
 private struct InodeKey: Hashable {
@@ -122,15 +128,18 @@ public struct CacheScanner: Sendable {
 
             let eligibility = await sink.dryRun(path: fullPath)
             if case .refused(.missing) = eligibility { continue }
-            let metrics: DirectoryMetrics
+            var metrics = DirectoryMetrics(sizeBytes: 0, fileCount: 0, lastModifiedAt: nil)
+            var sources: [PartialDownloadSource] = []
             if Self.shouldMeasure(eligibility: eligibility) {
-                let measured = root.partialDownloadsOnly
-                    ? Self.findPartialDownloads(atPath: fullPath, home: normalizedHome, now: now)?.metrics
-                    : Self.measureDirectory(atPath: fullPath)
-                guard let measured, !Task.isCancelled else { break }
+                let partial = root.partialDownloadsOnly
+                    ? Self.findPartialDownloads(atPath: fullPath, home: normalizedHome, now: now) : nil
+                guard let measured = partial?.metrics ?? (root.partialDownloadsOnly
+                    ? nil : Self.measureDirectory(atPath: fullPath)), !Task.isCancelled else { break }
                 metrics = measured
-            } else {
-                metrics = DirectoryMetrics(sizeBytes: 0, fileCount: 0, lastModifiedAt: nil)
+                // Only the scan names sources; cleanup needs just the paths.
+                sources = partial.map {
+                    PartialDownloadSummary.sources(paths: $0.paths, sizes: $0.sizes, rootPath: fullPath)
+                } ?? []
             }
             // A sweep root only matters when something was left behind in it.
             if root.partialDownloadsOnly, metrics.fileCount == 0 { continue }
@@ -142,7 +151,8 @@ public struct CacheScanner: Sendable {
                     sizeBytes: metrics.sizeBytes,
                     fileCount: metrics.fileCount,
                     lastModifiedAt: metrics.lastModifiedAt,
-                    eligibility: eligibility
+                    eligibility: eligibility,
+                    partialDownloadSources: sources
                 )
             )
         }
@@ -341,6 +351,7 @@ extension CacheScanner {
         var total: UInt64 = 0
         var latestModified: Date?
         var paths: [String] = []
+        var sizes: [UInt64] = []
         var entryCount = 0
         let ownRootPaths = Set(DevToolCacheCatalog.roots.filter { !$0.partialDownloadsOnly }.map {
             "\(home)/\($0.relativePath)"
@@ -370,14 +381,16 @@ extension CacheScanner {
                 continue
             }
             paths.append(entryPath)
-            total &+= allocatedBytes(for: fileStat)
+            sizes.append(allocatedBytes(for: fileStat))
+            total &+= sizes[sizes.count - 1]
             if latestModified.map({ modifiedAt > $0 }) ?? true { latestModified = modifiedAt }
         }
 
         guard !Task.isCancelled else { return nil }
         return PartialDownloadMatches(
             metrics: DirectoryMetrics(sizeBytes: total, fileCount: paths.count, lastModifiedAt: latestModified),
-            paths: paths
+            paths: paths,
+            sizes: sizes
         )
     }
 }
