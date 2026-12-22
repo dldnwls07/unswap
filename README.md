@@ -5,7 +5,7 @@
   <h1>Unswap</h1>
   <p><strong>Get your headroom back on the Mac you actually have.</strong></p>
   <p>
-    <code>v0.3.1</code> · macOS 15+ · Apple Silicon (<code>arm64</code>) · Zero Telemetry · MIT License
+    <code>v0.4.0</code> · macOS 15+ · Apple Silicon (<code>arm64</code>) · Zero Telemetry · MIT License
   </p>
   <p>
     <a href="#features-at-a-glance">Features</a> ·
@@ -194,13 +194,13 @@ Follow [Build from Source](#build-from-source) to compile both `Unswap.app` and 
 Download the release archive and verify its checksum before running:
 
 ```sh
-curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.3.1/Unswap-v0.3.1-macos-arm64.zip
-curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.3.1/Unswap-v0.3.1-macos-arm64.zip.sha256
-shasum -a 256 -c Unswap-v0.3.1-macos-arm64.zip.sha256
-unzip Unswap-v0.3.1-macos-arm64.zip
+curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.4.0/Unswap-v0.4.0-macos-arm64.zip
+curl -fLO https://github.com/dldnwls07/unswap/releases/download/v0.4.0/Unswap-v0.4.0-macos-arm64.zip.sha256
+shasum -a 256 -c Unswap-v0.4.0-macos-arm64.zip.sha256
+unzip Unswap-v0.4.0-macos-arm64.zip
 ```
 
-For the CLI archive, replace `Unswap-v0.3.1-macos-arm64.zip` with `unswap-cli-v0.3.1-macos-arm64.zip`.
+For the CLI archive, replace `Unswap-v0.4.0-macos-arm64.zip` with `unswap-cli-v0.4.0-macos-arm64.zip`.
 
 ### Option 3: Browser download + "Open Anyway"
 Because v0.1 builds are not Apple-notarized yet, macOS Gatekeeper will warn on first launch when downloaded via a browser:
