@@ -1,6 +1,6 @@
 # AGENTS.md — Unswap AI-Agent & Contributor Architecture Guide
 
-**Unswap** is a lightweight Apple Silicon macOS menu bar app (macOS 15+, `arm64` only) that detects forgotten development processes (Gradle/Kotlin daemons; Node/Python/MCP detect-only) and runaway caches/temp files, and helps clean them safely.
+**Unswap** is a lightweight Apple Silicon macOS menu bar app (macOS 15+, `arm64` only) that detects forgotten development processes (Gradle/Kotlin daemons; Node/Python/MCP detect-only, except manual cleanup of orphaned MCP servers) and runaway caches/temp files, and helps clean them safely.
 
 - **v0.1 scope**: Process Guardian plus developer cache scan and approved cleanup (pulled in from v0.2 on 2026-11-26), manual cleanup plus opt-in (default off) automatic cleanup of idle Gradle/Kotlin daemons through the same revalidated path (added 2026-12-03; disk caches stay manual), unsigned (ad-hoc) builds.
 - **Zero telemetry**: no analytics or tracking; the only external network request is a weekly GitHub Releases update check.

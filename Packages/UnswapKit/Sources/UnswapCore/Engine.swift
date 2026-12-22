@@ -61,8 +61,10 @@ public struct Engine: Sendable {
         latestEvidence.removeAll(keepingCapacity: true)
         latestMatches.removeAll(keepingCapacity: true)
         latestJudgments.removeAll(keepingCapacity: true)
+        var quietIDs: Set<ProcessIdentity> = []
         for ((process, rule, match), evidence) in zip(matched, finalEvidence) {
             let activity = self.tracker.record(process, evidence: evidence)
+            if case .quiet = activity, evidence.allSatisfy(\.pointsToIdle) { quietIDs.insert(process.id) }
             guard !settings.disabledRules.contains(rule.id) else { continue }
             latestEvidence[process.id] = evidence
             latestMatches[process.id] = (match, rule.support)
@@ -72,17 +74,13 @@ public struct Engine: Sendable {
                                                  activity: activity, settings: settings) {
                 latestJudgments[process.id] = judgment
             }
-            if let manual = validator.manualCandidate(
-                for: process,
-                matched: (rule, match),
-                evidence: evidence,
-                activity: activity,
-                settings: settings
-            ) {
-                nextManual[process.id] = manual
-            }
+            nextManual[process.id] = validator.manualCandidate(
+                for: process, matched: (rule, match), evidence: evidence, activity: activity, settings: settings)
         }
-        manualCandidates = nextManual
+        manualCandidates = nextManual.filter { identity, _ in
+            latestMatches[identity]?.support.isCleanupSupported == true
+                || tree.launchedProcessesAreQuiet(identity.pid) { quietIDs.contains($0.id) }
+        }
         self.tracker.prune(keeping: Set(matched.map(\.0.id)))
         return states
     }

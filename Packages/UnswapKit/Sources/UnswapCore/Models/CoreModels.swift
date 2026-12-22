@@ -17,6 +17,8 @@ public struct Evidence: Hashable, Sendable, Codable {
         case clientConnections, workerChildren, cpuRate, diskIORate, listeningServer, orphaned
         /// A tool this one serves (Kotlin daemon → Gradle daemon) is active.
         case relatedToolActive
+        /// Something this process launched is busy or cannot be checked; SIGTERM would reach it too.
+        case launchedProcesses
     }
 
     public let code: Code

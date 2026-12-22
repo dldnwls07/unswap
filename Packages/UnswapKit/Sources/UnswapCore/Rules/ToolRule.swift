@@ -63,12 +63,18 @@ public protocol ToolRule: Sendable {
     func identify(_ process: ProcessSnapshot, in tree: ProcessTree) -> ToolMatch?
     func evidence(for process: ProcessSnapshot, ctx: RuleContext) -> [Evidence]
     func cleanupPlan(for match: ToolMatch) -> CleanupPlan?
+    /// Plan for a cleanup the user starts by hand, checked again right before SIGTERM. Only rules that
+    /// `support` cleanup ever reach Safe to Clean (and so auto-clean); this may also admit a detect-only one.
+    func manualCleanupPlan(for process: ProcessSnapshot, match: ToolMatch) -> CleanupPlan?
 }
 
 extension ToolRule {
     public var executablePrefixes: [String] { [] }
     public func evidence(for process: ProcessSnapshot, ctx: RuleContext) -> [Evidence] { [] }
     public func cleanupPlan(for match: ToolMatch) -> CleanupPlan? { nil }
+    public func manualCleanupPlan(for process: ProcessSnapshot, match: ToolMatch) -> CleanupPlan? {
+        support.allowsCleanup(version: match.version) ? cleanupPlan(for: match) : nil
+    }
 }
 
 public struct ProcessTree: Sendable {
@@ -82,6 +88,29 @@ public struct ProcessTree: Sendable {
 
     public func children(of pid: PID) -> [ProcessSnapshot] {
         (childPIDs[pid] ?? []).compactMap { processes[$0] }
+    }
+
+    /// Everything `pid` launched, at any depth; nil past `limit`, so a caller can fail closed.
+    public func descendants(of pid: PID, limit: Int = 64) -> [ProcessSnapshot]? {
+        var found: [ProcessSnapshot] = []
+        var pending = children(of: pid)
+        while let next = pending.popLast() {
+            guard found.count < limit else { return nil }
+            found.append(next)
+            pending += children(of: next.id.pid)
+        }
+        return found
+    }
+
+    /// A detect-only process may be stopped by hand only when everything it launched is known and quiet:
+    /// SIGTERM to an `npm exec` wrapper reaches the server it launched. Processes outside every rule have
+    /// no socket list (`socketsUnreadable`), so they block too.
+    public func launchedProcessesAreQuiet(_ pid: PID, isQuiet: (ProcessSnapshot) -> Bool) -> Bool {
+        guard let launched = descendants(of: pid) else { return false }
+        return launched.allSatisfy { child in
+            child.listeningPorts.isEmpty && child.inboundConnections == 0 && !child.socketsUnreadable
+                && isQuiet(child)
+        }
     }
 }
 

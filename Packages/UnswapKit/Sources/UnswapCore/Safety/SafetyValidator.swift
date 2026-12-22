@@ -93,7 +93,7 @@ public struct SafetyValidator: Sendable {
         }
     }
 
-    /// Evaluates whether a quiet supported process is eligible for explicit manual cleanup (90s+ quiet window).
+    /// Evaluates whether a quiet process is eligible for explicit manual cleanup (90s+ quiet window).
     public func manualCandidate(
         for process: ProcessSnapshot,
         matched: (rule: any ToolRule, match: ToolMatch)?,
@@ -109,9 +109,7 @@ public struct SafetyValidator: Sendable {
 
         guard case .quiet(let idleFor, let wakeHold) = activity,
               !wakeHold,
-              rule.support.allowsCleanup(version: match.version),
-              let version = match.version,
-              let plan = rule.cleanupPlan(for: match) else {
+              let plan = rule.manualCleanupPlan(for: process, match: match) else {
             return nil
         }
 
@@ -119,7 +117,7 @@ public struct SafetyValidator: Sendable {
             identity: process.id,
             tool: match.tool,
             executablePath: process.executablePath,
-            version: version,
+            version: match.version ?? "",
             plan: plan,
             idleFor: idleFor,
             evidence: evidence
