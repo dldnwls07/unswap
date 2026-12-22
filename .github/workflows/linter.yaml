@@ -24,3 +24,6 @@ jobs:
 
       - name: Run SwiftLint
         run: ./.tools/bin/swiftlint lint --config .swiftlint.yml
+
+      - name: Test the Claude Code hook
+        run: ./scripts/test-leftovers-hook.sh

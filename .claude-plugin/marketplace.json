@@ -1,0 +1,12 @@
+{
+  "name": "unswap",
+  "description": "Unswap for Claude Code",
+  "owner": { "name": "dldnwls07" },
+  "plugins": [
+    {
+      "name": "unswap",
+      "source": "./",
+      "description": "Find forgotten dev processes and large caches with unswap-cli on Apple Silicon Macs."
+    }
+  ]
+}

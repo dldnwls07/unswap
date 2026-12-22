@@ -165,7 +165,16 @@ unswap-cli --help | -h | help | --version | -v
 
 ### Coding agent skill
 
-[`skills/unswap/SKILL.md`](skills/unswap/SKILL.md) teaches a coding agent (Claude Code, Codex and others that read `SKILL.md`) to answer "why is my Mac swapping?" with `unswap-cli`. It reads first, dry-runs before any cleanup, cleans only what you approve, and never falls back to `kill` or `rm`. For Claude Code, copy the folder to `~/.claude/skills/unswap/`. It needs `unswap-cli` on your `PATH`.
+[`skills/unswap/SKILL.md`](skills/unswap/SKILL.md) teaches a coding agent (Claude Code, Codex and others that read `SKILL.md`) to answer "why is my Mac swapping?" with `unswap-cli`. It reads first, dry-runs before any cleanup, cleans only what you approve, and never falls back to `kill` or `rm`. It needs `unswap-cli` on your `PATH`.
+
+For Claude Code, install it as a plugin:
+
+```sh
+claude plugin marketplace add dldnwls07/unswap
+claude plugin install unswap@unswap
+```
+
+The plugin also adds a session start check. When MCP servers were left behind by an app that closed, Claude Code shows you one line with how many, how much memory they hold and their names. It only reads, never cleans, and stays silent when there is nothing to report or `unswap-cli` is missing. For the skill alone, copy `skills/unswap/` to `~/.claude/skills/unswap/` instead.
 
 ---
 

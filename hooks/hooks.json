@@ -1,0 +1,13 @@
+{
+  "description": "Says when MCP servers were left behind by an app that closed. Reads only, never cleans.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/leftovers.sh\"", "timeout": 5 }
+        ]
+      }
+    ]
+  }
+}

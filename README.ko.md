@@ -163,7 +163,16 @@ unswap-cli --help | -h | help | --version | -v
 
 ### 코딩 에이전트 스킬
 
-[`skills/unswap/SKILL.md`](skills/unswap/SKILL.md)는 코딩 에이전트(Claude Code, Codex 등 `SKILL.md`를 읽는 도구)가 "왜 스왑이 쌓였지?"에 `unswap-cli`로 답하게 합니다. 먼저 읽기만 하고, 정리 전에는 항상 dry-run을 거치며, 사용자가 승인한 것만 정리하고, `kill`이나 `rm`으로 우회하지 않습니다. Claude Code에서는 폴더를 `~/.claude/skills/unswap/`에 복사하세요. `PATH`에 `unswap-cli`가 있어야 합니다.
+[`skills/unswap/SKILL.md`](skills/unswap/SKILL.md)는 코딩 에이전트(Claude Code, Codex 등 `SKILL.md`를 읽는 도구)가 "왜 스왑이 쌓였지?"에 `unswap-cli`로 답하게 합니다. 먼저 읽기만 하고, 정리 전에는 항상 dry-run을 거치며, 사용자가 승인한 것만 정리하고, `kill`이나 `rm`으로 우회하지 않습니다. `PATH`에 `unswap-cli`가 있어야 합니다.
+
+Claude Code에서는 플러그인으로 설치합니다.
+
+```sh
+claude plugin marketplace add dldnwls07/unswap
+claude plugin install unswap@unswap
+```
+
+플러그인에는 세션 시작 확인도 들어 있습니다. 종료된 앱이 남긴 MCP 서버가 있으면 Claude Code가 개수, 메모리, 이름을 한 줄로 보여 줍니다. 읽기만 하고 정리하지 않으며, 알릴 것이 없거나 `unswap-cli`가 없으면 아무것도 표시하지 않습니다. 스킬만 쓰려면 `skills/unswap/`을 `~/.claude/skills/unswap/`에 복사하세요.
 
 ---
 

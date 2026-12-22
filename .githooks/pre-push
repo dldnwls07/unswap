@@ -6,6 +6,9 @@ ROOT_DIR="$(git rev-parse --show-toplevel)"
 echo "[pre-push] Running swift test in Packages/UnswapKit..."
 swift test --package-path "${ROOT_DIR}/Packages/UnswapKit"
 
+echo "[pre-push] Testing the Claude Code hook..."
+"${ROOT_DIR}/scripts/test-leftovers-hook.sh"
+
 echo "[pre-push] Ensuring SwiftLint is installed..."
 "${ROOT_DIR}/scripts/install-swiftlint.sh"
 
