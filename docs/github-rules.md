@@ -22,8 +22,8 @@
 
 | 단계 | main에 들어가는 방법 | 검사 |
 | --- | --- | --- |
-| 비공개 1인 (지금 ~ 공개 전환) | 직접 push 가능. 하루를 넘기는 작업은 브랜치에서 한다 | 로컬 pre-push 훅 (`swift test`, SwiftLint). CI build는 main push에만 |
-| 공개 후 | 작업 브랜치 → PR → CI 통과 → squash merge | PR마다 build · linter 필수 |
+| 비공개 1인 (~ 2026-12-22) | 직접 push 가능. 하루를 넘기는 작업은 브랜치에서 한다 | 로컬 pre-push 훅 (`swift test`, SwiftLint). CI build는 main push에만 |
+| 공개 후 (2026-12-22 ~ 지금) | 작업 브랜치 → PR → CI 통과 → squash merge | PR마다 build · linter 필수. fork PR에서는 build가 돌지 않는다 |
 
 공개 전환 조건: 이름 상표 확인, 근로계약서 확인, Gate 0 통과. 공개하는 날 3번의 브랜치 보호를 켠다.
 
@@ -47,7 +47,7 @@ Issue와 연결되면 번호를 붙여도 된다: `fix/42-timeout-label`.
 | Force push · 삭제 | 금지 |
 | 관리자 우회 | 끔. 치명 오탐 수정도 PR로 간다 |
 
-### 현재 적용 상태 (2026-11-24)
+### 현재 적용 상태 (2026-12-22, 공개 전환)
 
 | 설정 | 상태 |
 | --- | --- |
@@ -55,8 +55,9 @@ Issue와 연결되면 번호를 붙여도 된다: `fix/42-timeout-label`.
 | squash 커밋 제목 = PR 제목, 본문 = PR 본문 | 적용 |
 | 머지 후 head 브랜치 자동 삭제 | 적용 |
 | Dependabot alerts | 적용 |
-| main Ruleset | 대기. 비공개 저장소는 GitHub Pro가 필요하다 (403). 정의는 `.github/rulesets/main.json` |
-| Secret scanning · push protection, Private vulnerability reporting | 대기. 공개 저장소에서 무료 |
+| main Ruleset | 적용 (2026-12-22). 정의는 `.github/rulesets/main.json` |
+| Secret scanning · push protection, Private vulnerability reporting | 적용 (2026-12-22) |
+| 외부 기여자 워크플로 실행 | 모든 외부 기여자는 승인 후에만 실행 (`all_external_contributors`) |
 
 ### 공개 전환일 절차
 
