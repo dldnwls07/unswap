@@ -1,43 +1,51 @@
 name: Close External PRs
 
+# GitHub blocks pull_request_target on public repositories by default, so this sweeps open PRs on a
+# schedule instead. Scheduled runs use the default branch's workflow and never check out PR code.
 on:
-  pull_request_target:
-    types:
-      - opened
-      - reopened
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
 
 permissions:
   pull-requests: write
 
 jobs:
-  close-external-pr:
+  close-external-prs:
     runs-on: ubuntu-latest
     steps:
       - name: Close PRs from external contributors
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const pr = context.payload.pull_request;
-            const assoc = pr.author_association;
-            const author = pr.user?.login || "";
-            if (["OWNER", "COLLABORATOR", "MEMBER"].includes(assoc) || author === "dependabot[bot]") {
-              return;
+            const prs = await github.paginate(github.rest.pulls.list, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: "open",
+              per_page: 100,
+            });
+            for (const pr of prs) {
+              const author = pr.user?.login || "";
+              if (["OWNER", "COLLABORATOR", "MEMBER"].includes(pr.author_association) || author === "dependabot[bot]") {
+                continue;
+              }
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                body: [
+                  "Thanks for your interest in Unswap!",
+                  "",
+                  "Unswap is **open source, not open contribution** — external pull requests are closed automatically. Because Unswap makes process-termination and cleanup decisions on users' machines, all changes are developed and reviewed internally.",
+                  "",
+                  "If you found a bug, false positive, or want support for a new tool, please open an issue using one of our templates instead.",
+                ].join("\n"),
+              });
+              await github.rest.pulls.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: pr.number,
+                state: "closed",
+              });
+              core.info(`Closed #${pr.number} by ${author}`);
             }
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: pr.number,
-              body: [
-                "Thanks for your interest in Unswap!",
-                "",
-                "Unswap is **open source, not open contribution** — external pull requests are closed automatically. Because Unswap makes process-termination and cleanup decisions on users' machines, all changes are developed and reviewed internally.",
-                "",
-                "If you found a bug, false positive, or want support for a new tool, please open an issue using one of our templates instead.",
-              ].join("\n"),
-            });
-            await github.rest.pulls.update({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              pull_number: pr.number,
-              state: "closed",
-            });

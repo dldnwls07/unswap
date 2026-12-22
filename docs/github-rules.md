@@ -134,7 +134,7 @@ docs: add terminal install path to README
 - [ ] 사용자에게 보이는 문구는 String Catalog에 넣었다
 - [ ] 필요하면 README · Rules 문서를 함께 고쳤다
 
-외부 PR은 `close-external-prs.yaml`이 안내 댓글을 달고 닫는다 (`author_association`이 OWNER · MEMBER · COLLABORATOR가 아닐 때). 좋은 아이디어는 Issue로 옮기고 코드는 직접 다시 쓴다.
+외부 PR은 `close-external-prs.yaml`이 매시 17분 열린 PR을 훑어 안내 댓글을 달고 닫는다 (`author_association`이 OWNER · MEMBER · COLLABORATOR가 아닐 때). GitHub가 공개 저장소에서 `pull_request_target`을 기본으로 막아서(2026-12-22 공개 전환 뒤 시작 실패) 정기 실행으로 바꿨다. 정기 실행은 기본 브랜치의 워크플로만 쓰고 PR 코드를 받지 않는다. 좋은 아이디어는 Issue로 옮기고 코드는 직접 다시 쓴다.
 
 ## 5-1. 작업 루프 — 기능 단위 반복
 
