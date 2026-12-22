@@ -161,6 +161,10 @@ unswap-cli --help | -h | help | --version | -v
 | `caches` | 발견된 허용 목록 개발자 캐시를 나열합니다 (`--json` 지원). `caches clean <id> [--dry-run]`으로 휴지통 이동을 수행합니다. |
 | `watch` | 주기적 프로세스 스캔 결과를 스트리밍합니다 (리다이렉션 유실 방지를 위한 줄 버퍼 출력; `--interval`, `--count`, `--json`). |
 
+### 코딩 에이전트 스킬
+
+[`skills/unswap/SKILL.md`](skills/unswap/SKILL.md)는 코딩 에이전트(Claude Code, Codex 등 `SKILL.md`를 읽는 도구)가 "왜 스왑이 쌓였지?"에 `unswap-cli`로 답하게 합니다. 먼저 읽기만 하고, 정리 전에는 항상 dry-run을 거치며, 사용자가 승인한 것만 정리하고, `kill`이나 `rm`으로 우회하지 않습니다. Claude Code에서는 폴더를 `~/.claude/skills/unswap/`에 복사하세요. `PATH`에 `unswap-cli`가 있어야 합니다.
+
 ---
 
 ## 단축키
