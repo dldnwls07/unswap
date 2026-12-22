@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- The Memory page shows which development tools hold memory now, largest first, with the process count and how much of it is ready to clean, plus their share of the memory in use. It explains only; cleaning stays on the Processes page.
+
 ## [0.4.0] - 2026-12-22
 
 ### Added
