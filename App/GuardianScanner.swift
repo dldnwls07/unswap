@@ -56,7 +56,8 @@ actor GuardianScanner {
                 listeningPorts: process.listeningPorts,
                 inboundConnections: process.inboundConnections,
                 establishedConnections: process.establishedConnections,
-                workingDirectory: process.workingDirectory
+                workingDirectory: process.workingDirectory,
+                leftBehind: engine.latestLeftBehind[process.id]
             )
         }
         return Self.foldingLaunchedChildren(rows, tree: tree).sorted(by: sortOrder)
@@ -85,7 +86,8 @@ actor GuardianScanner {
                 listeningPorts: Set(members.flatMap(\.listeningPorts)).sorted(),
                 inboundConnections: members.reduce(0) { $0 + $1.inboundConnections },
                 establishedConnections: members.reduce(0) { $0 + $1.establishedConnections },
-                workingDirectory: root.workingDirectory
+                workingDirectory: root.workingDirectory,
+                leftBehind: root.leftBehind
             )
         }
         return rows.filter(\.cleanupTool) + folded

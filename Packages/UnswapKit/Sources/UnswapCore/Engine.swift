@@ -8,6 +8,9 @@ public struct Engine: Sendable {
     /// What each judged process was identified as in the last `evaluate`; disabled rules are left out.
     public private(set) var latestMatches: [ProcessIdentity: (match: ToolMatch, support: ToolSupport)] = [:]
     public private(set) var latestJudgments: [ProcessIdentity: ProcessJudgment] = [:]
+    /// Judged processes whose launching app was seen running before and is gone now. Display only.
+    public private(set) var latestLeftBehind: [ProcessIdentity: LeftBehind] = [:]
+    private var launchMemory = LaunchMemory()
     private let validator = SafetyValidator()
 
     public init(registry: RuleRegistry = .standard, policy: IdlePolicy = IdlePolicy()) {
@@ -17,12 +20,14 @@ public struct Engine: Sendable {
 
     /// Forgets all activity history so idle time restarts from the next observation.
     /// Used after scanning was paused: an unobserved gap must never count as idle.
+    /// Launchers stay remembered: who started a process does not change while nobody looks.
     public mutating func resetActivity() {
         tracker = ActivityTracker(policy: tracker.policy)
         manualCandidates = [:]
         latestEvidence = [:]
         latestMatches = [:]
         latestJudgments = [:]
+        latestLeftBehind = [:]
     }
 
     public mutating func scan(
@@ -61,13 +66,16 @@ public struct Engine: Sendable {
         latestEvidence.removeAll(keepingCapacity: true)
         latestMatches.removeAll(keepingCapacity: true)
         latestJudgments.removeAll(keepingCapacity: true)
+        latestLeftBehind.removeAll(keepingCapacity: true)
         var quietIDs: Set<ProcessIdentity> = []
         for ((process, rule, match), evidence) in zip(matched, finalEvidence) {
             let activity = self.tracker.record(process, evidence: evidence)
+            let leftBehind = launchMemory.observe(process, in: tree, atWall: now.wall)
             if case .quiet = activity, evidence.allSatisfy(\.pointsToIdle) { quietIDs.insert(process.id) }
             guard !settings.disabledRules.contains(rule.id) else { continue }
             latestEvidence[process.id] = evidence
             latestMatches[process.id] = (match, rule.support)
+            latestLeftBehind[process.id] = leftBehind
             states[process.id] = validator.judge(process, matched: (rule, match), evidence: evidence,
                                                  activity: activity, settings: settings)
             if let judgment = validator.judgment(process, matched: (rule, match), evidence: evidence,
@@ -81,7 +89,9 @@ public struct Engine: Sendable {
             latestMatches[identity]?.support.isCleanupSupported == true
                 || tree.launchedProcessesAreQuiet(identity.pid) { quietIDs.contains($0.id) }
         }
-        self.tracker.prune(keeping: Set(matched.map(\.0.id)))
+        let alive = Set(matched.map(\.0.id))
+        self.tracker.prune(keeping: alive)
+        launchMemory.prune(keeping: alive)
         return states
     }
 }

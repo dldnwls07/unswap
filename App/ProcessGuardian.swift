@@ -28,6 +28,8 @@ struct GuardianProcess: Identifiable, Sendable {
     let inboundConnections: Int
     let establishedConnections: Int
     let workingDirectory: String?
+    /// Core's memory of the app that started this row's process and is gone now.
+    let leftBehind: LeftBehind?
 
     nonisolated var cleanupTool: Bool { support != .detectOnly }
 
@@ -90,6 +92,7 @@ struct GuardianProcess: Identifiable, Sendable {
             match.tool.rawValue,
             match.version,
             descriptor.parentName,
+            leftBehind?.launcher,
             descriptor.projectName,
             descriptor.commandSummary,
             String(id.pid),

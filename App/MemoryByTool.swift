@@ -7,14 +7,16 @@ struct MemoryByToolSection: View {
     let monitor: UnswapMonitor
     let onShowProcesses: () -> Void
 
-    private var shares: [ToolMemoryShare] {
-        MemoryAttribution.shares((monitor.processes ?? []).map {
-            .init(tool: $0.match.tool, bytes: $0.memoryBytes, processCount: $0.processCount, ready: $0.ready)
-        })
+    private var items: [MemoryAttribution.Item] {
+        (monitor.processes ?? []).map {
+            .init(tool: $0.match.tool, bytes: $0.memoryBytes, processCount: $0.processCount, ready: $0.ready,
+                  launcher: $0.leftBehind?.launcher)
+        }
     }
 
     var body: some View {
-        let shares = shares
+        let items = items
+        let shares = MemoryAttribution.shares(items)
         if monitor.processes != nil {
             Section {
                 if shares.isEmpty {
@@ -36,6 +38,7 @@ struct MemoryByToolSection: View {
                     """)
                 }
             }
+            LeftoversSection(shares: MemoryAttribution.leftovers(items))
         }
     }
 

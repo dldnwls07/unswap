@@ -50,7 +50,7 @@ Unswap is a lightweight Apple Silicon macOS menu bar app (`macOS 15+`, `arm64` o
 - **Low-Memory Alerts (opt-in)**: A quiet banner when memory pressure rises or swap passes a quarter of RAM, at most once an hour, naming the idle development processes you could clean. Clicking it opens the evidence; an alert never cleans anything.
 - **Cache Growth Trend**: Remembers cache sizes across scans and flags a cache growing 2 GB a day or more, so a runaway cache shows up before it fills the disk.
 - **Cleanup History**: Logs cleanups locally in `history.jsonl`, measures reclaimed RAM 10 seconds after termination, and tracks daemon respawns. Filter by outcome and export the shown entries as JSON.
-- **Dashboard & Memory View**: Displays Apple Silicon hardware details, disk availability, swap usage, a 15-minute memory pressure chart, App / Wired / Compressed / Free breakdowns, and which development tools hold memory (and how much is ready to clean).
+- **Dashboard & Memory View**: Displays Apple Silicon hardware details, disk availability, swap usage, a 15-minute memory pressure chart, App / Wired / Compressed / Free breakdowns, which development tools hold memory (and how much is ready to clean), and which apps left processes behind.
 - **Calm Native Design**: Built in SwiftUI and AppKit for macOS 15+ with restrained macOS 26+ Liquid Glass controls, Reduce Motion support, and full English and Korean localization.
 
 ---

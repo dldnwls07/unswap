@@ -19,6 +19,18 @@ struct MemoryAttributionTests {
         #expect(shares[2].readyBytes == 0)
     }
 
+    @Test func leftoversGroupByTheAppThatLeftThem() {
+        let shares = MemoryAttribution.leftovers([
+            .init(tool: .mcp, bytes: 100 * mib, processCount: 2, ready: false, launcher: "claude"),
+            .init(tool: .node, bytes: 50 * mib, processCount: 1, ready: false, launcher: "claude"),
+            .init(tool: .mcp, bytes: 200 * mib, processCount: 1, ready: false, launcher: "Cursor"),
+            .init(tool: .mcp, bytes: 900 * mib, processCount: 1, ready: false)
+        ])
+        #expect(shares.map(\.launcher) == ["Cursor", "claude"])
+        #expect(shares[1].bytes == 150 * mib)
+        #expect(shares[1].processCount == 3)
+    }
+
     @Test func noProcessesNoShares() {
         #expect(MemoryAttribution.shares([]).isEmpty)
     }
