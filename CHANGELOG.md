@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - The Memory page shows which development tools hold memory now, largest first, with the process count and how much of it is ready to clean, plus their share of the memory in use. It explains only; cleaning stays on the Processes page.
+- History has a filter (All, Stopped, Skipped, Needs a look for timeouts, failures and respawns) and an Export button that saves the shown entries as JSON (tool, PID, outcome and memory numbers only, no paths).
 
 ## [0.4.0] - 2026-12-22
 

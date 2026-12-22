@@ -166,6 +166,8 @@ UI 자동화, 접근성 검증, AI 에이전트 조작 시 텍스트 대신 아�
 | Caches | `cacheInspectorCancelTrash` | `unswap.cacheInspector.cancelTrash` |
 | Caches | `cacheInspectorOpenProcesses` | `unswap.cacheInspector.openProcesses` |
 | History | `historyOpenSettings` | `unswap.history.openSettings` |
+| History | `historyFilter` | `unswap.history.filter` |
+| History | `historyExport` | `unswap.history.export` |
 | Settings | `settingsCheckForUpdates` | `unswap.settings.checkForUpdates` |
 | Settings | `settingsUpdateCadence` | `unswap.settings.updateCadence` |
 | Settings | `settingsLaunchAtLogin` | `unswap.settings.launchAtLogin` |
@@ -174,6 +176,8 @@ UI 자동화, 접근성 검증, AI 에이전트 조작 시 텍스트 대신 아�
 | Settings | `settingsExportDiagnostics` | `unswap.settings.exportDiagnostics` |
 | Settings | `settingsClearHistory` | `unswap.settings.clearHistory` |
 | Settings | `settingsResetSettings` | `unswap.settings.resetSettings` |
+| Settings | `settingsMemoryAlertsToggle` | `unswap.settings.memoryAlertsToggle` |
+| Settings | `settingsMenuBarStyle` | `unswap.settings.menuBarStyle` |
 | Settings | `settingsProtect(for:)` | `unswap.settings.protect.<tool>` |
 | Settings | `settingsDetect(for:)` | `unswap.settings.detect.<tool>` |
 | Onboarding | `onboardingSkip` | `unswap.onboarding.skip` |

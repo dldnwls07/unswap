@@ -167,6 +167,8 @@ enum UnswapAccessibilityID {
     static let cacheInspectorOpenProcesses = "unswap.cacheInspector.openProcesses"
 
     static let historyOpenSettings = "unswap.history.openSettings"
+    static let historyFilter = "unswap.history.filter"
+    static let historyExport = "unswap.history.export"
 
     static let settingsCheckForUpdates = "unswap.settings.checkForUpdates"
     static let settingsUpdateCadence = "unswap.settings.updateCadence"
