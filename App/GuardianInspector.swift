@@ -260,7 +260,7 @@ struct GuardianProcessRow: View {
             }
             Spacer(minLength: 8)
             Text(guardianBytes(process.memoryBytes))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(UnswapTokens.secondaryText)
                 .monospacedDigit()
         }
         .accessibilityElement(children: .combine)
@@ -280,7 +280,7 @@ struct GuardianProcessRow: View {
                 ViewThatFits(in: .horizontal) {
                     Text(verbatim: "PID \(process.id.pid)")
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(UnswapTokens.secondaryText)
                         .monospacedDigit()
                         .lineLimit(1)
                     Color.clear.frame(width: 0, height: 0)
@@ -289,7 +289,7 @@ struct GuardianProcessRow: View {
             if !compact, let port = process.listeningPorts.first {
                 Text(verbatim: ":\(port)")
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(UnswapTokens.secondaryText)
                     .lineLimit(1)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 1)
@@ -303,7 +303,7 @@ struct GuardianProcessRow: View {
             // Drop whole parts (launcher, project, count) instead of clipping each to "…".
             ForEach([3, 2, 1, 0], id: \.self) { subtitleLine(detail: $0) }
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(UnswapTokens.secondaryText)
         .font(.caption)
     }
 

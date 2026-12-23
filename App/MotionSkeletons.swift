@@ -153,13 +153,13 @@ struct GuardianEmptyState: View {
     var body: some View {
         if failed {
             Label("Process information is unavailable", systemImage: "exclamationmark.circle")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(UnswapTokens.secondaryText)
         } else if loaded {
-            Text("No supported development processes found").foregroundStyle(.secondary)
+            Text("No supported development processes found").foregroundStyle(UnswapTokens.secondaryText)
         } else if isPaused {
             Label("Scanning paused", systemImage: "pause.circle")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(UnswapTokens.secondaryText)
         } else {
             ProcessListSkeleton(compact: compact)
         }
@@ -173,7 +173,7 @@ struct StoppingIndicator: View {
             ProgressView().controlSize(.small)
             Text("Cleaning…")
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(UnswapTokens.secondaryText)
     }
 }
 
@@ -199,7 +199,7 @@ struct BatchCleanConfirmBanner: View {
                 Spacer()
                 Text(verbatim: totalText)
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(UnswapTokens.secondaryText)
                     .monospacedDigit()
             }
             VStack(alignment: .leading, spacing: 3) {
@@ -209,11 +209,11 @@ struct BatchCleanConfirmBanner: View {
                             .lineLimit(1)
                             .truncationMode(.tail)
                         Text(verbatim: "PID \(target.id.pid)")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(UnswapTokens.secondaryText)
                             .monospacedDigit()
                         Spacer(minLength: 4)
                         Text(verbatim: guardianBytes(target.memoryBytes))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(UnswapTokens.secondaryText)
                             .monospacedDigit()
                     }
                     .font(.caption2)
@@ -221,12 +221,12 @@ struct BatchCleanConfirmBanner: View {
                 if targets.count > (compact ? 6 : 8) {
                     Text("And ^[\(targets.count - (compact ? 6 : 8)) more process](inflect: true)")
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(UnswapTokens.secondaryText)
                 }
             }
             Text("Unswap checks for activity again before sending SIGTERM.")
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(UnswapTokens.secondaryText)
             HStack(spacing: 8) {
                 Button("Stop \(targets.count)", role: .destructive, action: onConfirm)
                     .unswapProminentButtonStyle()

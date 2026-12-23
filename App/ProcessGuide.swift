@@ -11,7 +11,7 @@ struct PausedScanBanner: View {
         HStack {
             Label("Scanning paused", systemImage: "pause.circle")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(UnswapTokens.secondaryText)
             Spacer()
             if let resumeAccessibilityID {
                 Button("Resume", action: onResume)

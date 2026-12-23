@@ -58,6 +58,10 @@ enum UnswapTokens {
         static let sheet: CGFloat = 24
     }
 
+    /// Gray text people need to read. The system `.secondary` measured about 3:1 in the menu bar panel.
+    /// Set it on the text itself: on a container it also recolors buttons, links and dividers.
+    static let secondaryText: some ShapeStyle = HierarchicalShapeStyle.primary.opacity(0.65)
+
     enum Size {
         /// Smallest clickable area for custom buttons (HIG macOS minimum is 20 pt).
         static let hitTarget: CGFloat = 24

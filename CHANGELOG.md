@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Text in the menu bar popover is easier to read. Gray text, and in light mode the green "safe" size and the "View all" link, had about 3:1 contrast; they now measure above 4.5:1. Less of the desktop shows through the panel. The process list and memory views in the main window use the same higher-contrast gray.
+- Korean: "pause" is spelled the same way in buttons, tooltips and the menu bar label.
+
 ## [0.6.1] - 2026-12-23
 
 ### Changed
