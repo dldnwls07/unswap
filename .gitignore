@@ -85,3 +85,6 @@ __pycache__/
 ruvector.db
 *.db-journal
 .orca/
+
+# --- README video source (kept local) ---
+/video/
