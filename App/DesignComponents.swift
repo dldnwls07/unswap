@@ -168,8 +168,8 @@ struct InspectorItem: View {
                 .padding(.top, 1)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.caption.weight(.semibold))
-                detail.font(.caption).foregroundStyle(.secondary)
+                Text(title).font(.subheadline.weight(.semibold))
+                detail.font(.subheadline)
             }
         }
         .accessibilityElement(children: .combine)

@@ -60,7 +60,7 @@ struct MemoryStatusView: View {
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             HStack(spacing: 6) {
-                Label(stats.pressure.title, systemImage: "circle.fill")
+                Label(stats.pressure.title, systemImage: stats.pressure.symbolName)
                     .foregroundStyle(Color(nsColor: stats.pressure.color))
                     .font(.subheadline.weight(.semibold))
                     .motionStateAnimation(value: stats.pressure)

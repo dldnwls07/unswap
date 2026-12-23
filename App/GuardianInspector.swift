@@ -280,7 +280,7 @@ struct GuardianProcessRow: View {
                 ViewThatFits(in: .horizontal) {
                     Text(verbatim: "PID \(process.id.pid)")
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .monospacedDigit()
                         .lineLimit(1)
                     Color.clear.frame(width: 0, height: 0)

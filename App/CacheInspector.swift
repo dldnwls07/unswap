@@ -108,11 +108,10 @@ struct CacheInspectorPane: View {
                 .foregroundStyle(verdict.tint)
                 .morphSymbol()
             Text(verdictDescription(for: entry))
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.subheadline)
             if let notice {
                 Text(notice)
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundStyle(
                         recency == .stale ? CacheVerdict.safe.tint : CacheVerdict.caution.tint
                     )
@@ -179,7 +178,7 @@ struct CacheInspectorPane: View {
         case .notChecked: "minus"
         }
         return Label(title, systemImage: symbol)
-            .font(.caption)
+            .font(.subheadline)
             .foregroundStyle(outcome == .failed ? UnswapTone.critical.color
                 : outcome == .passed ? Color.primary : Color.secondary)
             .morphSymbol()

@@ -209,7 +209,7 @@ struct BatchCleanConfirmBanner: View {
                             .lineLimit(1)
                             .truncationMode(.tail)
                         Text(verbatim: "PID \(target.id.pid)")
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                             .monospacedDigit()
                         Spacer(minLength: 4)
                         Text(verbatim: guardianBytes(target.memoryBytes))

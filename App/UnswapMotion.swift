@@ -51,6 +51,8 @@ private struct PressScaleBody: View {
 
     var body: some View {
         configuration.label
+            .frame(minWidth: UnswapTokens.Size.hitTarget, minHeight: UnswapTokens.Size.hitTarget)
+            .contentShape(Rectangle())
             .scaleEffect(configuration.isPressed && !reduceMotion ? scale : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
             .animation(UnswapMotion.press(reduceMotion: reduceMotion), value: configuration.isPressed)
@@ -109,6 +111,8 @@ private struct IconControlBody: View {
     var body: some View {
         configuration.label
             .padding(3)
+            .frame(minWidth: UnswapTokens.Size.hitTarget, minHeight: UnswapTokens.Size.hitTarget)
+            .contentShape(Rectangle())
             .foregroundStyle(isHovered ? Color.primary : Color.secondary)
             .background {
                 UnswapTokens.Shape.card(5)

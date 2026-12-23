@@ -310,7 +310,7 @@ struct CacheEntryRow: View {
                 subtitleLine
                 Text(verbatim: entry.displayPath)
                     .font(.caption2.monospaced())
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }

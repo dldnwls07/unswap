@@ -5041,36 +5041,6 @@
         }
       }
     },
-    "Unswap — memory pressure": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unswap — 메모리 압박"
-          }
-        }
-      }
-    },
-    "Unswap — memory pressure %lld%%": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unswap — 메모리 압박 %lld%%"
-          }
-        }
-      }
-    },
-    "Unswap — scanning paused": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unswap — 스캔 일시 정지됨"
-          }
-        }
-      }
-    },
     "Unswap, %@": {
       "localizations": {
         "ko": {

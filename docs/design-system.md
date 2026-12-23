@@ -57,6 +57,12 @@ Unswap은 개발자가 작업 흐름을 방해받지 않고 메모리·캐시 �
 | `panel` | 16 | | |
 | `sheet` | 24 | | |
 
+### 가독성 · 조작 기준 (Apple HIG)
+
+- **글자**: 읽어야 하는 정보에는 `.tertiary`를 쓰지 않는다 (대비 약 2:1). 경로·PID·캡션은 `.secondary`, 판정 근거와 인스펙터 설명은 `.subheadline` + 기본색을 쓴다. `.tertiary`는 구분점·화살표 같은 장식에만 허용한다.
+- **상태**: 색만으로 구분하지 않는다. 메모리 압박은 `MemoryStats.Pressure.symbolName`의 모양(원 · 삼각형 · 마름모)으로도 구분한다.
+- **클릭 영역**: 커스텀 버튼은 최소 `UnswapTokens.Size.hitTarget`(24pt)이다. `IconControlButtonStyle`과 `PressScaleButtonStyle`이 적용한다.
+
 ### 모션 (`App/UnswapMotion.swift` · `App/MotionSkeletons.swift`)
 
 모든 모션과 스켈레톤은 `accessibilityReduceMotion`을 존중한다.
