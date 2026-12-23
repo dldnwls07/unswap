@@ -59,7 +59,8 @@ Unswap은 개발자가 작업 흐름을 방해받지 않고 메모리·캐시 �
 
 ### 가독성 · 조작 기준 (Apple HIG)
 
-- **글자**: 읽어야 하는 정보에는 `.tertiary`를 쓰지 않는다 (대비 약 2:1). 경로·PID·캡션은 `.secondary`, 판정 근거와 인스펙터 설명은 `.subheadline` + 기본색을 쓴다. `.tertiary`는 구분점·화살표 같은 장식에만 허용한다.
+- **글자**: 읽어야 하는 정보에는 `.tertiary`를 쓰지 않는다 (대비 약 2:1). 경로·PID·캡션은 `.secondary` (팝오버와 함께 쓰는 뷰는 `UnswapTokens.secondaryText`), 판정 근거와 인스펙터 설명은 `.subheadline` + 기본색을 쓴다. `.tertiary`는 구분점·화살표 같은 장식에만 허용한다.
+- **메뉴 막대 팝오버**: 뒤 화면이 비쳐 대비가 3:1 안팎까지 떨어지므로 바탕에 `windowBackgroundColor` 75%를 깔고, 팝오버에 나오는 회색 글자는 `.secondary` 대신 `UnswapTokens.secondaryText`를 쓴다. 이 토큰은 글자에만 직접 건다. 컨테이너에 걸면 버튼 · 링크 · 구분선 색까지 바뀐다. 대비는 캡처를 sRGB로 변환해 라이트 · 다크에서 잰다.
 - **선택된 행**: 선택 가능한 목록 행 안의 톤 색은 `.rowTint(_:)`로 칠한다. 강조색으로 채워진 행에서는 시스템 선택 글자색으로 바뀐다.
 - **상태**: 색만으로 구분하지 않는다. 메모리 압박은 `MemoryStats.Pressure.symbolName`의 모양(원 · 삼각형 · 마름모)으로도 구분한다.
 - **클릭 영역**: 커스텀 버튼은 최소 `UnswapTokens.Size.hitTarget`(24pt)이다. `IconControlButtonStyle`과 `PressScaleButtonStyle`이 적용한다.

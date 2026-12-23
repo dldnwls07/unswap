@@ -91,13 +91,13 @@ struct MemorySparklineView: View {
                 .overlay(shape.strokeBorder(.primary.opacity(0.08), lineWidth: 0.5))
             } else {
                 Text("Collecting samples…")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(UnswapTokens.secondaryText)
                     .frame(maxWidth: .infinity).frame(height: chartHeight)
                     .background(.quaternary.opacity(0.16), in: shape)
                     .overlay(shape.strokeBorder(.primary.opacity(0.06), lineWidth: 0.5))
             }
             captionText(for: activeSample)
-                .font(.caption2).foregroundStyle(.secondary)
+                .font(.caption2).foregroundStyle(UnswapTokens.secondaryText)
                 .monospacedDigit()
                 .animation(UnswapMotion.hover(reduceMotion: reduceMotion), value: hoveredIndex)
         }

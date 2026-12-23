@@ -68,7 +68,7 @@ struct BackgroundModePicker: View {
             if showsHeader {
                 Text("Background mode")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(UnswapTokens.secondaryText)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 4)
                     .accessibilityAddTraits(.isHeader)
@@ -109,7 +109,7 @@ struct BackgroundModePicker: View {
                     }
                     Text(mode.summary)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(UnswapTokens.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

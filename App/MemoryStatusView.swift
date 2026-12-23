@@ -17,7 +17,7 @@ struct MemoryStatusView: View {
                             .font(.title2.weight(.semibold))
                             .monospacedDigit()
                         Text("of \(guardianBytes(stats.totalBytes))")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(UnswapTokens.secondaryText)
                             .monospacedDigit()
                     }
                     .accessibilityElement(children: .combine)
@@ -36,16 +36,16 @@ struct MemoryStatusView: View {
                         Spacer()
                         Text(verbatim: guardianBytes(stats.swapUsedBytes)).monospacedDigit()
                     }
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(UnswapTokens.secondaryText)
                     .accessibilityElement(children: .combine)
                 }
             } else if monitor.failed {
                 Label("Memory information is unavailable", systemImage: "exclamationmark.circle")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(UnswapTokens.secondaryText)
             } else if monitor.isPaused {
                 Label("Scanning paused", systemImage: "pause.circle")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(UnswapTokens.secondaryText)
             } else {
                 MemoryStatusSkeleton(chartHeight: chartHeight)
             }
@@ -67,7 +67,7 @@ struct MemoryStatusView: View {
                 if let percent = stats.pressurePercent {
                     // Labelled: a bare "24%" next to "Room available" read as 24% of memory free.
                     Text("Pressure \(percent)%")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(UnswapTokens.secondaryText)
                         .font(.subheadline)
                         .monospacedDigit()
                 }
@@ -145,6 +145,8 @@ struct MenuBarPopoverContent: View {
         }
         .padding(14)
         .frame(width: 340)
+        // Dark windows behind the panel dimmed it in light mode: green, link and icon colors fell below 3:1.
+        .background(Color(nsColor: .windowBackgroundColor).opacity(0.75))
         .background(
             WindowScreenObserver { height in
                 if screenVisibleHeight != height {
@@ -230,7 +232,7 @@ struct MenuBarPopoverContent: View {
                         : Text("^[\(rows.count) process](inflect: true)")
                     Text(verbatim: "\(rows.count)")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(UnswapTokens.secondaryText)
                         .monospacedDigit()
                         .help(countLabel)
                         .accessibilityLabel(countLabel)
@@ -311,7 +313,7 @@ struct MenuBarPopoverContent: View {
                 let readyBytes = ready.reduce(UInt64(0)) { $0 &+ $1.memoryBytes }
                 Text("\(readyCount) ready to clean · \(guardianBytes(readyBytes))")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(UnswapTokens.secondaryText)
                     .monospacedDigit()
                 Spacer()
                 if monitor.cleaningBatch {
@@ -371,18 +373,18 @@ private extension MenuBarPopoverContent {
             let removed = monitor.cacheMonitor.pendingRemovedCacheIDs
             let active = removed.isEmpty ? entries : entries.filter { !removed.contains($0.id) }
             if active.isEmpty {
-                Text("No developer caches found").foregroundStyle(.secondary)
+                Text("No developer caches found").foregroundStyle(UnswapTokens.secondaryText)
             } else {
                 let safeBytes = active.filter { $0.verdict == .safe }.reduce(UInt64(0)) { $0 &+ $1.sizeBytes }
                 if safeBytes > 0 {
                     Text("\(cacheBytes(safeBytes)) safe").foregroundStyle(UnswapTone.safe.color)
                 } else {
                     Text(verbatim: cacheBytes(active.reduce(UInt64(0)) { $0 &+ $1.sizeBytes }))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(UnswapTokens.secondaryText)
                 }
             }
         } else {
-            Text("Scanning…").foregroundStyle(.secondary)
+            Text("Scanning…").foregroundStyle(UnswapTokens.secondaryText)
         }
     }
 }

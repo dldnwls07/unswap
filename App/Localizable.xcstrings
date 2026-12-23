@@ -3296,7 +3296,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "스캔 일시 정지 (⇧⌘P)"
+            "value": "스캔 일시정지 (⇧⌘P)"
           }
         }
       }
@@ -5066,7 +5066,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unswap, 스캔 일시 정지됨"
+            "value": "Unswap, 스캔 일시정지됨"
           }
         }
       }
@@ -5076,7 +5076,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unswap, 스캔 일시 정지됨, %@"
+            "value": "Unswap, 스캔 일시정지됨, %@"
           }
         }
       }
@@ -5086,7 +5086,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unswap, 스캔 일시 정지됨, 메모리 압박 %1$@, %2$lld%%"
+            "value": "Unswap, 스캔 일시정지됨, 메모리 압박 %1$@, %2$lld%%"
           }
         }
       }
