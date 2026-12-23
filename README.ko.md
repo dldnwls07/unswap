@@ -22,6 +22,10 @@
 Unswap은 Apple Silicon 맥(`macOS 15+`, `arm64` 전용)을 위한 가벼운 메뉴 막대 앱 및 CLI(`unswap-cli`)입니다. 잊고 있던 개발용 백그라운드 프로세스와 비대해진 캐시/임시 파일을 감지하고, 근거를 확인한 뒤 안전하게 정리할 수 있도록 돕습니다.
 
 <p align="center">
+  <img src="docs/images/unswap-readme-ko.gif" alt="Unswap v0.6.2 소개 루프" width="820" />
+</p>
+
+<p align="center">
   <img src="docs/images/processes-ko.png" alt="Unswap 개발 프로세스 화면: 앱이 남긴 서버와 판정 근거" width="820" />
 </p>
 

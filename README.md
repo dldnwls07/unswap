@@ -22,6 +22,10 @@
 Unswap is a lightweight Apple Silicon macOS menu bar app (`macOS 15+`, `arm64` only) and CLI (`unswap-cli`) that detects forgotten development processes and runaway caches/temp files, and helps you clean them safely without guesswork.
 
 <p align="center">
+  <img src="docs/images/unswap-readme-en.gif" alt="Unswap v0.6.2 overview loop" width="820" />
+</p>
+
+<p align="center">
   <img src="docs/images/processes-en.png" alt="Unswap development processes, with servers left behind by an app and the evidence behind a verdict" width="820" />
 </p>
 
