@@ -290,7 +290,7 @@ struct CacheEntryRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: entry.guide.symbolName)
-                .foregroundStyle(entry.verdict.tint)
+                .rowTint(entry.verdict.tint)
                 .frame(width: 18)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
@@ -332,7 +332,7 @@ struct CacheEntryRow: View {
             }
             Text(secondaryNote)
                 .font(.caption)
-                .foregroundStyle(entry.verdict == .blocked ? UnswapTone.critical.color : .secondary)
+                .rowTint(entry.verdict == .blocked ? UnswapTone.critical.color : .secondary)
                 .lineLimit(1)
                 .truncationMode(.tail)
             if let modified = entry.lastModifiedAt {

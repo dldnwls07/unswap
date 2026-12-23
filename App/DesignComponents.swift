@@ -6,6 +6,7 @@ struct StatusPill: View {
     var systemImage: String?
     let tone: UnswapTone
     var compact = true
+    @Environment(\.backgroundProminence) private var backgroundProminence
 
     init(
         _ title: LocalizedStringKey,
@@ -22,11 +23,14 @@ struct StatusPill: View {
     var body: some View {
         pillContent
             .font(compact ? .caption2.weight(.medium) : .caption.weight(.medium))
-            .foregroundStyle(tone.color)
+            .rowTint(tone.color)
             .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, compact ? 6 : 7)
             .padding(.vertical, compact ? 1 : 2)
-            .background(tone.badgeFill, in: Capsule())
+            .background(
+                backgroundProminence == .increased ? Color.selectedRowText.opacity(0.2) : tone.badgeFill,
+                in: Capsule()
+            )
     }
 
     @ViewBuilder
@@ -37,6 +41,21 @@ struct StatusPill: View {
         } else {
             Text(title)
         }
+    }
+}
+
+private extension Color {
+    static let selectedRowText = Color(nsColor: .alternateSelectedControlTextColor)
+}
+
+/// A semantic tint that turns into the system's selected text color on a focused (accent-filled) list row,
+/// where tone colors are unreadable.
+private struct RowTintModifier: ViewModifier {
+    let color: Color
+    @Environment(\.backgroundProminence) private var backgroundProminence
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(backgroundProminence == .increased ? Color.selectedRowText : color)
     }
 }
 
@@ -64,6 +83,11 @@ struct VerdictCallout<Content: View>: View {
 }
 
 extension View {
+    /// Use instead of `foregroundStyle` for tone colors inside selectable list rows.
+    func rowTint(_ color: Color) -> some View {
+        modifier(RowTintModifier(color: color))
+    }
+
     /// Applies a calm, non-glass tinted surface for inline banners inside panels and popovers.
     func calmSurface(
         tone: UnswapTone = .neutral,

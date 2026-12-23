@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Easier to read: cache paths, PIDs and chart captions have more contrast, and the reasons in the inspectors are larger and no longer gray.
 - Memory pressure has a shape per level (circle, triangle, diamond) as well as a color, and the menu bar tooltip names the level.
+- Badges and icons stay readable on a selected row.
 - Icon buttons and Dismiss have a larger clickable area.
 
 ## [0.6.0] - 2026-12-23

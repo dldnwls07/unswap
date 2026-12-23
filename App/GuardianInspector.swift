@@ -251,7 +251,7 @@ struct GuardianProcessRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: process.toolSystemImage)
-                .foregroundStyle(iconStyle)
+                .rowTint(iconStyle)
                 .motionStateAnimation(value: iconStyle)
                 .frame(width: 18)
             VStack(alignment: .leading, spacing: 2) {
