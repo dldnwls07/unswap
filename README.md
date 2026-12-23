@@ -22,6 +22,10 @@
 Unswap is a lightweight Apple Silicon macOS menu bar app (`macOS 15+`, `arm64` only) and CLI (`unswap-cli`) that detects forgotten development processes and runaway caches/temp files, and helps you clean them safely without guesswork.
 
 <p align="center">
+  <img src="docs/images/processes-en.png" alt="Unswap development processes, with servers left behind by an app and the evidence behind a verdict" width="820" />
+</p>
+
+<p align="center">
   <img src="docs/images/caches-en.png" alt="Unswap Developer Caches and Safety Inspector" width="820" />
 </p>
 
@@ -33,7 +37,7 @@ Unswap is a lightweight Apple Silicon macOS menu bar app (`macOS 15+`, `arm64` o
     </td>
     <td align="center" width="50%">
       <img src="docs/images/memory-en.png" alt="Unswap Memory Pressure and Breakdown" width="100%" /><br />
-      <sub><strong>Memory</strong> — 15-minute pressure trend, swap usage, and category breakdown</sub>
+      <sub><strong>Memory</strong> — Pressure trend, swap, which tools hold memory, and what apps left behind</sub>
     </td>
   </tr>
 </table>
@@ -45,7 +49,7 @@ Unswap is a lightweight Apple Silicon macOS menu bar app (`macOS 15+`, `arm64` o
 ## Features at a Glance
 
 - **Menu Bar & Quick Popover**: Live memory pressure indicator with quick access to detected processes, one-click cleanup (with the RAM it frees), an optional quiet icon that only shows pressure when memory is tight (for Stats or iStat Menus users), and configurable Background Mode (keep running on `Cmd+Q` / `Cmd+W`, keep running on window close only, or quit immediately).
-- **Process Guardian**: Inspects resident development processes with an `.inspector` evidence pane, offers one-click batch cleanup (Gradle first → re-scan → Kotlin), and supports opt-in (off by default) automatic cleanup of idle Gradle and Kotlin daemons.
+- **Process Guardian**: Inspects resident development processes with an `.inspector` evidence pane, says which app left one behind (for apps Unswap saw running), finds them by name or listening port (`:5173`), warns when a daemon keeps coming back after cleanup, offers one-click batch cleanup (Gradle first → re-scan → Kotlin), and supports opt-in (off by default) automatic cleanup of idle Gradle and Kotlin daemons.
 - **Allow-Listed Developer Caches**: Scans 40 strictly allow-listed developer cache paths, explains what stays intact and how caches rebuild, blocks cleanup while the owning tool (Gradle/Kotlin, Xcode, Homebrew, npm, Yarn) is running, and moves approved items to macOS Trash instead of deleting permanently.
 - **Low-Memory Alerts (opt-in)**: A quiet banner when memory pressure rises or swap passes a quarter of RAM, at most once an hour, naming the idle development processes you could clean. Clicking it opens the evidence; an alert never cleans anything.
 - **Cache Growth Trend**: Remembers cache sizes across scans and flags a cache growing 2 GB a day or more, so a runaway cache shows up before it fills the disk.
@@ -90,7 +94,7 @@ Identify ──▶ Assess ──▶ Approve ──▶ Revalidate ──▶ SIGTE
 ### Cache Safety Guards
 - **Strict allow-list (40 roots)**: Only exact paths defined in `DevToolCacheCatalog` are ever eligible for cleanup.
 - **Symlink & container alias checks**: Symlinks anywhere in the target path and sandbox container aliases pointing to user folders (`Documents`, `Downloads`, `Desktop`, `Pictures`, `Music`, `Movies`) are refused.
-- **Active owner checks**: Gradle caches are blocked while any Gradle or Kotlin daemon/worker process is running (or when the process list cannot be verified).
+- **Active owner checks**: Gradle, Xcode, npm, Yarn and Homebrew caches are blocked while their tool is running (npm only while it installs; Gradle also while a Kotlin daemon runs), or when the process list cannot be verified.
 - **Protected path blocklist**: `.npmrc`, `.netrc`, `.pypirc`, `.ssh`, `.gnupg`, `.aws`, `.aws/cli/cache`, `.yarn/berry/cache`, `.jupyter/runtime`, `.cache/huggingface`, `.cache/torch`, `.cache/tensorflow`, and `.cache/wandb` are never touched.
 - **Trash-first recovery**: Approved caches are moved to macOS Trash so they can be restored anytime.
 
@@ -213,7 +217,7 @@ shasum -a 256 -c Unswap-v0.6.0-macos-arm64.zip.sha256
 unzip Unswap-v0.6.0-macos-arm64.zip
 ```
 
-For the CLI archive, replace `Unswap-v0.6.0-macos-arm64.zip` with `unswap-cli-v0.6.0-macos-arm64.zip`.
+For the CLI archive, replace `Unswap-v0.6.0-macos-arm64.zip` with `unswap-cli-v0.6.0-macos-arm64.zip`, then move `unswap-cli` to a folder on your `PATH`.
 
 ### Option 3: Browser download + "Open Anyway"
 Because Unswap is not notarized by Apple, macOS Gatekeeper will warn on first launch when downloaded via a browser:
@@ -274,6 +278,11 @@ To remove Unswap completely from your Mac:
 5. Delete preferences plist files (if present):
    ```sh
    rm -f ~/Library/Preferences/*unswap*.plist
+   ```
+6. If you added the Claude Code plugin:
+   ```sh
+   claude plugin uninstall unswap@unswap
+   claude plugin marketplace remove unswap
    ```
 
 ---
