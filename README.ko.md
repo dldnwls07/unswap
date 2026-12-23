@@ -22,6 +22,10 @@
 Unswap은 Apple Silicon 맥(`macOS 15+`, `arm64` 전용)을 위한 가벼운 메뉴 막대 앱 및 CLI(`unswap-cli`)입니다. 잊고 있던 개발용 백그라운드 프로세스와 비대해진 캐시/임시 파일을 감지하고, 근거를 확인한 뒤 안전하게 정리할 수 있도록 돕습니다.
 
 <p align="center">
+  <img src="docs/images/processes-ko.png" alt="Unswap 개발 프로세스 화면: 앱이 남긴 서버와 판정 근거" width="820" />
+</p>
+
+<p align="center">
   <img src="docs/images/caches-ko.png" alt="Unswap 개발자 캐시 및 안전 확인 인스펙터" width="820" />
 </p>
 
@@ -33,7 +37,7 @@ Unswap은 Apple Silicon 맥(`macOS 15+`, `arm64` 전용)을 위한 가벼운 메
     </td>
     <td align="center" width="50%">
       <img src="docs/images/memory-ko.png" alt="Unswap 메모리 압박 그래프 및 세부 항목" width="100%" /><br />
-      <sub><strong>메모리</strong> — 최근 15분 압박 추이, 스왑 사용량 및 세부 항목 분석</sub>
+      <sub><strong>메모리</strong> — 압박 추이, 스왑, 메모리를 쓰는 도구, 앱이 남긴 프로세스</sub>
     </td>
   </tr>
 </table>
@@ -43,7 +47,7 @@ Unswap은 Apple Silicon 맥(`macOS 15+`, `arm64` 전용)을 위한 가벼운 메
 ## 주요 기능
 
 - **메뉴 막대 및 빠른 팝오버**: 실시간 메모리 압박 표시와 빠른 정리 버튼(회수할 메모리 표시)을 제공하고, Stats·iStat Menus와 함께 쓸 때를 위해 메모리가 부족할 때만 압박을 보여주는 조용한 아이콘을 고를 수 있으며, 백그라운드 동작 모드(`Cmd+Q`/`Cmd+W` 시 메뉴 막대 유지, 창 닫기만 유지, 함께 종료)를 선택할 수 있습니다.
-- **Process Guardian**: `.inspector` 패널로 판정 근거를 보여주고, 원클릭 일괄 정리(Gradle 우선 종료 → 재스캔 → Kotlin) 및 선택형(기본값 꺼짐) 유휴 Gradle/Kotlin 데몬 자동 정리를 지원합니다.
+- **Process Guardian**: `.inspector` 패널로 판정 근거를 보여주고, 어떤 앱이 남긴 프로세스인지 알려주며(Unswap이 실행 중인 것을 본 앱), 이름이나 LISTEN 포트(`:5173`)로 검색할 수 있습니다. 정리해도 계속 되살아나는 데몬은 안내하고, 원클릭 일괄 정리(Gradle 우선 종료 → 재스캔 → Kotlin) 및 선택형(기본값 꺼짐) 유휴 Gradle/Kotlin 데몬 자동 정리를 지원합니다.
 - **허용 목록 기반 개발자 캐시 정리**: 허용 목록에 등록된 개발자 캐시 40개 경로만 스캔하며, 유지되는 항목·복구 방식·캐시를 쓰는 도구(Gradle/Kotlin, Xcode, Homebrew, npm, Yarn)가 실행 중일 때의 차단 여부를 안내한 뒤 macOS 휴지통으로 안전하게 이동합니다.
 - **메모리 부족 알림 (선택형)**: 메모리 압박이 높아지거나 스왑이 RAM의 4분의 1을 넘으면 한 시간에 최대 한 번 조용한 배너로 알리고, 정리할 수 있는 유휴 개발 프로세스를 함께 보여줍니다. 누르면 근거 화면이 열리며, 알림이 정리를 실행하지는 않습니다.
 - **캐시 증가 추세**: 스캔할 때마다 캐시 크기를 기억하고, 하루 2GB 이상 늘어나는 캐시를 표시해 디스크를 채우기 전에 알아챌 수 있습니다.
@@ -88,7 +92,7 @@ Identify (식별) ──▶ Assess (판단) ──▶ Approve (승인) ──▶
 ### 캐시 안전 가드
 - **엄격한 허용 목록(40개 경로)**: `DevToolCacheCatalog`에 정확히 등록된 경로만 정리 대상으로 취급합니다.
 - **심볼릭 링크 및 컨테이너 별칭 차단**: 경로 내 심볼릭 링크와 샌드박스 컨테이너의 사용자 폴더 별칭(`Documents`, `Downloads`, `Desktop`, `Pictures`, `Music`, `Movies`)은 거부합니다.
-- **실행 중인 소유자 확인**: Gradle 또는 Kotlin 데몬/워커 프로세스가 실행 중이거나 프로세스 목록을 확인할 수 없을 때는 Gradle 캐시 정리를 차단합니다.
+- **실행 중인 소유자 확인**: Gradle, Xcode, npm, Yarn, Homebrew 캐시는 해당 도구가 실행 중이면(npm은 설치 중일 때만, Gradle 캐시는 Kotlin 데몬이 떠 있어도), 또는 프로세스 목록을 확인할 수 없으면 정리를 차단합니다.
 - **보호 경로 제외 목록**: `.npmrc`, `.netrc`, `.pypirc`, `.ssh`, `.gnupg`, `.aws`, `.aws/cli/cache`, `.yarn/berry/cache`, `.jupyter/runtime`, `.cache/huggingface`, `.cache/torch`, `.cache/tensorflow`, `.cache/wandb`는 절대 건드리지 않습니다.
 - **휴지통 우선 복구**: 승인된 캐시는 영구 삭제 대신 macOS 휴지통으로 이동하므로 언제든 복원할 수 있습니다.
 
@@ -211,7 +215,7 @@ shasum -a 256 -c Unswap-v0.6.0-macos-arm64.zip.sha256
 unzip Unswap-v0.6.0-macos-arm64.zip
 ```
 
-CLI 아카이브를 내려받으려면 `Unswap-v0.6.0-macos-arm64.zip`을 `unswap-cli-v0.6.0-macos-arm64.zip`으로 바꾸세요.
+CLI 아카이브를 내려받으려면 `Unswap-v0.6.0-macos-arm64.zip`을 `unswap-cli-v0.6.0-macos-arm64.zip`으로 바꾼 뒤, `unswap-cli`를 `PATH`에 있는 폴더로 옮기세요.
 
 ### 방법 3: 브라우저 다운로드 + "그래도 열기 (Open Anyway)"
 Unswap은 Apple 공증(Notarization)을 받지 않아 브라우저로 내려받으면 macOS Gatekeeper 경고가 표시됩니다:
@@ -272,6 +276,11 @@ Mac에서 Unswap을 완전히 삭제하려면:
 5. 환경설정 plist 파일(존재하는 경우)을 삭제합니다:
    ```sh
    rm -f ~/Library/Preferences/*unswap*.plist
+   ```
+6. Claude Code 플러그인을 설치했다면 제거합니다:
+   ```sh
+   claude plugin uninstall unswap@unswap
+   claude plugin marketplace remove unswap
    ```
 
 ---
