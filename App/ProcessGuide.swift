@@ -100,8 +100,7 @@ struct ProcessGuideView: View {
                     ? verdict.description(canCleanManually: process.canCleanManually)
                     : "The evidence below is from the last scan."
             )
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.subheadline)
         }
         .motionStateAnimation(value: judgment)
         .motionStateAnimation(value: staleTitle != nil)
@@ -134,12 +133,11 @@ struct ProcessGuideView: View {
                 .foregroundStyle(.secondary)
             if process.evidence.isEmpty {
                 Text("Detailed activity signals are unavailable for this assessment.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.subheadline)
             } else {
                 ForEach(process.evidence, id: \.code) { evidence in
                     Label(evidence.displayName, systemImage: evidence.pointsToIdle ? "checkmark" : "xmark")
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(evidence.pointsToIdle ? Color.primary : UnswapTone.caution.color)
                         .morphSymbol()
                         .motionStateAnimation(value: evidence.pointsToIdle)

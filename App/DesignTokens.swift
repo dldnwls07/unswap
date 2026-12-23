@@ -58,6 +58,11 @@ enum UnswapTokens {
         static let sheet: CGFloat = 24
     }
 
+    enum Size {
+        /// Smallest clickable area for custom buttons (HIG macOS minimum is 20 pt).
+        static let hitTarget: CGFloat = 24
+    }
+
     enum Radius {
         static let chart: CGFloat = 6
         static let card: CGFloat = 8

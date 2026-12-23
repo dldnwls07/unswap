@@ -26,13 +26,16 @@ struct MemoryBreakdownBar: View {
         GeometryReader { geometry in
             Group {
                 if effectiveTotal > 0, geometry.size.width > 0 {
-                    HStack(spacing: 0) {
+                    // The gap separates neighbours whose colors differ in hue but barely in lightness.
+                    let gap: CGFloat = 1
+                    let barWidth = geometry.size.width - gap * CGFloat(segments.count - 1)
+                    HStack(spacing: gap) {
                         ForEach(segments) { segment in
                             Rectangle()
                                 .fill(segment.color)
                                 .frame(
                                     width: segmentWidth(
-                                        segment.bytes, total: effectiveTotal, width: geometry.size.width
+                                        segment.bytes, total: effectiveTotal, width: barWidth
                                     )
                                 )
                         }
@@ -88,13 +91,13 @@ struct MemorySparklineView: View {
                 .overlay(shape.strokeBorder(.primary.opacity(0.08), lineWidth: 0.5))
             } else {
                 Text("Collecting samples…")
-                    .font(.caption).foregroundStyle(.tertiary)
+                    .font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity).frame(height: chartHeight)
                     .background(.quaternary.opacity(0.16), in: shape)
                     .overlay(shape.strokeBorder(.primary.opacity(0.06), lineWidth: 0.5))
             }
             captionText(for: activeSample)
-                .font(.caption2).foregroundStyle(activeSample == nil ? .tertiary : .secondary)
+                .font(.caption2).foregroundStyle(.secondary)
                 .monospacedDigit()
                 .animation(UnswapMotion.hover(reduceMotion: reduceMotion), value: hoveredIndex)
         }
@@ -281,7 +284,7 @@ struct MemoryMenuLabel: View {
             for dark in [false, true] {
                 let config = NSImage.SymbolConfiguration(pointSize: 9, weight: .regular)
                     .applying(.init(paletteColors: [pressure.color(forDark: dark)]))
-                if let image = NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)?
+                if let image = NSImage(systemSymbolName: pressure.symbolName, accessibilityDescription: nil)?
                     .withSymbolConfiguration(config) {
                     cache[DotKey(pressure: pressure, dark: dark)] = image
                 }
@@ -311,17 +314,7 @@ struct MemoryMenuLabel: View {
                     .accessibilityLabel(isPaused ? Text("Unswap, scanning paused") : Text("Unswap"))
             }
         }
-        .help(menuHelpText)
-    }
-
-    private var menuHelpText: LocalizedStringKey {
-        if isPaused {
-            return "Unswap — scanning paused"
-        }
-        if let pressurePercent {
-            return "Unswap — memory pressure \(pressurePercent)%"
-        }
-        return "Unswap — memory pressure"
+        .help(pressure.map(menuAccessibilityLabel) ?? (isPaused ? Text("Unswap, scanning paused") : Text("Unswap")))
     }
 
     private func statusDotImage(for pressure: MemoryStats.Pressure) -> NSImage? {

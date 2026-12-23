@@ -251,7 +251,7 @@ struct GuardianProcessRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: process.toolSystemImage)
-                .foregroundStyle(iconStyle)
+                .rowTint(iconStyle)
                 .motionStateAnimation(value: iconStyle)
                 .frame(width: 18)
             VStack(alignment: .leading, spacing: 2) {
@@ -280,7 +280,7 @@ struct GuardianProcessRow: View {
                 ViewThatFits(in: .horizontal) {
                     Text(verbatim: "PID \(process.id.pid)")
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .monospacedDigit()
                         .lineLimit(1)
                     Color.clear.frame(width: 0, height: 0)
