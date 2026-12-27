@@ -5,7 +5,7 @@
 
 Unswap은 설치 경로 · 도구 · 버전을 하드코딩하지 않는다. 모든 정리 동작은 식별 → 판정 → 사용자 승인 → 재검증을 거친 뒤 단 하나의 실행 경로(CleanupExecutor)에서만 실행한다. 핵심 원칙: **Understand First, Clean Safely**.
 
-## 구조 불변식 (리뷰 · CI에서 항상 지킨다)
+## 구조 불변식 (리뷰 · `scripts/check.sh`에서 항상 지킨다)
 
 1. **종료 경로는 하나** — `kill()`을 부르는 파일은 `SignalTerminator.swift` 하나. `SignalTerminator`는 `pid_t`가 아니라 `RevalidatedTarget`만 받는다. 외부 프로세스 실행(`Process`, `posix_spawn`)은 `PSFallback.swift`에서만. SwiftLint custom rule로 강제.
 2. **Rule은 판단만** — 도구별 코드는 "무엇인지 / 쓰는 중인지 / 어떻게 끄는지"를 값으로 반환할 뿐, 직접 종료 · 삭제하지 않는다.
@@ -49,15 +49,15 @@ UI는 프로세스 식별자만 넘긴다. Engine이 자기 상태에서 `SafeCa
 
 | 항목 | 값 |
 | --- | --- |
-| Xcode | 27.2 (27B52), `.xcode-version` |
+| Xcode | 27.3 (27C47), `.xcode-version` |
 | Swift 컴파일러 / 언어 모드 | 6.4 / 6 |
 | 배포 대상 | macOS 15.0, arm64 전용 |
 | `Package.swift` | `swift-tools-version: 6.2`, `.macOS(.v15)`. Swift 6.3 · 6.4 전용 문법은 쓰지 않는다 |
 | UnswapKit 동시성 | 기본 격리 지정 안 함 (`.defaultIsolation(MainActor.self)` 금지) |
 | App 타깃 | Default Actor Isolation = MainActor, Approachable Concurrency 켬 |
-| 경고 | CI에서만 오류 (`-warnings-as-errors`) |
+| 경고 | `scripts/check.sh`와 릴리스 빌드에서 오류 (`-warnings-as-errors`) |
 | SwiftLint | `.swiftlint-version` (0.65.1), `scripts/install-swiftlint.sh`로 SHA-256 확인 설치 |
-| CI 러너 | build · release · canary = `xcode-27` (Xcode 27.2 직접 선택), linter = `ubuntu-latest` |
+| 러너 | release = `xcode-27` (`.xcode-version`의 Xcode 선택). 빌드 · 테스트 · lint는 로컬 `scripts/check.sh` |
 | fixture 대상 도구 | JDK 21/17, Gradle 8.x 마지막 + 9.x, Kotlin 2.x, Node 24/22, Python 3.x |
 
 ## 모듈 · 폴더
