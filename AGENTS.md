@@ -15,14 +15,31 @@ Before changing anything, read the spec documents in `docs/` (mirrored from the 
 - [`docs/design-system.md`](docs/design-system.md) — UI design tokens, Calm Design rules, macOS 26+ Liquid Glass policy, and accessibility identifiers
 - [`docs/gate0-results.md`](docs/gate0-results.md) — real measurements that override the original plan where they differ
 
-Work loop (mandatory, see `docs/github-rules.md` §5-1):
+## Working Rules
 
-1. Build one feature on a `feat/…` branch.
-2. Review the diff (self-review checklist; agent-written code gets a second reviewer).
-3. Fix what the review found.
-4. Re-test: `swift test`, SwiftLint, and a real run when it applies.
-5. Repeat 2–4 until clean, then commit that one feature. Never commit with failing tests or a skipped review.
-6. When the branch goal is done or the branch is 3 days old, push and open one PR for the accumulated commits; squash merge.
+Mandatory for every implementation, improvement or fix. Commands and details: `docs/github-rules.md` §3, §5-1 and §9.
+
+1. **Branch and worktree first.** Create the branch locally and on the remote, and work only in a worktree under `.worktrees/`.
+2. **Clean Architecture and SOLID.** They are not optional; the Structural Invariants and Design Principles below say what they mean here.
+3. **No duplicate implementations** unless the design needs one; say why in the commit body.
+4. **Review the whole change at once** with a second reviewer, fix every finding, then re-check only the fixes. A file that outgrows the lint limit is a sign that rule 2 is broken: split it by responsibility, do not raise the limit.
+5. **Do not shrink or postpone the scope.** Fix every defect you find at its root cause. Do not add features nobody asked for; report the idea instead.
+6. **Enforce rules with structure** (types, tests, lint, hooks), not with memory or a sentence in a document.
+7. **Commit each step and push it right away.** Never commit with failing tests or a skipped review.
+8. **Finish the job.** `scripts/check.sh` passes → one PR → squash merge with `scripts/merge-pr.sh` → release and verify when app or CLI behavior changed (§6). A test may not pass because of timing, speed or a re-run.
+9. **Clean up.** Remove the branch (local and remote) and its worktree, then refresh the knowledge graph from the root: `graphify update .` (output in the ignored `graphify-out/`).
+10. **Plan by dependency.** Run independent work in parallel (agents, workflows) and avoid idle waiting.
+11. **No GitHub Actions for builds, tests or lint.** Only `release.yaml` and issue/PR housekeeping may run there.
+
+What enforces them:
+
+| Rule | Enforced by |
+| --- | --- |
+| 1, 7, 8 | `.githooks/pre-push`: branch name, `.worktrees/`, clean tree at the pushed commit, on top of the latest `main`, all checks pass; `scripts/merge-pr.sh`: `main` ends up identical to the checked tree |
+| 2, 4 | `.swiftlint.yml`: `core_imports_only_foundation`, `ui_import_outside_app`, `file_length` (a file over 400 lines fails, because the check treats warnings as errors), and the rules named in the invariants |
+| 8 (timing) | `.swiftlint.yml`: `test_depends_on_clock` |
+| 11 | `scripts/check.sh`: workflow allow list |
+| 3, 5, 9, 10, the rest of 2 | Review only |
 
 Commit and PR rules in short:
 
@@ -57,13 +74,13 @@ Every change to Swift code must preserve these invariants:
 How we design and review code. The Structural Invariants above always win; these principles explain how to structure code so they stay easy to keep. Notion mirror: "13. 설계 원칙".
 
 1. **Safety invariants first.** If a convenience (reuse, brevity, consistency) conflicts with an invariant above, the invariant wins.
-2. **Dependencies point one way: `App` → `UnswapSystem` → `UnswapCore`.** `UnswapCore` knows neither system APIs nor UI and imports only `Foundation`. SwiftPM enforces this (`UnswapCore` declares no dependencies); do not add `Darwin`, `AppKit`, or `SwiftUI` imports to it.
+2. **Dependencies point one way: `App` → `UnswapSystem` → `UnswapCore`.** `UnswapCore` knows neither system APIs nor UI and imports only `Foundation`. SwiftPM enforces the direction (`UnswapCore` declares no dependencies) and SwiftLint the imports.
 3. **Core judges, App displays.** The App never recomputes a verdict or evidence; it shows what Core returned (`ProcessState`, `Evidence`), for example through `Engine.latestEvidence`. Show the reason before offering any cleanup action.
 4. **Confine dangerous operations to one file and enforce it with types and lint.** A new dangerous operation (deleting, terminating, spawning) gets one home file plus a type-gated token or a SwiftLint rule, not just a sentence in a document.
 5. **Build only what v0.1 needs, and look for existing code first.** Search for an existing type or helper before writing a new one (the diagnostic report reuses `HardwareInfoReader` and the CLI's scan serialization). Out-of-scope features stay out.
 6. **One source of truth.** Notion is the source for specs and `docs/` mirrors it; verdict evidence comes from Core only. Do not keep the same fact in two places.
 
-Review questions: does the change weaken an invariant (1)? does `UnswapCore` import anything beyond `Foundation` (2)? does App code compute a verdict itself (3)? does equivalent code already exist (5)? is a value or message written in two places (6)?
+Review questions: does the change weaken an invariant (1)? does `UnswapCore` import anything beyond `Foundation` (2)? does App code compute a verdict itself (3)? does equivalent code already exist (5)? does a type have more than one reason to change? is a value or message written in two places (6)?
 
 ## Privacy Rules
 
@@ -81,25 +98,16 @@ swift build
 swift test
 ```
 
-Strict warnings check (matches CI):
+Run everything a push must pass, from the repository root (package build and tests with warnings as errors, SwiftLint, app build, script tests):
 
 ```sh
-cd Packages/UnswapKit
-swift build -Xswiftc -warnings-as-errors
-swift test -Xswiftc -warnings-as-errors
+./scripts/check.sh
 ```
 
-Run SwiftLint from the repository root using the pinned binary:
-
-```sh
-./scripts/install-swiftlint.sh
-./.tools/bin/swiftlint lint --config .swiftlint.yml
-```
-
-Install the local `pre-push` hook once per clone:
+Install the `pre-push` hook once per clone. It runs the same script and is the only automatic gate, so never push with `--no-verify`:
 
 ```sh
 git config core.hooksPath .githooks
 ```
 
-Check `.xcode-version` (`27.2`) when building with Xcode or `xcodebuild`.
+`.xcode-version` pins Xcode; `scripts/check-xcode.sh` verifies it.

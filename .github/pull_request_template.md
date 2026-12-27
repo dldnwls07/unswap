@@ -7,7 +7,7 @@
 - [ ] If it does: added fixture tests that pass, and the commit body says why it is still safe
 
 ## Test
-- [ ] `swift test` in `Packages/UnswapKit`
+- [ ] `./scripts/check.sh` passes (the pre-push hook runs it)
 - [ ] Ran it for real (screenshot or CLI output if relevant)
 
 ## Self-review

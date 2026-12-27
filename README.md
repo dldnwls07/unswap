@@ -235,7 +235,7 @@ Because Unswap is not notarized by Apple, macOS Gatekeeper will warn on first la
 
 Requirements:
 - Apple Silicon Mac (`arm64`) running **macOS 15+**
-- **Xcode `27.2`** (pinned in [`.xcode-version`](.xcode-version))
+- **Xcode `27.3`** (pinned in [`.xcode-version`](.xcode-version))
 
 ```sh
 git clone https://github.com/dldnwls07/unswap.git

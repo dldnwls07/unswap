@@ -30,7 +30,7 @@ xcuserdata/
 timeline.xctimeline
 playground.xcworkspace
 
-# --- Release artifacts (built only by GitHub Actions) ---
+# --- Release artifacts (built only by release.yaml) ---
 *.dmg
 /dist/
 /release/
@@ -85,6 +85,8 @@ __pycache__/
 ruvector.db
 *.db-journal
 .orca/
+.worktrees/
+graphify-out/
 
 # --- README video source (kept local) ---
 /video/

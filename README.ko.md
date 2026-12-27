@@ -233,7 +233,7 @@ Unswap은 Apple 공증(Notarization)을 받지 않아 브라우저로 내려받�
 
 요구 사항:
 - Apple Silicon Mac (`arm64`), **macOS 15+**
-- **Xcode `27.2`** ([`.xcode-version`](.xcode-version) 참고)
+- **Xcode `27.3`** ([`.xcode-version`](.xcode-version) 참고)
 
 ```sh
 git clone https://github.com/dldnwls07/unswap.git

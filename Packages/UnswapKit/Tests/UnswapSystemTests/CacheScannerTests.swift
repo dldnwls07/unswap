@@ -148,10 +148,9 @@ final class RecordingTrashGuard: FileSystemGuard, Sendable {
 
     let scanner = CacheScanner(home: fakeHome.path, gradleOwnerProbe: { .absent })
     let task = Task {
-        try? await Task.sleep(for: .milliseconds(5))
+        withUnsafeCurrentTask { $0?.cancel() }
         return await scanner.scan(roots: DevToolCacheCatalog.roots.filter { $0.id == "uv-xdg" })
     }
-    task.cancel()
     let entries = await task.value
     #expect(entries.isEmpty)
 }

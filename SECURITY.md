@@ -24,7 +24,7 @@ We will acknowledge receipt promptly and coordinate remediation before any publi
 
 ## Security & Privacy Guarantees
 
-Unswap enforces the following invariants by design and CI lint rules:
+Unswap enforces the following invariants by design and lint rules:
 - **Current-UID boundary**: Only processes owned by `getuid()` are scanned or targeted.
 - **No environment variable inspection**: `argv` only; other processes' environment variables are never retained or logged.
 - **No credential file access**: Files such as `~/.npmrc`, `~/.netrc`, or SSH/cloud credentials are never read.
