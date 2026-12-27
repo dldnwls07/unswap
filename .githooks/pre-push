@@ -1,16 +1,43 @@
 #!/usr/bin/env bash
+# Stands in for hosted CI: only a commit that was really checked, on top of the latest main, can be pushed.
 set -euo pipefail
 
-ROOT_DIR="$(git rev-parse --show-toplevel)"
+remote="$1"
+root="$(git rev-parse --show-toplevel)"
+main_root="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+branch_pattern='^refs/heads/(feat|fix|refactor|test|docs|ci|chore)/[a-z0-9]+([.-][a-z0-9]+)*$'
 
-echo "[pre-push] Running swift test in Packages/UnswapKit..."
-swift test --package-path "${ROOT_DIR}/Packages/UnswapKit"
+refuse() {
+  echo "[pre-push] refused: $1" >&2
+  exit 1
+}
 
-echo "[pre-push] Testing the Claude Code hook..."
-"${ROOT_DIR}/scripts/test-leftovers-hook.sh"
+git fetch --quiet "${remote}" main
+main_commit="$(git rev-parse FETCH_HEAD)"
 
-echo "[pre-push] Ensuring SwiftLint is installed..."
-"${ROOT_DIR}/scripts/install-swiftlint.sh"
+run_checks=0
+while read -r _ local_oid remote_ref _; do
+  # Deleting a remote ref pushes no code.
+  [[ "${local_oid}" =~ ^0+$ ]] && continue
+  commit="$(git rev-parse "${local_oid}^{commit}")"
+  on_main=0
+  if git merge-base --is-ancestor "${commit}" "${main_commit}"; then on_main=1; fi
 
-echo "[pre-push] Running SwiftLint..."
-"${ROOT_DIR}/.tools/bin/swiftlint" lint --config "${ROOT_DIR}/.swiftlint.yml"
+  if [[ "${remote_ref}" == refs/tags/* ]]; then
+    # A tag publishes a release, so its commit is checked again even though it is on main.
+    [[ "${on_main}" == 1 ]] || refuse "tag a commit that is already on main"
+  else
+    [[ "${remote_ref}" =~ ${branch_pattern} ]] || refuse "${remote_ref} is not <type>/<kebab-case> (docs/github-rules.md §3)"
+    [[ "${root}" == "${main_root}/.worktrees/"* ]] || refuse "work in a worktree under ${main_root}/.worktrees/"
+    # A branch that was just opened holds nothing new to check.
+    [[ "${on_main}" == 1 ]] && continue
+    git merge-base --is-ancestor "${main_commit}" "${commit}" || refuse "rebase onto ${remote}/main first"
+  fi
+  [[ "${commit}" == "$(git rev-parse HEAD)" ]] || refuse "check out the commit you push, so the checks run on it"
+  [[ -z "$(git status --porcelain)" ]] || refuse "commit or remove local changes, so the checks run on what you push"
+  run_checks=1
+done
+
+if [[ "${run_checks}" == 1 ]]; then
+  "${root}/scripts/check.sh"
+fi

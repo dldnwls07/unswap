@@ -20,3 +20,20 @@ custom_rules:
     regex: '\b(Process\s*\(|posix_spawn|NSTask)'
     excluded: ".*PSFallback\\.swift"
     severity: error
+  core_imports_only_foundation:
+    name: "UnswapCore imports only Foundation"
+    included: ".*/Sources/UnswapCore/.*\\.swift"
+    regex: '^[ \t]*(@\w+(\([^)]*\))?[ \t]+|(public|package|internal|fileprivate|private)[ \t]+)*import[ \t]+(?!Foundation[ \t]*(//|$))'
+    severity: error
+  ui_import_outside_app:
+    name: "UI framework imported outside App"
+    included: ".*/Packages/UnswapKit/.*\\.swift"
+    regex: '^[ \t]*(@\w+(\([^)]*\))?[ \t]+|(public|package|internal|fileprivate|private)[ \t]+)*import[ \t]+(SwiftUI|AppKit|Cocoa)\b'
+    severity: error
+  test_depends_on_clock:
+    name: "Test result depends on elapsed time"
+    message: "Drive the event directly (inject a sleeper, cancel from inside the task) instead of waiting."
+    included: ".*/Tests/.*\\.swift"
+    regex: '\b(sleep|usleep|nanosleep|timeLimit)\s*\('
+    excluded_match_kinds: [comment, doccomment, string]
+    severity: error
