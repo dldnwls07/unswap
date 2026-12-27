@@ -341,13 +341,12 @@ private func sizedGradle(
     let task = Task {
         let cancelRecorder = CleanupRecorder(
             source: SequenceProcessSource([]), time: FakeTimeSource(reading(500)), history: StubHistoryStore(),
-            sleeper: { _ in try await Task.sleep(for: .seconds(60)) }
+            sleeper: { _ in withUnsafeCurrentTask { $0?.cancel() } }
         )
         return await cancelRecorder.recordBatch(
             results: [.exited(daemon.id, .gradle)], beforeSnapshots: [daemon], settings: CoreSettings()
         )
     }
-    task.cancel()
     let cancelResult = await task.value
     #expect(cancelResult.entries.count == 1)
     #expect(cancelResult.entries[0].measurement == nil)
