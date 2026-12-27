@@ -23,13 +23,8 @@ jobs:
 
       - name: Select Xcode and verify version
         run: |
-          sudo xcode-select -s /Applications/Xcode_27.2.app
-          expected="$(tr -d '[:space:]' < .xcode-version)"
-          actual="$(xcodebuild -version | awk '/^Xcode / {print $2}')"
-          if [[ "${actual}" != "${expected}" ]]; then
-            echo "error: expected Xcode ${expected}, got ${actual}" >&2
-            exit 1
-          fi
+          sudo xcode-select -s "/Applications/Xcode_$(tr -d '[:space:]' < .xcode-version).app"
+          ./scripts/check-xcode.sh
 
       - name: Build unswap-cli release binary
         run: |
