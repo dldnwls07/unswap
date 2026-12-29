@@ -159,7 +159,7 @@ public struct ProcessDescriptor: Hashable, Sendable {
         return script.flatMap(basename)
     }
 
-    private static func extractPythonDetail(arguments: [String]) -> String? {
+    static func extractPythonDetail(arguments: [String]) -> String? {
         var index = 1
         while index < arguments.count {
             let token = arguments[index]
@@ -183,7 +183,7 @@ public struct ProcessDescriptor: Hashable, Sendable {
         return nil
     }
 
-    private static func firstScriptToken(in arguments: [String]) -> String? {
+    static func firstScriptToken(in arguments: [String]) -> String? {
         for token in arguments.dropFirst() {
             if token == "-" { return nil } // Read from stdin; what follows are the script's arguments.
             // `node -e <source>` has no script: the next token is inline code and may carry secrets.
@@ -199,7 +199,7 @@ public struct ProcessDescriptor: Hashable, Sendable {
         return nil
     }
 
-    private static func extractNodePackage(from path: String) -> String? {
+    static func extractNodePackage(from path: String) -> String? {
         let parts = path.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
         guard let nmIndex = parts.lastIndex(of: "node_modules"), nmIndex + 1 < parts.count else {
             return nil

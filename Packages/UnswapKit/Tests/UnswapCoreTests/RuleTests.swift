@@ -4,7 +4,7 @@ import Testing
 private func snap(_ exe: String, _ argv: [String], ppid: PID = 100, listen: [UInt16] = []) -> ProcessSnapshot {
     ProcessSnapshot(id: ProcessIdentity(pid: 200, startMicros: 1), parentPID: ppid, executablePath: exe,
                     arguments: argv, cpuTime: .zero, diskIOBytes: 0, physFootprint: 0,
-                    listeningPorts: listen, establishedConnections: 0)
+                    listeningPorts: listen, establishedConnections: 0, mayBeService: false)
 }
 
 private func match(_ process: ProcessSnapshot) -> ToolMatch? {

@@ -3,7 +3,7 @@ import Synchronization
 import Testing
 @testable import UnswapCore
 
-private final class StubHistoryStore: HistoryStore, Sendable {
+final class StubHistoryStore: HistoryStore, Sendable {
     private let entries = Mutex<[CleanupHistoryEntry]>([])
 
     func append(_ entry: CleanupHistoryEntry) async throws {

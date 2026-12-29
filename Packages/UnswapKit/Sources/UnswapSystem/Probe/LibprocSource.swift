@@ -96,6 +96,7 @@ public struct LibprocSource: ProcessSource {
         let arguments = needArguments ? readArguments(pid, capacity: context.argMax, buffer: &buffers.args) : []
         let workingDirectory = needArguments ? readWorkingDirectory(pid) : nil
         let sockets = needSockets ? SocketInspector.read(pid) : nil
+        let session = getsid(pid)
         guard let latest = bsdInfo(pid), latest.pbi_uid == context.uid,
               latest.pbi_start_tvsec == info.pbi_start_tvsec,
               latest.pbi_start_tvusec == info.pbi_start_tvusec else { return nil }
@@ -113,8 +114,17 @@ public struct LibprocSource: ProcessSource {
             inboundConnections: sockets?.inboundConnections ?? 0,
             workingDirectory: workingDirectory,
             argumentsUnreadable: arguments == nil,
-            socketsUnreadable: needSockets ? (sockets == nil) : true
+            socketsUnreadable: needSockets ? (sockets == nil) : true,
+            mayBeService: Self.mayBeService(
+                pid: pid, group: PID(bitPattern: latest.pbi_pgid), session: session)
         )
+    }
+
+    /// What launchd starts leads its own process group, in launchd's session or its own. A server a shell or app
+    /// launched keeps that launcher's session, or (as a plain child) its group, after the launcher exits.
+    /// Missed on purpose: a server detached with setsid, or given its own group by an app in launchd's session.
+    static func mayBeService(pid: PID, group: PID, session: PID) -> Bool {
+        group == pid && (session == pid || session <= 1)
     }
 
     private func bsdInfo(_ pid: PID) -> proc_bsdinfo? {

@@ -97,11 +97,12 @@ public struct SafetyValidator: Sendable {
     public func manualCandidate(
         for process: ProcessSnapshot,
         matched: (rule: any ToolRule, match: ToolMatch)?,
-        evidence: [Evidence],
-        activity: Activity?,
-        settings: CoreSettings
+        observed: (evidence: [Evidence], activity: Activity),
+        settings: CoreSettings,
+        in tree: ProcessTree
     ) -> SafeCandidate? {
-        guard let (rule, match) = matched, let activity, rule.id == match.tool else { return nil }
+        let (evidence, activity) = observed
+        guard let (rule, match) = matched, rule.id == match.tool else { return nil }
         let isBlocked = settings.protectedIdentities.contains(process.id)
             || settings.protectedTools.contains(match.tool)
             || settings.disabledRules.contains(match.tool)
@@ -109,7 +110,7 @@ public struct SafetyValidator: Sendable {
 
         guard case .quiet(let idleFor, let wakeHold) = activity,
               !wakeHold,
-              let plan = rule.manualCleanupPlan(for: process, match: match) else {
+              let plan = rule.manualCleanupPlan(for: process, match: match, in: tree) else {
             return nil
         }
 

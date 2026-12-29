@@ -291,27 +291,38 @@ public struct CleanupRecorder: Sendable {
         chargedRespawns: inout Set<ProcessIdentity>,
         takesRemainingRespawns: Bool
     ) -> CleanupHistoryEntry {
-        let beforeMemoryBytes = context.beforeSnapshots.first { $0.id == parsed.identity }?.physFootprint
+        let stopped = stoppedProcesses(for: parsed, in: context.beforeSnapshots)
+        let beforeMemoryBytes = stopped.isEmpty ? nil : stopped.reduce(UInt64(0)) { $0 &+ $1.physFootprint }
         var measurement: CleanupHistoryMeasurement?
         let exited = parsed.outcome == .exited || parsed.outcome == .alreadyExited
         if exited,
            let afterSnapshots = context.afterSnapshots,
            let afterTree = context.afterTree {
+            // Node and Python start for many reasons; only one on the stopped server's port brought it back.
+            let servedPorts = isDetectOnly(parsed.tool) ? Set(stopped.flatMap(\.listeningPorts)) : []
             let preExisting = context.preExistingByTool[parsed.tool] ?? []
             let excludedIDs = preExisting.union(context.batchTargetIDs).union([parsed.identity]).union(chargedRespawns)
             let candidates = afterSnapshots.filter { snapshot in
-                guard !excludedIDs.contains(snapshot.id) else { return false }
+                guard !excludedIDs.contains(snapshot.id),
+                      servedPorts.isEmpty || !servedPorts.isDisjoint(with: snapshot.listeningPorts)
+                else { return false }
                 return registry.match(
                     snapshot,
                     in: afterTree,
                     disabled: context.settings.disabledRules
                 )?.match.tool == parsed.tool
             }
-            let respawnedMatches = takesRemainingRespawns ? candidates : Array(candidates.prefix(1))
+            // A port names its server, so every process on it (a reloader and its worker) belongs to this entry.
+            let respawnedMatches = takesRemainingRespawns || !servedPorts.isEmpty
+                ? candidates : Array(candidates.prefix(1))
             chargedRespawns.formUnion(respawnedMatches.map(\.id))
             let reclaimed: UInt64? = beforeMemoryBytes.map { before in
-                let respawnBytes = respawnedMatches.reduce(UInt64(0)) { $0 &+ $1.physFootprint }
-                return before > respawnBytes ? before - respawnBytes : 0
+                let launchedIDs = Set(stopped.map(\.id)).subtracting([parsed.identity])
+                let survivors = afterSnapshots.filter { launchedIDs.contains($0.id) }
+                let respawned = servedPorts.isEmpty
+                    ? respawnedMatches : respawnedMatches.flatMap { DevServer.launchTree(of: $0, in: afterTree) }
+                let heldBytes = Set(respawned + survivors).reduce(UInt64(0)) { $0 &+ $1.physFootprint }
+                return before > heldBytes ? before - heldBytes : 0
             }
             measurement = CleanupHistoryMeasurement(
                 reclaimedMemoryBytes: reclaimed,
@@ -332,6 +343,20 @@ public struct CleanupRecorder: Sendable {
             skipReasonCode: parsed.skipReasonCode,
             measurement: measurement
         )
+    }
+
+    /// The target, plus what it launched for a detect-only tool: SIGTERM to `npm run dev` ends the server under it.
+    /// A Gradle daemon's Kotlin daemon is cleaned and counted on its own.
+    private func stoppedProcesses(
+        for parsed: ClassifiedResult, in snapshots: [ProcessSnapshot]
+    ) -> [ProcessSnapshot] {
+        guard let target = snapshots.first(where: { $0.id == parsed.identity }) else { return [] }
+        guard isDetectOnly(parsed.tool) else { return [target] }
+        return [target] + (ProcessTree(snapshots).descendants(of: target.id.pid) ?? [])
+    }
+
+    private func isDetectOnly(_ tool: ToolID) -> Bool {
+        registry.rules.first { $0.id == tool }?.support == .detectOnly
     }
 
     private struct ClassifiedResult {

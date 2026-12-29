@@ -102,3 +102,20 @@ Notion 08 "Gate 0 실험 절차"와 02 "Gate 0에서 측정으로 확정할 값"
 - **App Nap (메인 창 닫음, 1시간)**: 앱의 누적 CPU 시간을 1초마다 `ps`로 읽고, 증가 시점 사이 간격을 스캔 간격으로 봤다 (앱 코드 수정 없음). 121개 간격 중앙값 31초, p95 32초, 최대 33초. 60초 이내 100%라 02 페이지 규칙대로 타이머를 그대로 둔다. 같은 1시간 앱 CPU 사용 5.4초 (평균 0.15%).
 - **누수 측정 주의**: 접근성 클라이언트(VoiceOver, UI 자동화 도구)가 툴바를 읽으면 AppKit 내부(`NSToolbarItemViewer accessibilityCustomActions`)에서 `NSAccessibilityCustomAction`이 해제되지 않는다. 툴바 화면에서 트리를 5회 읽으면 약 50개 늘고, 읽지 않으면 늘지 않는다. 앱 코드가 아니며 `allowsUserCustomization = false`로도 사라지지 않았다. 누수 예산은 접근성 클라이언트가 없는 상태에서 잰다 (0건).
 
+## 고아 개발 서버 실측 (2026-12-29)
+
+macOS 27.3, Node 26.8.2, Python 3.14.7. 일회용 샘플 프로젝트를 `npm run dev`로 띄우고 띄운 셸을 끝내 PPID 1로 만든 뒤, 45초 창으로 쟀다.
+
+| 서버 | 프로세스 트리 | 유휴 CPU 최대 | 디스크 | 트리 메모리 |
+| --- | --- | ---: | ---: | ---: |
+| Vite 8.4.6 | npm → vite | 0.38% | 0 | 84 MB |
+| Vite 6.4.6 | npm → vite → esbuild | 0.38% | 0 | 82 MB |
+| Next.js 16.5.3 | npm → next dev → next-server | 0.27% | 0 | 424 MB |
+| uvicorn | python | 0.12% | 0 | 22 MB |
+| uvicorn `--reload` | python → resource_tracker, 워커(같은 포트를 물려받음) | 0.13% | 0 | 55 MB |
+| `http.server` | python | 0.01% | 0 | 16 MB |
+
+- 기존 CPU 2% · 디스크 2MB/min 기준을 그대로 쓴다.
+- 루트에 SIGTERM을 한 번 보내면 여섯 경우 모두 3초 안에 트리 전체가 끝났다.
+- **PPID 1은 고아의 증거가 아니다.** LaunchAgent로 띄운 서버도 PPID 1이다. 이 Mac에서 launchd가 띄운 721개는 모두 프로세스 그룹 리더이면서 세션 ID가 1(329개) 또는 자기 PID(392개)였다. 비대화형 셸에서 고아가 된 서버는 리더가 아니고, 터미널 작업(`&` 뒤 `disown`)은 리더지만 세션이 셸의 PID다. 새 세션으로 분리한 서버(`setsid`)와, launchd 세션의 GUI 앱이 별도 그룹으로 띄운 서버는 서비스와 구분되지 않아 후보에서 뺀다 (미탐 방향, 안전함).
+- `next start`도 자식 이름이 `next-server`라, 부모가 `next dev`일 때만 개발 서버로 본다. uvicorn은 개발용과 상시용을 argv로 구분할 수 없어 확인 버튼에 맡긴다.

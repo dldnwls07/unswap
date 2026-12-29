@@ -1,0 +1,715 @@
+{
+ "schema": 1,
+ "steps": [
+  {
+   "t": 0,
+   "processes": [
+    {
+     "pid": 6401,
+     "ppid": 1,
+     "startMicros": 1764000300006401,
+     "exe": "/opt/homebrew/Cellar/node/26.8.2/bin/node",
+     "argv": [
+      "npm run dev --port 5612",
+      "",
+      "",
+      ""
+     ],
+     "cpuNs": 500000000,
+     "ioBytes": 0,
+     "footprint": 27000000,
+     "listen": [],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6402,
+     "ppid": 6401,
+     "startMicros": 1764000300006402,
+     "exe": "/opt/homebrew/Cellar/node/26.8.2/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5612"
+     ],
+     "cpuNs": 500000000,
+     "ioBytes": 0,
+     "footprint": 47000000,
+     "listen": [
+      5612
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6403,
+     "ppid": 6402,
+     "startMicros": 1764000300006403,
+     "exe": "/opt/projects/web/node_modules/@esbuild/darwin-arm64/bin/esbuild",
+     "argv": [],
+     "cpuNs": 500000000,
+     "ioBytes": 0,
+     "footprint": 8000000,
+     "listen": [],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6410,
+     "ppid": 1,
+     "startMicros": 1764000300006410,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-m",
+      "uvicorn",
+      "main:app",
+      "--reload",
+      "--port",
+      "5615"
+     ],
+     "cpuNs": 500000000,
+     "ioBytes": 0,
+     "footprint": 23000000,
+     "listen": [
+      5615
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6411,
+     "ppid": 6410,
+     "startMicros": 1764000300006411,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-c",
+      "from multiprocessing.resource_tracker import main;main(4)"
+     ],
+     "cpuNs": 500000000,
+     "ioBytes": 0,
+     "footprint": 10000000,
+     "listen": [],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6412,
+     "ppid": 6410,
+     "startMicros": 1764000300006412,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-c",
+      "from multiprocessing.spawn import spawn_main; spawn_main(tracker_fd=5, pipe_handle=7)"
+     ],
+     "cpuNs": 500000000,
+     "ioBytes": 0,
+     "footprint": 22000000,
+     "listen": [
+      5615
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6420,
+     "ppid": 1,
+     "startMicros": 1764000300006420,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-m",
+      "http.server",
+      "5621"
+     ],
+     "cpuNs": 500000000,
+     "ioBytes": 0,
+     "footprint": 16000000,
+     "listen": [
+      5621
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": true
+    }
+   ]
+  },
+  {
+   "t": 30,
+   "processes": [
+    {
+     "pid": 6401,
+     "ppid": 1,
+     "startMicros": 1764000300006401,
+     "exe": "/opt/homebrew/Cellar/node/26.8.2/bin/node",
+     "argv": [
+      "npm run dev --port 5612",
+      "",
+      "",
+      ""
+     ],
+     "cpuNs": 500000000,
+     "ioBytes": 0,
+     "footprint": 27000000,
+     "listen": [],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6402,
+     "ppid": 6401,
+     "startMicros": 1764000300006402,
+     "exe": "/opt/homebrew/Cellar/node/26.8.2/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5612"
+     ],
+     "cpuNs": 614000000,
+     "ioBytes": 0,
+     "footprint": 47000000,
+     "listen": [
+      5612
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6403,
+     "ppid": 6402,
+     "startMicros": 1764000300006403,
+     "exe": "/opt/projects/web/node_modules/@esbuild/darwin-arm64/bin/esbuild",
+     "argv": [],
+     "cpuNs": 512000000,
+     "ioBytes": 0,
+     "footprint": 8000000,
+     "listen": [],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6410,
+     "ppid": 1,
+     "startMicros": 1764000300006410,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-m",
+      "uvicorn",
+      "main:app",
+      "--reload",
+      "--port",
+      "5615"
+     ],
+     "cpuNs": 515000000,
+     "ioBytes": 0,
+     "footprint": 23000000,
+     "listen": [
+      5615
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6411,
+     "ppid": 6410,
+     "startMicros": 1764000300006411,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-c",
+      "from multiprocessing.resource_tracker import main;main(4)"
+     ],
+     "cpuNs": 500000000,
+     "ioBytes": 0,
+     "footprint": 10000000,
+     "listen": [],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6412,
+     "ppid": 6410,
+     "startMicros": 1764000300006412,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-c",
+      "from multiprocessing.spawn import spawn_main; spawn_main(tracker_fd=5, pipe_handle=7)"
+     ],
+     "cpuNs": 539000000,
+     "ioBytes": 0,
+     "footprint": 22000000,
+     "listen": [
+      5615
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6420,
+     "ppid": 1,
+     "startMicros": 1764000300006420,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-m",
+      "http.server",
+      "5621"
+     ],
+     "cpuNs": 503000000,
+     "ioBytes": 0,
+     "footprint": 16000000,
+     "listen": [
+      5621
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": true
+    }
+   ]
+  },
+  {
+   "t": 60,
+   "processes": [
+    {
+     "pid": 6401,
+     "ppid": 1,
+     "startMicros": 1764000300006401,
+     "exe": "/opt/homebrew/Cellar/node/26.8.2/bin/node",
+     "argv": [
+      "npm run dev --port 5612",
+      "",
+      "",
+      ""
+     ],
+     "cpuNs": 500000000,
+     "ioBytes": 0,
+     "footprint": 27000000,
+     "listen": [],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6402,
+     "ppid": 6401,
+     "startMicros": 1764000300006402,
+     "exe": "/opt/homebrew/Cellar/node/26.8.2/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5612"
+     ],
+     "cpuNs": 728000000,
+     "ioBytes": 0,
+     "footprint": 47000000,
+     "listen": [
+      5612
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6403,
+     "ppid": 6402,
+     "startMicros": 1764000300006403,
+     "exe": "/opt/projects/web/node_modules/@esbuild/darwin-arm64/bin/esbuild",
+     "argv": [],
+     "cpuNs": 524000000,
+     "ioBytes": 0,
+     "footprint": 8000000,
+     "listen": [],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6410,
+     "ppid": 1,
+     "startMicros": 1764000300006410,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-m",
+      "uvicorn",
+      "main:app",
+      "--reload",
+      "--port",
+      "5615"
+     ],
+     "cpuNs": 530000000,
+     "ioBytes": 0,
+     "footprint": 23000000,
+     "listen": [
+      5615
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6411,
+     "ppid": 6410,
+     "startMicros": 1764000300006411,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-c",
+      "from multiprocessing.resource_tracker import main;main(4)"
+     ],
+     "cpuNs": 500000000,
+     "ioBytes": 0,
+     "footprint": 10000000,
+     "listen": [],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6412,
+     "ppid": 6410,
+     "startMicros": 1764000300006412,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-c",
+      "from multiprocessing.spawn import spawn_main; spawn_main(tracker_fd=5, pipe_handle=7)"
+     ],
+     "cpuNs": 578000000,
+     "ioBytes": 0,
+     "footprint": 22000000,
+     "listen": [
+      5615
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6420,
+     "ppid": 1,
+     "startMicros": 1764000300006420,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-m",
+      "http.server",
+      "5621"
+     ],
+     "cpuNs": 506000000,
+     "ioBytes": 0,
+     "footprint": 16000000,
+     "listen": [
+      5621
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": true
+    }
+   ]
+  },
+  {
+   "t": 90,
+   "processes": [
+    {
+     "pid": 6401,
+     "ppid": 1,
+     "startMicros": 1764000300006401,
+     "exe": "/opt/homebrew/Cellar/node/26.8.2/bin/node",
+     "argv": [
+      "npm run dev --port 5612",
+      "",
+      "",
+      ""
+     ],
+     "cpuNs": 500000000,
+     "ioBytes": 0,
+     "footprint": 27000000,
+     "listen": [],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6402,
+     "ppid": 6401,
+     "startMicros": 1764000300006402,
+     "exe": "/opt/homebrew/Cellar/node/26.8.2/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5612"
+     ],
+     "cpuNs": 842000000,
+     "ioBytes": 0,
+     "footprint": 47000000,
+     "listen": [
+      5612
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6403,
+     "ppid": 6402,
+     "startMicros": 1764000300006403,
+     "exe": "/opt/projects/web/node_modules/@esbuild/darwin-arm64/bin/esbuild",
+     "argv": [],
+     "cpuNs": 536000000,
+     "ioBytes": 0,
+     "footprint": 8000000,
+     "listen": [],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6410,
+     "ppid": 1,
+     "startMicros": 1764000300006410,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-m",
+      "uvicorn",
+      "main:app",
+      "--reload",
+      "--port",
+      "5615"
+     ],
+     "cpuNs": 545000000,
+     "ioBytes": 0,
+     "footprint": 23000000,
+     "listen": [
+      5615
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6411,
+     "ppid": 6410,
+     "startMicros": 1764000300006411,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-c",
+      "from multiprocessing.resource_tracker import main;main(4)"
+     ],
+     "cpuNs": 500000000,
+     "ioBytes": 0,
+     "footprint": 10000000,
+     "listen": [],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6412,
+     "ppid": 6410,
+     "startMicros": 1764000300006412,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-c",
+      "from multiprocessing.spawn import spawn_main; spawn_main(tracker_fd=5, pipe_handle=7)"
+     ],
+     "cpuNs": 617000000,
+     "ioBytes": 0,
+     "footprint": 22000000,
+     "listen": [
+      5615
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6420,
+     "ppid": 1,
+     "startMicros": 1764000300006420,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-m",
+      "http.server",
+      "5621"
+     ],
+     "cpuNs": 509000000,
+     "ioBytes": 0,
+     "footprint": 16000000,
+     "listen": [
+      5621
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": true
+    }
+   ]
+  },
+  {
+   "t": 120,
+   "processes": [
+    {
+     "pid": 6401,
+     "ppid": 1,
+     "startMicros": 1764000300006401,
+     "exe": "/opt/homebrew/Cellar/node/26.8.2/bin/node",
+     "argv": [
+      "npm run dev --port 5612",
+      "",
+      "",
+      ""
+     ],
+     "cpuNs": 500000000,
+     "ioBytes": 0,
+     "footprint": 27000000,
+     "listen": [],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6402,
+     "ppid": 6401,
+     "startMicros": 1764000300006402,
+     "exe": "/opt/homebrew/Cellar/node/26.8.2/bin/node",
+     "argv": [
+      "node",
+      "/opt/projects/web/node_modules/.bin/vite",
+      "--port",
+      "5612"
+     ],
+     "cpuNs": 956000000,
+     "ioBytes": 0,
+     "footprint": 47000000,
+     "listen": [
+      5612
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6403,
+     "ppid": 6402,
+     "startMicros": 1764000300006403,
+     "exe": "/opt/projects/web/node_modules/@esbuild/darwin-arm64/bin/esbuild",
+     "argv": [],
+     "cpuNs": 548000000,
+     "ioBytes": 0,
+     "footprint": 8000000,
+     "listen": [],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6410,
+     "ppid": 1,
+     "startMicros": 1764000300006410,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-m",
+      "uvicorn",
+      "main:app",
+      "--reload",
+      "--port",
+      "5615"
+     ],
+     "cpuNs": 560000000,
+     "ioBytes": 0,
+     "footprint": 23000000,
+     "listen": [
+      5615
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6411,
+     "ppid": 6410,
+     "startMicros": 1764000300006411,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-c",
+      "from multiprocessing.resource_tracker import main;main(4)"
+     ],
+     "cpuNs": 500000000,
+     "ioBytes": 0,
+     "footprint": 10000000,
+     "listen": [],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6412,
+     "ppid": 6410,
+     "startMicros": 1764000300006412,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-c",
+      "from multiprocessing.spawn import spawn_main; spawn_main(tracker_fd=5, pipe_handle=7)"
+     ],
+     "cpuNs": 656000000,
+     "ioBytes": 0,
+     "footprint": 22000000,
+     "listen": [
+      5615
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": false
+    },
+    {
+     "pid": 6420,
+     "ppid": 1,
+     "startMicros": 1764000300006420,
+     "exe": "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+     "argv": [
+      "python",
+      "-m",
+      "http.server",
+      "5621"
+     ],
+     "cpuNs": 512000000,
+     "ioBytes": 0,
+     "footprint": 16000000,
+     "listen": [
+      5621
+     ],
+     "established": 0,
+     "inbound": 0,
+     "mayBeService": true
+    }
+   ]
+  }
+ ]
+}

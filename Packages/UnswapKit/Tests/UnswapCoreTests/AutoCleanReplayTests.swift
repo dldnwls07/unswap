@@ -16,7 +16,8 @@ private func offers(_ steps: [[PID: ProcessState]]) -> [Bool] {
 }
 
 @Test(arguments: [
-    "gradle-building", "kotlin-with-active-gradle", "gradle-10", "mcp-orphan", "node-server", "unknown-java"
+    "gradle-building", "kotlin-with-active-gradle", "gradle-10", "mcp-orphan", "dev-server-orphan", "node-server",
+    "unknown-java"
 ])
 func fixturesThatAreNotSafeNeverTriggerAutoClean(_ name: String) async throws {
     #expect(offers(try await replay(name)).allSatisfy { !$0 }, "\(name)")

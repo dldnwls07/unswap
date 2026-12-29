@@ -15,6 +15,8 @@ public actor FixtureProcessSource: ProcessSource {
         public let established: Int
         /// ESTABLISHED on the process's own LISTEN ports. Optional in schema 1 (default 0).
         public let inbound: Int?
+        /// Optional in schema 1 (default true, so never an orphan).
+        public let mayBeService: Bool?
     }
 
     struct File: Codable {
@@ -44,7 +46,7 @@ public actor FixtureProcessSource: ProcessSource {
                 executablePath: proc.exe, arguments: selector.matches(name) ? proc.argv : [],
                 cpuTime: .nanoseconds(proc.cpuNs), diskIOBytes: proc.ioBytes, physFootprint: proc.footprint,
                 listeningPorts: proc.listen, establishedConnections: proc.established,
-                inboundConnections: proc.inbound ?? 0)
+                inboundConnections: proc.inbound ?? 0, mayBeService: proc.mayBeService ?? true)
         }
     }
 }

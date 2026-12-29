@@ -131,9 +131,9 @@ docs/                        이 문서들
 | --- | --- | --- | --- |
 | GradleRule | 정리 (8, 9) | argv `org.gradle.launcher.daemon.bootstrap.GradleDaemon`, 다음 토큰이 버전 | **[Gate 0]** inbound > 0 또는 worker 자식(Kotlin 데몬 제외)이면 Active. 자체 LISTEN과 outbound 연결은 기준선 |
 | KotlinDaemonRule | 정리 (2.x) | argv `KotlinCompileDaemon`, 버전은 `kotlin-daemon-embeddable-<ver>.jar` | Gradle 데몬이 하나라도 Active면 Active. 자체 inbound · CPU도 본다. 정리 순서는 Gradle 다음 |
-| MCPRule | 탐지 (고아는 수동 정리) | `npm exec` · `npx` · `uvx`로 뜬 패키지명에 `mcp` | PPID 1이면 고아 표시. 고아이고 LISTEN 포트 · 들어오는 연결이 없으면 수동 정리 후보 (자동 정리는 안 함). SIGTERM이 자식에게도 전달되므로 띄운 프로세스도 모두 Rule에 맞고, 조용하고, 포트 · 들어오는 연결이 없고, 소켓을 읽을 수 있어야 한다 (64개 넘으면 거부). 목록에 올릴 때와 종료 직전 두 번 확인 |
-| NodeRule | 탐지 | `node` | LISTEN 포트가 있으면 서버 |
-| PythonRule | 탐지 | `python`으로 시작 (대소문자 무시) | NodeRule과 같다 |
+| MCPRule | 탐지 (고아는 수동 정리) | `npm exec` · `npx` · `uvx`로 뜬 패키지명에 `mcp` | 고아(PPID 1이고 launchd 서비스일 수 없음)면 표시. launchd가 직접 띄운 서비스도 PPID 1이라, 그룹 리더이면서 세션이 1 또는 자기 자신이면 서비스로 보고 제외한다. 고아이고 LISTEN 포트 · 들어오는 연결이 없으면 수동 정리 후보 (자동 정리는 안 함). SIGTERM이 자식에게도 전달되므로 띄운 프로세스도 모두 Rule에 맞고, 조용하고, 포트 · 들어오는 연결이 없고, 소켓을 읽을 수 있어야 한다 (64개 넘으면 거부). 목록에 올릴 때와 종료 직전 두 번 확인 |
+| NodeRule | 탐지 (고아 개발 서버는 수동 정리) | `node` | LISTEN 포트가 있으면 서버, 들어오는 연결이 있으면 Active. 고아이고, 자신이 실측한 개발 서버(`DevServer`: Vite, `next dev`)이거나 그 서버를 띄운 패키지 매니저면 수동 정리 후보. 개발 서버와 그 소켓을 물려받은 자식만 LISTEN을 허용하고, Vite의 `esbuild` 자식은 예외로 둔다. 나머지 조건과 두 번 확인은 MCPRule과 같다 |
+| PythonRule | 탐지 | `python`으로 시작 (대소문자 무시) | NodeRule과 같다. 실측한 개발 서버는 uvicorn, `http.server` |
 
 - **누가 두고 갔나** (`LaunchMemory`, 2026-12-22): 실행한 앱이 살아 있을 때 이름을 메모리에만 기억하고, 그 앱이 사라진 뒤 launchd까지 래퍼(`npx`, `uv`, 셸 등)만 남으면 표시한다. 앱이 아직 실행 중이거나, 본 적이 없거나, 런타임 이름(`node`, `java` 등)뿐이면 표시하지 않는다. 표시 전용이며 판정 · 정리 후보에 쓰지 않는다.
 - `java`라는 이름만 보고 종료하지 않는다.
