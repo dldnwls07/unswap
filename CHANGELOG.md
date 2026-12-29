@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-29
+
 ### Added
 - Forgotten dev servers can now be cleaned manually. A Vite, Next.js, uvicorn or `http.server` dev server whose terminal, editor or agent session exited gets the same confirm-then-`SIGTERM` button and pre-signal recheck as an orphaned MCP server, in the app and in `unswap-cli clean`. A connected browser tab, another server under the same `npm run` command, or anything Unswap cannot check blocks it. It is never Safe to Clean, so automatic cleanup never touches it. Other Node and Python processes stay detect-only.
 
