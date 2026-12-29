@@ -45,7 +45,8 @@ check_app() {
       CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build
 }
 
-CHECKS=(check_workflows check_lint check_package check_app ./scripts/test-leftovers-hook.sh ./scripts/test-pre-push.sh)
+CHECKS=(check_workflows check_lint check_package check_app ./scripts/test-leftovers-hook.sh ./scripts/test-pre-push.sh
+  ./scripts/test-post-merge.sh)
 for i in "${!CHECKS[@]}"; do
   "${CHECKS[$i]}" < /dev/null > "${LOG_DIR}/${CHECKS[$i]##*/}.log" 2>&1 &
   pids+=("$!")
