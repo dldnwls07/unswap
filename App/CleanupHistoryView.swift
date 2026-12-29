@@ -53,11 +53,8 @@ struct CleanupHistoryView: View {
         }
         .toolbar {
             ToolbarItem(placement: .automatic) {
-                Picker("Filter", selection: $filter) {
-                    ForEach(HistoryFilter.allCases) { option in Text(option.title).tag(option) }
-                }
-                .pickerStyle(.menu)
-                .accessibilityIdentifier(UnswapAccessibilityID.historyFilter)
+                ToolbarOptionMenu(name: "Filter", selection: $filter, title: \.title)
+                    .accessibilityIdentifier(UnswapAccessibilityID.historyFilter)
             }
             ToolbarItem(placement: .automatic) {
                 Button {

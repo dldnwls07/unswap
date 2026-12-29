@@ -78,18 +78,12 @@ struct CachesView: View {
                 }
             }
             ToolbarItem(placement: .automatic) {
-                Picker("Filter", selection: $filter) {
-                    ForEach(CacheFilter.allCases) { option in Text(option.title).tag(option) }
-                }
-                .pickerStyle(.menu)
-                .accessibilityIdentifier(UnswapAccessibilityID.cachesFilter)
+                ToolbarOptionMenu(name: "Filter", selection: $filter, title: \.title)
+                    .accessibilityIdentifier(UnswapAccessibilityID.cachesFilter)
             }
             ToolbarItem(placement: .automatic) {
-                Picker("Sort", selection: $sortOrder) {
-                    ForEach(CacheSortOrder.allCases) { option in Text(option.title).tag(option) }
-                }
-                .pickerStyle(.menu)
-                .accessibilityIdentifier(UnswapAccessibilityID.cachesSort)
+                ToolbarOptionMenu(name: "Sort", selection: $sortOrder, title: \.title)
+                    .accessibilityIdentifier(UnswapAccessibilityID.cachesSort)
             }
             ToolbarItem(placement: .automatic) {
                 Button {

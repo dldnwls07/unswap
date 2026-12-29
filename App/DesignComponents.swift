@@ -230,3 +230,27 @@ func guardianBytes(_ bytes: UInt64) -> String {
 func cacheBytes(_ bytes: UInt64) -> String {
     ByteFormatters.file.string(fromByteCount: Int64(clamping: bytes))
 }
+
+/// Toolbar menu that picks one option and is as wide as the current one.
+/// A menu-style `Picker` keeps the width of its longest option, so a short title sits at the left of an empty capsule.
+struct ToolbarOptionMenu<Option: CaseIterable & Identifiable & Hashable>: View
+where Option.AllCases: RandomAccessCollection {
+    let name: LocalizedStringKey
+    @Binding var selection: Option
+    let title: KeyPath<Option, LocalizedStringKey>
+
+    var body: some View {
+        Menu {
+            Picker(name, selection: $selection) {
+                ForEach(Option.allCases) { option in Text(option[keyPath: title]).tag(option) }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            Text(selection[keyPath: title])
+        }
+        .padding(.horizontal, UnswapTokens.Spacing.tight)
+        .accessibilityLabel(Text(name))
+        .accessibilityValue(Text(selection[keyPath: title]))
+    }
+}

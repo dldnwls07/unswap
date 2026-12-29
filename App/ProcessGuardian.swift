@@ -250,22 +250,12 @@ struct GuardianProcessList: View {
                 }
             }
             ToolbarItem(placement: .automatic) {
-                Picker("Filter", selection: $filter) {
-                    ForEach(ProcessFilter.allCases) { option in
-                        Text(option.title).tag(option)
-                    }
-                }
-                .pickerStyle(.menu)
-                .accessibilityIdentifier(UnswapAccessibilityID.processesFilter)
+                ToolbarOptionMenu(name: "Filter", selection: $filter, title: \.title)
+                    .accessibilityIdentifier(UnswapAccessibilityID.processesFilter)
             }
             ToolbarItem(placement: .automatic) {
-                Picker("Sort", selection: $sortOrder) {
-                    ForEach(ProcessSortOrder.allCases) { option in
-                        Text(option.title).tag(option)
-                    }
-                }
-                .pickerStyle(.menu)
-                .accessibilityIdentifier(UnswapAccessibilityID.processesSort)
+                ToolbarOptionMenu(name: "Sort", selection: $sortOrder, title: \.title)
+                    .accessibilityIdentifier(UnswapAccessibilityID.processesSort)
             }
             ToolbarItem(placement: .automatic) {
                 Button {

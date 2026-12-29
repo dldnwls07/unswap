@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The filter and sort menus in the toolbar are as wide as the current choice. A short one such as "All" sat at the left of an empty capsule, and a long one touched its edge.
+
 ## [0.7.0] - 2026-12-29
 
 ### Added
