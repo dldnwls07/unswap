@@ -204,7 +204,7 @@ public struct CleanupExecutor: Sendable {
             live, in: context.tree, disabled: context.settings.disabledRules
         ),
               liveMatch.tool == candidate.tool,
-              let refreshedPlan = liveRule.manualCleanupPlan(for: live, match: liveMatch) else {
+              let refreshedPlan = liveRule.manualCleanupPlan(for: live, match: liveMatch, in: context.tree) else {
             return .skip(.identityChanged)
         }
 
@@ -226,7 +226,9 @@ public struct CleanupExecutor: Sendable {
             return .skip(.becameActive(active))
         }
         if !liveRule.support.isCleanupSupported {
-            let launchedQuiet = context.tree.launchedProcessesAreQuiet(live.id.pid) { child in
+            let launchedQuiet = context.tree.launchedProcessesAreQuiet(
+                live.id.pid, devServers: liveRule.mayStopDevServers(with: live, in: context.tree)
+            ) { child in
                 guard measurable, context.baselines[child.id] != nil,
                       let (childRule, _) = registry.match(child, in: context.tree) else { return false }
                 return (rateEvidence(for: child, in: context) + childRule.evidence(for: child, ctx: finalContext))

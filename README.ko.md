@@ -64,7 +64,7 @@ Unswap은 Apple Silicon 맥(`macOS 15+`, `arm64` 전용)을 위한 가벼운 메
 ## 하는 일 / 하지 않는 일
 
 ### 하는 일
-- RAM과 스왑을 점유 중인 개발 프로세스를 감지합니다. (Gradle 8/9, Kotlin 2.x 데몬은 안전 수동 / 선택형 자동 정리 지원, Node.js/Python/MCP 서버는 감지 전용, 단 고아 MCP 서버는 수동 정리 가능)
+- RAM과 스왑을 점유 중인 개발 프로세스를 감지합니다. (Gradle 8/9, Kotlin 2.x 데몬은 안전 수동 / 선택형 자동 정리 지원, Node.js/Python/MCP 서버는 감지 전용, 단 고아 MCP 서버와 고아 개발 서버는 수동 정리 가능)
 - 허용 목록에 등록된 개발자 캐시를 스캔하고, 승인한 항목만 macOS 휴지통으로 안전하게 이동해 언제든 복원할 수 있습니다.
 - 프로세스 식별 정보, 메모리 점유량, 안전 판정 근거, 정리 기록(History), 하드웨어 대시보드와 단축키(`Cmd+1`–`5`, `Cmd+R`, `Cmd+,`)를 제공합니다.
 - 가벼운 메뉴 막대 UI와 `unswap-cli` 명령(`scan`, `explain`, `clean`, `caches`, `watch`, `help`, `--help`, `--version`)을 제공합니다.
@@ -108,8 +108,8 @@ Identify (식별) ──▶ Assess (판단) ──▶ Approve (승인) ──▶
 | --- | --- | --- |
 | Gradle 8 / 9 데몬 | 감지 + 수동 / 선택형 자동 정리 | 재검증 후 안전한 `SIGTERM` 정리 (10초 유예, Kotlin보다 먼저 종료) |
 | Kotlin 2.x 컴파일러 데몬 | 감지 + 수동 / 선택형 자동 정리 | 재검증 후 안전한 `SIGTERM` 정리 (5초 유예) |
-| Node.js 개발 프로세스 | 감지 전용 (Detect-only) | 가시성, 작업 디렉터리 및 스크립트 맥락 표시 |
-| Python 개발 프로세스 | 감지 전용 (Detect-only) | 가시성, 작업 디렉터리 및 스크립트 맥락 표시 |
+| Node.js 개발 프로세스 | 감지 전용, 고아 Vite·Next.js 개발 서버는 수동 정리 | 고아 = 띄운 터미널·에디터·에이전트가 종료됨. 연결된 클라이언트가 있으면 정리하지 않음 |
+| Python 개발 프로세스 | 감지 전용, 고아 uvicorn·`http.server` 서버는 수동 정리 | Node.js와 같음. launchd가 실행하는 서비스는 건드리지 않음 |
 | MCP 서버 (`npx`, `npm exec`, `uvx`, Node 진입점) | 감지 전용, 고아일 때 수동 정리 | 고아 = 띄운 앱이 종료됐고 LISTEN 포트·들어오는 연결이 없음 |
 
 ---

@@ -4,14 +4,16 @@ import Testing
 // Orphaned MCP servers may be cleaned manually; they never become Safe to Clean, so auto-clean cannot reach them.
 
 private func mcp(
-    pid: PID = 5201, parent: PID = 1, listen: [UInt16] = [], inbound: Int = 0, socketsUnreadable: Bool = false
+    pid: PID = 5201, parent: PID = 1, listen: [UInt16] = [], inbound: Int = 0, socketsUnreadable: Bool = false,
+    mayBeService: Bool = false
 ) -> ProcessSnapshot {
     ProcessSnapshot(
         id: ProcessIdentity(pid: pid, startMicros: UInt64(pid)), parentPID: parent,
         executablePath: "/opt/homebrew/bin/node",
         arguments: ["node", "/opt/homebrew/bin/npx", "-y", "@playwright/mcp@latest"],
         cpuTime: .zero, diskIOBytes: 0, physFootprint: 60_000_000, listeningPorts: listen,
-        establishedConnections: 0, inboundConnections: inbound, socketsUnreadable: socketsUnreadable
+        establishedConnections: 0, inboundConnections: inbound, socketsUnreadable: socketsUnreadable,
+        mayBeService: mayBeService
     )
 }
 
@@ -48,6 +50,8 @@ private func manualAfterQuiet(_ snapshots: [ProcessSnapshot], target: PID = 5201
 @Test func mcpStaysDetectOnlyUnlessOrphanedPortlessAndReadable() {
     // Its AI app still runs it.
     #expect(manualAfterQuiet([mcp(parent: 4000)]).manual == nil)
+    // launchd runs it as a service: its parent was always PID 1.
+    #expect(manualAfterQuiet([mcp(mayBeService: true)]).manual == nil)
     // A server with a LISTEN port may have HTTP clients.
     #expect(manualAfterQuiet([mcp(listen: [3845])]).manual == nil)
     #expect(manualAfterQuiet([mcp(inbound: 1)]).manual == nil)
@@ -62,7 +66,7 @@ private func manualAfterQuiet(_ snapshots: [ProcessSnapshot], target: PID = 5201
     let node = ProcessSnapshot(
         id: ProcessIdentity(pid: 5301, startMicros: 1), parentPID: 1, executablePath: "/opt/homebrew/bin/node",
         arguments: ["node", "/Users/dev/app/server.js"], cpuTime: .zero, diskIOBytes: 0, physFootprint: 0,
-        listeningPorts: [], establishedConnections: 0
+        listeningPorts: [], establishedConnections: 0, mayBeService: false
     )
     #expect(manualAfterQuiet([node], target: 5301).manual == nil)
 }

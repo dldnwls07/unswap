@@ -66,18 +66,53 @@ private func eligibilityFailure(
     if diagnosis.state == .protected {
         return "PID \(pid) is protected by settings. Refusing cleanup."
     }
-    let plan = RuleRegistry.standard.match(process, in: tree).flatMap { matched in
-        matched.rule.manualCleanupPlan(for: process, match: matched.match)
-    }
-    if plan == nil {
-        return diagnosis.match.tool == .mcp
-            ? "PID \(pid) (mcp) can be cleaned only after its launching app exited and with no listening ports."
-            : "PID \(pid) (\(diagnosis.toolName)) is detect-only and cannot be cleaned."
+    guard let (rule, match) = RuleRegistry.standard.match(process, in: tree),
+          rule.manualCleanupPlan(for: process, match: match, in: tree) != nil else {
+        if let root = cleanableAncestor(of: process, in: tree) {
+            return "PID \(pid) (\(diagnosis.toolName)) was launched by PID \(root). Clean PID \(root) instead."
+        }
+        return formatDetectOnlyRefusal(
+            pid: pid, tool: diagnosis.match.tool, toolName: diagnosis.toolName,
+            looksLikeService: process.parentPID == 1 && process.mayBeService)
     }
     if diagnosis.state.isActive {
         return "PID \(pid) (\(diagnosis.toolName)) is currently active. Refusing cleanup."
     }
+    // Quietness takes the 90s observation; a client or an unknown process shows now.
+    guard rule.support.isCleanupSupported || tree.launchedProcessesAreQuiet(
+        pid, devServers: rule.mayStopDevServers(with: process, in: tree), isQuiet: { _ in true }) else {
+        return "PID \(pid) (\(diagnosis.toolName)) launched a process that is in use or cannot be checked. "
+            + "Refusing cleanup."
+    }
     return nil
+}
+
+/// The `npm run dev` above a server found by its port: stopping that one ends the server too.
+private func cleanableAncestor(of process: ProcessSnapshot, in tree: ProcessTree) -> PID? {
+    var current = process
+    for _ in 0..<8 {
+        guard let parent = tree.processes[current.parentPID],
+              let (rule, match) = RuleRegistry.standard.match(parent, in: tree) else { return nil }
+        if !rule.support.isCleanupSupported, rule.manualCleanupPlan(for: parent, match: match, in: tree) != nil {
+            return parent.id.pid
+        }
+        current = parent
+    }
+    return nil
+}
+
+func formatDetectOnlyRefusal(pid: PID, tool: ToolID, toolName: String, looksLikeService: Bool) -> String {
+    switch tool {
+    case .mcp where looksLikeService, .node where looksLikeService, .python where looksLikeService:
+        "PID \(pid) (\(toolName)) looks like a service that launchd runs, or was detached on purpose. Refusing cleanup."
+    case .mcp:
+        "PID \(pid) (mcp) can be cleaned only after its launching app exited and with no listening ports."
+    case .node, .python:
+        "PID \(pid) (\(toolName)) can be cleaned only when it is a Vite, Next.js, uvicorn or http.server dev server "
+            + "whose launching app exited."
+    default:
+        "PID \(pid) (\(toolName)) is detect-only and cannot be cleaned."
+    }
 }
 
 private struct ObservationSnapshot {

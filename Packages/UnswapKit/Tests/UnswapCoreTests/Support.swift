@@ -23,7 +23,7 @@ final class FakeTimeSource: TimeSource {
 
 let fixtureNames = [
     "gradle-idle", "gradle-building", "kotlin-with-active-gradle", "gradle-10",
-    "mcp-orphan", "node-server", "unknown-java"
+    "mcp-orphan", "dev-server-orphan", "node-server", "unknown-java"
 ]
 
 func fixture(_ name: String) throws -> FixtureProcessSource {

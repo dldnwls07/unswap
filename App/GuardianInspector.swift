@@ -65,7 +65,7 @@ struct GuardianInspectorPane: View {
                     .padding(16)
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if process.cleanupTool {
+                    if process.cleanupTool || process.canCleanManually {
                         VStack(alignment: .leading, spacing: 0) {
                             Divider()
                             actionSection(for: process)
@@ -179,12 +179,15 @@ struct GuardianInspectorPane: View {
 
     private func actionSection(for process: GuardianProcess) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            let isProtected = monitor.settings.protectedTools.contains(process.match.tool)
-            Button(isProtected ? "Remove tool protection" : "Protect this tool") {
-                monitor.setProtection(!isProtected, for: process.match.tool)
+            // Settings lists only cleanup tools, so a protected detect-only tool could not be unprotected again.
+            if process.cleanupTool {
+                let isProtected = monitor.settings.protectedTools.contains(process.match.tool)
+                Button(isProtected ? "Remove tool protection" : "Protect this tool") {
+                    monitor.setProtection(!isProtected, for: process.match.tool)
+                }
+                .unswapControlButtonStyle()
+                .accessibilityIdentifier(UnswapAccessibilityID.processInspectorProtectToggle)
             }
-            .unswapControlButtonStyle()
-            .accessibilityIdentifier(UnswapAccessibilityID.processInspectorProtectToggle)
             if process.cleanupTool, let pattern = monitor.respawnPatterns[process.match.tool] {
                 RespawnNote(pattern: pattern, autoCleanEnabled: monitor.autoCleanEnabled)
             }

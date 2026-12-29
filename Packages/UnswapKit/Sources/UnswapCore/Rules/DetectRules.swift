@@ -1,4 +1,5 @@
-// Detect-only rules: they explain a process. Only an orphaned MCP server is offered for manual cleanup.
+// Detect-only rules: they explain a process. Only orphaned MCP servers and measured dev servers are offered for
+// manual cleanup.
 
 /// Data-only detect rule: executable name/prefix + required argv substrings.
 public struct SignatureRule: ToolRule {
@@ -28,6 +29,32 @@ public struct SignatureRule: ToolRule {
         )
     }
 
+    /// A connected client keeps a server active, so its quiet time restarts when the client leaves. An orphan that is
+    /// or launched a measured dev server also says so; listening is what such a server does, not a sign of use.
+    public func evidence(for process: ProcessSnapshot, ctx: RuleContext) -> [Evidence] {
+        let ports = process.isOrphan ? DevServer.ports(startedBy: process, in: ctx.tree) : []
+        guard !ports.isEmpty || !process.listeningPorts.isEmpty else { return [] }
+        let clients = Evidence(
+            .clientConnections, pointsToIdle: !process.socketsUnreadable && process.inboundConnections == 0,
+            value: Double(process.inboundConnections))
+        guard !ports.isEmpty else { return [clients] }
+        return [
+            Evidence(.orphaned, pointsToIdle: true),
+            Evidence(.listeningServer, pointsToIdle: true, value: Double(ports.count)),
+            clients
+        ]
+    }
+
+    public func manualCleanupPlan(
+        for process: ProcessSnapshot, match: ToolMatch, in tree: ProcessTree
+    ) -> CleanupPlan? {
+        mayStopDevServers(with: process, in: tree) ? .terminate(grace: .seconds(5), order: 2) : nil
+    }
+
+    public func mayStopDevServers(with process: ProcessSnapshot, in tree: ProcessTree) -> Bool {
+        process.isOrphan && !DevServer.ports(startedBy: process, in: tree).isEmpty
+    }
+
     public static let node = SignatureRule(id: .node, executableNames: ["node"])
     public static let python = SignatureRule(id: .python, executablePrefixes: ["python"])
 }
@@ -47,7 +74,7 @@ public struct MCPRule: ToolRule {
     /// An orphan (its AI app exited, reparented to launchd) has no client left on its stdio. A LISTEN port or
     /// inbound connection could still mean HTTP clients. Other MCP servers get no evidence: they stay detect-only.
     public func evidence(for process: ProcessSnapshot, ctx: RuleContext) -> [Evidence] {
-        guard process.parentPID == 1 else { return [] }
+        guard process.isOrphan else { return [] }
         return [
             Evidence(.orphaned, pointsToIdle: true),
             Evidence(.listeningServer, pointsToIdle: process.listeningPorts.isEmpty,
@@ -59,8 +86,10 @@ public struct MCPRule: ToolRule {
 
     /// Only an orphan may be cleaned, by hand. Its evidence must be quiet, and so must everything it launched
     /// (`ProcessTree.launchedProcessesAreQuiet`, checked by Engine and again before SIGTERM).
-    public func manualCleanupPlan(for process: ProcessSnapshot, match: ToolMatch) -> CleanupPlan? {
-        process.parentPID == 1 ? .terminate(grace: .seconds(5), order: 2) : nil
+    public func manualCleanupPlan(
+        for process: ProcessSnapshot, match: ToolMatch, in tree: ProcessTree
+    ) -> CleanupPlan? {
+        process.isOrphan ? .terminate(grace: .seconds(5), order: 2) : nil
     }
 
     /// First non-flag token after the launcher. npm may rewrite argv to one "npm exec pkg" title.

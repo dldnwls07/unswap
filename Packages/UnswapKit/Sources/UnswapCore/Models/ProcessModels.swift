@@ -37,12 +37,15 @@ public struct ProcessSnapshot: Sendable, Hashable {
     public let argumentsUnreadable: Bool
     /// The socket read failed, so the connection counts are zero without meaning "no clients".
     public let socketsUnreadable: Bool
+    /// launchd may have started it itself (a LaunchAgent, `brew services`). True when unknown. See `isOrphan`.
+    public let mayBeService: Bool
 
     public init(
         id: ProcessIdentity, parentPID: PID, executablePath: String, arguments: [String],
         cpuTime: Duration, diskIOBytes: UInt64, physFootprint: UInt64,
         listeningPorts: [UInt16], establishedConnections: Int, inboundConnections: Int = 0,
-        workingDirectory: String? = nil, argumentsUnreadable: Bool = false, socketsUnreadable: Bool = false
+        workingDirectory: String? = nil, argumentsUnreadable: Bool = false, socketsUnreadable: Bool = false,
+        mayBeService: Bool = true
     ) {
         self.id = id
         self.parentPID = parentPID
@@ -57,7 +60,12 @@ public struct ProcessSnapshot: Sendable, Hashable {
         self.workingDirectory = workingDirectory
         self.argumentsUnreadable = argumentsUnreadable
         self.socketsUnreadable = socketsUnreadable
+        self.mayBeService = mayBeService
     }
+
+    /// Its launcher exited and launchd adopted it. Parent PID 1 alone also fits a service launchd started, and
+    /// a server detached into its own session looks the same as one, so neither counts.
+    public var isOrphan: Bool { parentPID == 1 && !mayBeService }
 
     /// Executable file name ("java", "node"), the RuleRegistry index key.
     public var executableName: String {

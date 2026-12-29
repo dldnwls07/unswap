@@ -72,6 +72,15 @@ private func procArgsBuffer(argc: Int32, path: String = "/bin/tool", payload: St
     #expect(MachTime.nanoseconds(forTicks: UInt64(timebase.denom)) == UInt64(timebase.numer))
 }
 
+@Test func onlyWhatLaunchdMayHaveStartedLooksLikeAService() {
+    #expect(LibprocSource.mayBeService(pid: 500, group: 500, session: 1)) // LaunchAgent
+    #expect(LibprocSource.mayBeService(pid: 500, group: 500, session: 500)) // XPC service, or detached with setsid
+    #expect(LibprocSource.mayBeService(pid: 500, group: 500, session: -1)) // unreadable
+    #expect(!LibprocSource.mayBeService(pid: 500, group: 500, session: 400)) // terminal job
+    #expect(!LibprocSource.mayBeService(pid: 500, group: 490, session: 400)) // plain child of a shell or app
+    #expect(!LibprocSource.mayBeService(pid: 500, group: 490, session: 1)) // child of an app launchd started
+}
+
 @Test func libprocFindsCurrentProcess() async throws {
     let source = LibprocSource()
     let currentPID = getpid()
@@ -226,6 +235,8 @@ private func procArgsBuffer(argc: Int32, path: String = "/bin/tool", payload: St
     #expect(first.arguments.isEmpty)
     #expect(first.argumentsUnreadable)
     #expect(first.socketsUnreadable)
+    // The parent is PID 1, but nothing says it was adopted.
+    #expect(!first.isOrphan)
 
     let second = parsed[1]
     #expect(second.id.pid == 777)

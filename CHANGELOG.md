@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Forgotten dev servers can now be cleaned manually. A Vite, Next.js, uvicorn or `http.server` dev server whose terminal, editor or agent session exited gets the same confirm-then-`SIGTERM` button and pre-signal recheck as an orphaned MCP server, in the app and in `unswap-cli clean`. A connected browser tab, another server under the same `npm run` command, or anything Unswap cannot check blocks it. It is never Safe to Clean, so automatic cleanup never touches it. Other Node and Python processes stay detect-only.
+
+### Changed
+- A Node or Python server with a connected client now shows as active.
+- Cleaning an orphaned process records the memory of everything it had launched, not only the wrapper's: an `npm run dev` counted 27 MB while the server under it held over 300 MB.
+
+### Fixed
+- The Clean button for orphaned MCP servers was missing in the app: the inspector said "You can clean it manually from this panel" without showing it. Only `unswap-cli clean` worked.
+- An MCP server that launchd runs as a service (a LaunchAgent, `brew services`) was taken for an orphan and offered for cleanup, because its parent is PID 1 too. Services are now left alone, and so are servers detached into their own session, which look the same.
+
 ## [0.6.2] - 2026-12-23
 
 ### Fixed

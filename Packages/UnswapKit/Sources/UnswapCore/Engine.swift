@@ -62,16 +62,15 @@ public struct Engine: Sendable {
 
         var states = Dictionary(
             snapshots.map { ($0.id, ProcessState.unknown) }, uniquingKeysWith: { first, _ in first })
-        var nextManual: [ProcessIdentity: SafeCandidate] = [:]
+        var observed: [ProcessIdentity: (evidence: [Evidence], activity: Activity)] = [:]
         latestEvidence.removeAll(keepingCapacity: true)
         latestMatches.removeAll(keepingCapacity: true)
         latestJudgments.removeAll(keepingCapacity: true)
         latestLeftBehind.removeAll(keepingCapacity: true)
-        var quietIDs: Set<ProcessIdentity> = []
         for ((process, rule, match), evidence) in zip(matched, finalEvidence) {
             let activity = self.tracker.record(process, evidence: evidence)
             let leftBehind = launchMemory.observe(process, in: tree, atWall: now.wall)
-            if case .quiet = activity, evidence.allSatisfy(\.pointsToIdle) { quietIDs.insert(process.id) }
+            observed[process.id] = (evidence, activity)
             guard !settings.disabledRules.contains(rule.id) else { continue }
             latestEvidence[process.id] = evidence
             latestMatches[process.id] = (match, rule.support)
@@ -82,16 +81,35 @@ public struct Engine: Sendable {
                                                  activity: activity, settings: settings) {
                 latestJudgments[process.id] = judgment
             }
-            nextManual[process.id] = validator.manualCandidate(
-                for: process, matched: (rule, match), evidence: evidence, activity: activity, settings: settings)
         }
-        manualCandidates = nextManual.filter { identity, _ in
-            latestMatches[identity]?.support.isCleanupSupported == true
-                || tree.launchedProcessesAreQuiet(identity.pid) { quietIDs.contains($0.id) }
-        }
+        manualCandidates = manualCandidates(
+            matched.map { ($0, (rule: $1, match: $2)) }, observed: observed, in: tree, settings: settings)
         let alive = Set(matched.map(\.0.id))
         self.tracker.prune(keeping: alive)
         launchMemory.prune(keeping: alive)
         return states
+    }
+    /// Processes the user may stop by hand. A detect-only one also needs everything it launched to be quiet; that
+    /// includes processes of disabled rules, which are observed but not judged.
+    private func manualCandidates(
+        _ matched: [(ProcessSnapshot, (rule: any ToolRule, match: ToolMatch))],
+        observed: [ProcessIdentity: (evidence: [Evidence], activity: Activity)],
+        in tree: ProcessTree, settings: CoreSettings
+    ) -> [ProcessIdentity: SafeCandidate] {
+        func isQuiet(_ process: ProcessSnapshot) -> Bool {
+            guard let (evidence, activity) = observed[process.id], case .quiet = activity else { return false }
+            return evidence.allSatisfy(\.pointsToIdle)
+        }
+        var candidates: [ProcessIdentity: SafeCandidate] = [:]
+        for (process, (rule, match)) in matched {
+            guard let seen = observed[process.id],
+                  let candidate = validator.manualCandidate(
+                    for: process, matched: (rule, match), observed: seen, settings: settings, in: tree),
+                  rule.support.isCleanupSupported || tree.launchedProcessesAreQuiet(
+                    process.id.pid, devServers: rule.mayStopDevServers(with: process, in: tree), isQuiet: isQuiet)
+            else { continue }
+            candidates[process.id] = candidate
+        }
+        return candidates
     }
 }

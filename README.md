@@ -66,7 +66,7 @@ Unswap is a lightweight Apple Silicon macOS menu bar app (`macOS 15+`, `arm64` o
 ## What Unswap Does & Does Not Do
 
 ### What it does
-- Detects resident development processes consuming RAM and swap (Gradle 8/9 and Kotlin 2.x daemons for safe manual or opt-in automatic cleanup; Node.js, Python, and MCP servers in detect-only mode, except orphaned MCP servers, which you can clean manually).
+- Detects resident development processes consuming RAM and swap (Gradle 8/9 and Kotlin 2.x daemons for safe manual or opt-in automatic cleanup; Node.js, Python, and MCP servers in detect-only mode, except orphaned MCP servers and orphaned dev servers, which you can clean manually).
 - Scans allow-listed developer caches and moves approved items to macOS Trash so they can be restored anytime.
 - Surfaces clear process identity, memory footprint, safety verdicts, Cleanup History, and a hardware Dashboard with keyboard shortcuts (`Cmd+1`–`5`, `Cmd+R`, `Cmd+,`).
 - Provides a lightweight menu bar interface and `unswap-cli` commands (`scan`, `explain`, `clean`, `caches`, `watch`, `help`, `--help`, `--version`).
@@ -110,8 +110,8 @@ Identify ──▶ Assess ──▶ Approve ──▶ Revalidate ──▶ SIGTE
 | --- | --- | --- |
 | Gradle 8 / 9 daemons | Detect + manual / opt-in automatic cleanup | Safe `SIGTERM` cleanup after revalidation (10s grace, stopped before Kotlin) |
 | Kotlin 2.x compiler daemons | Detect + manual / opt-in automatic cleanup | Safe `SIGTERM` cleanup after revalidation (5s grace) |
-| Node.js dev processes | Detect-only | Visibility, working directory, and script context |
-| Python dev processes | Detect-only | Visibility, working directory, and script context |
+| Node.js dev processes | Detect-only; manual cleanup for orphaned Vite and Next.js dev servers | Orphaned = the terminal, editor or agent that launched it exited; blocked while a client is connected |
+| Python dev processes | Detect-only; manual cleanup for orphaned uvicorn and `http.server` servers | Same as Node.js; services run by launchd are left alone |
 | MCP servers (`npx`, `npm exec`, `uvx`, Node entrypoints) | Detect-only; manual cleanup when orphaned | Orphaned = launching app exited, no listening port or inbound connection |
 
 ---

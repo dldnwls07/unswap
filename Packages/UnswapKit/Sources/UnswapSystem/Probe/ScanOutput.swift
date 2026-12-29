@@ -108,6 +108,7 @@ private func processRow(_ process: ProcessSnapshot, sample: ScanSample, mode: Sc
         "children": sample.tree.children(of: process.id.pid).count
     ]
     if mode == .raw {
+        row["mayBeService"] = process.mayBeService
         row["argv"] = process.arguments.map(redactedHome)
         row["cwd"] = process.workingDirectory.map(redactedHome) ?? NSNull()
     }
