@@ -27,7 +27,7 @@ Mandatory for every implementation, improvement or fix. Commands and details: `d
 6. **Enforce rules with structure** (types, tests, lint, hooks), not with memory or a sentence in a document.
 7. **Commit each step and push it right away.** Never commit with failing tests or a skipped review.
 8. **Finish the job.** `scripts/check.sh` passes → one PR → squash merge with `scripts/merge-pr.sh` → release and verify when app or CLI behavior changed (§6). A test may not pass because of timing, speed or a re-run.
-9. **Clean up.** Remove the branch (local and remote) and its worktree, then refresh the knowledge graph from the root: `graphify update .` (output in the ignored `graphify-out/`).
+9. **Clean up.** Remove the branch (local and remote) and its worktree, then run `git pull --ff-only` on `main` in the root checkout: the `post-merge` hook refreshes the knowledge graph (`graphify update .`, output in the ignored `graphify-out/`).
 10. **Plan by dependency.** Run independent work in parallel (agents, workflows) and avoid idle waiting.
 11. **No GitHub Actions for builds, tests or lint.** Only `release.yaml` and issue/PR housekeeping may run there.
 
@@ -39,7 +39,8 @@ What enforces them:
 | 2, 4 | `.swiftlint.yml`: `core_imports_only_foundation`, `ui_import_outside_app`, `file_length` (a file over 400 lines fails, because the check treats warnings as errors), and the rules named in the invariants |
 | 8 (timing) | `.swiftlint.yml`: `test_depends_on_clock` |
 | 11 | `scripts/check.sh`: workflow allow list |
-| 3, 5, 9, 10, the rest of 2 | Review only |
+| 9 (graph) | `.githooks/post-merge`: refreshes the graph when the root checkout pulls `main` |
+| 3, 5, 10, the rest of 2 and 9 | Review only |
 
 Commit and PR rules in short:
 
@@ -104,7 +105,7 @@ Run everything a push must pass, from the repository root (package build and tes
 ./scripts/check.sh
 ```
 
-Install the `pre-push` hook once per clone. It runs the same script and is the only automatic gate, so never push with `--no-verify`:
+Install the hooks once per clone. `pre-push` runs the same script and is the only automatic gate, so never push with `--no-verify`:
 
 ```sh
 git config core.hooksPath .githooks

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Refreshes the local knowledge graph (graphify-out/) once the main checkout has pulled a merged change.
+# Not in scripts/merge-pr.sh: there the main checkout still holds the code from before the merge.
+set -euo pipefail
+
+[[ "$(git rev-parse --absolute-git-dir)" == "$(git rev-parse --path-format=absolute --git-common-dir)" ]] || exit 0
+[[ "$(git branch --show-current)" == main ]] || exit 0
+if ! command -v graphify > /dev/null; then
+  echo "[post-merge] graphify is not installed; install it, then run: graphify update ." >&2
+  exit 0
+fi
+if ! output="$(graphify update . 2>&1)"; then
+  printf '%s\n[post-merge] knowledge graph not refreshed; fix the error above, then run: graphify update .\n' "${output}" >&2
+  exit 1
+fi
+echo "[post-merge] knowledge graph refreshed"

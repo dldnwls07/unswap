@@ -92,6 +92,10 @@ Issue와 연결되면 번호를 붙여도 된다: `fix/42-timeout-label`.
 | 태그는 main에 있는 커밋에만, 전체 검사를 다시 통과한 뒤 | 검사하지 않은 코드를 릴리스하지 않게 |
 | `scripts/check.sh` 통과 | 패키지 빌드 · 테스트, SwiftLint, 앱 빌드, 스크립트 테스트, 워크플로 허용 목록 |
 
+### post-merge 훅이 하는 일
+
+저장소 루트에서 main을 받으면 `graphify update .`로 지식 그래프(`graphify-out/`)를 갱신한다. 워크트리와 다른 브랜치에서는 돌지 않는다. git은 이 훅의 실패를 무시하고 다시 pull해도 훅이 돌지 않으므로, 갱신하지 못했다는 메시지가 나오면 원인을 고친 뒤 직접 실행한다. pull은 `--ff-only`로 한다. rebase가 일어나면 git이 이 훅을 부르지 않는다. 훅 자체는 `scripts/test-post-merge.sh`가 검사한다.
+
 ## 4. 커밋 메시지 — Conventional Commits
 
 ```txt
@@ -233,7 +237,7 @@ gh pr create --fill          # 제목을 Conventional Commits로 다듬는다
 # 정리: 저장소 루트에서
 git worktree remove .worktrees/kotlin-daemon
 git branch -D fix/kotlin-daemon-false-positive
-git switch main && git pull --rebase && git fetch --prune
+git switch main && git pull --ff-only && git fetch --prune   # post-merge 훅이 지식 그래프를 갱신한다
 ```
 
 main이 앞서 나가면 `git rebase origin/main` 뒤 `git push --force-with-lease`로 올린다 (작업 브랜치만).

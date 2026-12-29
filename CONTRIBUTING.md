@@ -29,13 +29,13 @@ For maintainers and local source builds:
    xcodebuild -version
    ```
 
-2. **Git hooks**: Enable the repository's `pre-push` hook once per clone:
+2. **Git hooks**: Enable the repository's hooks once per clone:
    ```sh
    git config core.hooksPath .githooks
    ```
-   The hook checks the branch, the worktree and the commit, then runs every check. No hosted CI runs them again, so never push with `--no-verify`.
+   `pre-push` checks the branch, the worktree and the commit, then runs every check. No hosted CI runs them again, so never push with `--no-verify`.
 
-3. **Checks**: Run what the hook runs (package tests, SwiftLint, app build, script tests):
+3. **Checks**: Run what `pre-push` runs (package tests, SwiftLint, app build, script tests):
    ```sh
    ./scripts/check.sh
    ```
