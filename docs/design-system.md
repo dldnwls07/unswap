@@ -87,6 +87,7 @@ Unswap은 개발자가 작업 흐름을 방해받지 않고 메모리·캐시 �
 | `StatusPill` | 시맨틱 톤 캡슐 배지 (`compact: true`는 목록용 `.caption2`, `false`는 인스펙터 헤더용 `.caption`) |
 | `VerdictCallout` | 인스펙터 판정 콜아웃 (`calloutFill` + 0.5pt `borderTint` + 선택적 `accessibilityID`) |
 | `.calmSurface(tone:cornerRadius:)` | 팝오버·패널 내부 인라인 배너용 비(非)글래스 틴트 표면 (`calloutFill` + 0.5pt `borderTint`, glass-on-glass 방지) |
+| `ToolbarOptionMenu` | 도구 막대의 필터 · 정렬 메뉴. 폭이 현재 선택한 글자에 맞는다. `Picker(.menu)`는 가장 긴 항목 폭으로 고정되어 글자가 왼쪽에 몰리므로 도구 막대에서 쓰지 않는다 |
 | `InspectorItem` | 인스펙터 설명 행 (아이콘 + 굵은 제목 + 보조 본문, 한 요소로 읽힘) |
 | `GlassControlGroup` | macOS 26+: `.glassEffect(.regular, in: Capsule())` / macOS 15: 평면 `HStack` |
 | `SidebarFooterBar` | macOS 26+: 플로팅 `GlassControlGroup` / macOS 15: 상단 `Divider` + 패딩 `HStack` |
