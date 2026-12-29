@@ -48,6 +48,21 @@ Commit and PR rules in short:
 - Commit / PR title: `<type>(<scope>): <subject>`, English imperative, lowercase, no period, ≤ 72 chars. Scopes: `core`, `system`, `rules`, `cleanup`, `app`, `cli`.
 - If you change judgment or termination logic, say in the commit body why it is still safe, and add a fixture test.
 
+## Finding Code
+
+Pick the tool by what you know, so you read less:
+
+- **You know the name**: `grep`, then read only the lines you need.
+- **You do not know where it lives, or need the links between files**: `graphify` (global CLI, optional). It returns names, files and line numbers, not code.
+
+```sh
+# From a worktree; the graph exists only in the root checkout
+graphify query "<question>" --budget 600 --graph ../../graphify-out/graph.json
+graphify affected "<symbol>" --graph ../../graphify-out/graph.json   # what a change to it can reach
+```
+
+The graph shows `main` as last pulled, not your uncommitted changes. If it misses, go to `grep` instead of rephrasing. Use only its local commands: no LLM extraction or labeling, uploads or global hooks.
+
 ## Module Layout
 
 Swift package code lives in `Packages/UnswapKit/` (Swift tools `6.2`, `.macOS(.v15)`):
