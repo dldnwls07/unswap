@@ -86,6 +86,14 @@ public struct CacheCleanupSink: Sendable {
         }
     }
 
+    /// Checks one abandoned partial download inside a `partialDownloadsOnly` root without moving it.
+    public func dryRunPartialDownload(path: String, in root: DevToolCacheRoot, now: Date) async -> CacheCleanupOutcome {
+        if let reason = await evaluatePartialDownload(path: path, in: root, now: now) {
+            return .refused(reason)
+        }
+        return .wouldClean(root)
+    }
+
     /// Moves one abandoned partial download inside a `partialDownloadsOnly` root to Trash. The root passes
     /// the same checks as a whole-root cleanup, and the file is checked again right before it moves.
     public func cleanPartialDownload(path: String, in root: DevToolCacheRoot, now: Date) async -> CacheCleanupOutcome {
