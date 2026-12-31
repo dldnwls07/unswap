@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-31
+
 ### Fixed
 - A protected process or tool launched under an orphaned MCP server or dev server now blocks manual cleanup of its parent, both when listed and right before `SIGTERM`.
 - `unswap-cli clean` now re-reads live settings during its 90-second wait, rejects unmatched or active launched children before waiting or on `--dry-run`, and reports unsupported Gradle/Kotlin versions accurately instead of calling them detect-only.
