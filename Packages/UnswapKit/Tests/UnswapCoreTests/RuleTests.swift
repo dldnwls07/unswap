@@ -370,3 +370,15 @@ private func match(_ process: ProcessSnapshot) -> ToolMatch? {
     #expect(validator.judgment(daemon, matched: (rule, match), evidence: [], activity: activity, settings: settings)
         == nil)
 }
+
+@Test func mcpDetectionChecksPathSegmentsAndIgnoresLaterArgsOrPreloads() {
+    let cases: [[String]] = [
+        ["node", "/Users/mcpherson/work/api/index.js"],
+        ["node", "/Users/alice/work/ramcpu.js"],
+        ["node", "/app/docs-server.js", "--hint", "Run npx @acme/mcp-server"],
+        ["node", "-r", "./mcp-preload.js", "/app/server.js"]
+    ]
+    for argv in cases {
+        #expect(match(snap("/opt/homebrew/bin/node", argv))?.tool == .node, "\(argv)")
+    }
+}

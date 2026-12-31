@@ -70,7 +70,8 @@ public enum CacheOwner: String, Hashable, Sendable, CaseIterable, Codable {
             return marker
         }
         // `npm i -g yarn` and corepack run `node <prefix>/bin/yarn`, hiding the real script behind a symlink.
-        if let script = snapshot.arguments.dropFirst().first?.split(separator: "/").last.map(String.init),
+        if let script = ProcessDescriptor.firstScriptToken(in: snapshot.arguments)?
+            .split(separator: "/").last.map(String.init),
            scriptNames.contains(script) {
             return script
         }
@@ -83,7 +84,23 @@ public enum CacheOwner: String, Hashable, Sendable, CaseIterable, Codable {
         let launchedPackage = snapshots.contains {
             $0.parentPID == snapshot.id.pid && !Self.installHelperNames.contains($0.executableName.lowercased())
         }
-        return isExecWrapper && launchedPackage ? nil : title
+        guard !(isExecWrapper && launchedPackage) else { return nil }
+        return Self.safeNpmMarker(from: title)
+    }
+
+    private static let npmSubcommands: Set<String> = [
+        "add", "audit", "ci", "dedupe", "exec", "fund", "i", "install", "link",
+        "outdated", "prune", "rebuild", "remove", "run", "test", "uninstall", "update"
+    ]
+
+    /// Never echoes URLs, tokens, paths or package specs from rewritten `npm`/`npx` titles.
+    private static func safeNpmMarker(from title: String) -> String {
+        if title == "npx" || title.hasPrefix("npx ") { return "npx" }
+        if title.hasPrefix("npm ") {
+            let sub = title.split(separator: " ").dropFirst().first.map(String.init)
+            if let sub, npmSubcommands.contains(sub) { return "npm \(sub)" }
+        }
+        return "npm"
     }
 
     private var scriptNames: Set<String> {

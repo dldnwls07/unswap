@@ -28,9 +28,6 @@ public struct ProcessDescriptor: Hashable, Sendable {
     private static let scriptWrapperFolders: Set<String> = [
         ".", "..", ".bin", "mcp", "node_modules", "packages", "scripts", "sidecar", "sidecars"
     ]
-    private static let runtimeNames: Set<String> = [
-        "node", "nodejs", "npm", "npx", "python", "uvx"
-    ]
     private static let wrapperNames: Set<String> = [
         "bash", "bunx", "env", "fish", "npm", "npx", "pnpm", "sh", "uv", "uvx", "yarn", "zsh"
     ]
@@ -61,8 +58,8 @@ public struct ProcessDescriptor: Hashable, Sendable {
 
         let script = firstScriptToken(in: process.arguments)
         let pkg = script.flatMap(extractNodePackage)
-        let hasMCP = (script?.lowercased().contains("mcp") ?? false)
-            || (pkg?.lowercased().contains("mcp") ?? false)
+        let hasMCP = (script.map(scriptContainsMCP) ?? false)
+            || (pkg.map(scriptContainsMCP) ?? false)
         guard hasMCP else { return nil }
 
         if let pkg, pkg.lowercased().contains("mcp") { return pkg }
@@ -183,22 +180,6 @@ public struct ProcessDescriptor: Hashable, Sendable {
         return nil
     }
 
-    static func firstScriptToken(in arguments: [String]) -> String? {
-        for token in arguments.dropFirst() {
-            if token == "-" { return nil } // Read from stdin; what follows are the script's arguments.
-            // `node -e <source>` has no script: the next token is inline code and may carry secrets.
-            // Short flags cluster (`-pe`); Node has no other short flag spelled with e or p.
-            let isShortCluster = token.hasPrefix("-") && !token.hasPrefix("--")
-            if (isShortCluster && token.dropFirst().contains { $0 == "e" || $0 == "p" })
-                || ["--eval", "--print"].contains(token)
-                || token.hasPrefix("--eval=") || token.hasPrefix("--print=") {
-                return nil
-            }
-            if !token.isEmpty, !token.hasPrefix("-") { return token }
-        }
-        return nil
-    }
-
     static func extractNodePackage(from path: String) -> String? {
         let parts = path.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
         guard let nmIndex = parts.lastIndex(of: "node_modules"), nmIndex + 1 < parts.count else {
@@ -243,7 +224,7 @@ public struct ProcessDescriptor: Hashable, Sendable {
         return filename
     }
 
-    private static func basename(_ path: String?) -> String? {
+    static func basename(_ path: String?) -> String? {
         guard let path, !path.isEmpty else { return nil }
         return path.split(separator: "/", omittingEmptySubsequences: true).last.map(String.init)
     }
@@ -315,60 +296,5 @@ extension ProcessDescriptor {
             return parts[parts.count - 3]
         }
         return name
-    }
-}
-
-private extension ProcessDescriptor {
-    static let secretTitlePrefixes: [String] = [
-        "sk-", "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "AKIA", "xox"
-    ]
-
-    static func isRuntime(_ name: String) -> Bool {
-        let lower = name.lowercased()
-        return runtimeNames.contains(lower) || lower.hasPrefix("python")
-    }
-
-    /// What to call the package `npx` or `uvx` was given. A URL or path can hold a token or a home folder, so only a
-    /// plain package name is kept as it is; anything else is cut down to one path component, or nil.
-    static func packageName(from argument: String) -> String? {
-        if !secretTitlePrefixes.contains(where: { argument.hasPrefix($0) }),
-           argument.wholeMatch(of: /(@[\w.\-]+\/)?[\w.\-]+(\[[\w,\-]+\])?((@|==)[\w.\-^~*+]+)?/) != nil {
-            return argument
-        }
-        // The query and fragment go first: they can contain slashes.
-        guard let location = argument.split(whereSeparator: { "?#".contains($0) }).first else { return nil }
-        let isURL = location.contains("://")
-        var parts = location.split(separator: "/")
-        // Drop the scheme and the host with its credentials. A later component may still be a token, so only one
-        // that says what it is counts.
-        if isURL { parts = parts.dropFirst(2).filter { $0.lowercased().contains("mcp") } }
-        // `/Users/<name>` alone is a home folder.
-        guard isURL || (parts.count > 1 && !(parts.count == 2 && parts[0] == "Users")),
-              let name = parts.last?.split(whereSeparator: { "@:".contains($0) }).first else { return nil }
-        return safeProcessTitle(name.hasSuffix(".git") ? String(name.dropLast(4)) : String(name))
-    }
-
-    /// The value of an option such as `--server`, unless it is a URL or looks like a secret.
-    static func safeOptionValue(_ value: String) -> String? {
-        value.contains("://") || value.contains("@") ? nil : safeProcessTitle(value)
-    }
-
-    static func safeProcessTitle(_ argument: String?) -> String? {
-        guard let title = basename(argument), !isRuntime(title) else { return nil }
-        guard !title.hasPrefix("-"),
-              title.count <= 64,
-              !title.contains("="),
-              !title.contains("://"),
-              !secretTitlePrefixes.contains(where: { title.hasPrefix($0) }),
-              title.unicodeScalars.allSatisfy({ scalar in
-                  let value = scalar.value
-                  return (48...57).contains(value)
-                      || (65...90).contains(value)
-                      || (97...122).contains(value)
-                      || value == 45 || value == 95 || value == 46 || value == 64
-              }) else {
-            return nil
-        }
-        return title
     }
 }

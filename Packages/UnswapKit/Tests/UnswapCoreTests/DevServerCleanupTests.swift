@@ -46,6 +46,8 @@ private func offered(_ snapshots: [ProcessSnapshot]) -> [PID] {
 
 @Test func recognizesOnlyMeasuredServersThatListen() {
     #expect(offered([proc(1001, vite, listen: [5173])]) == [1001])
+    #expect(offered([proc(1001, ["node", "-r", "dotenv/config", "/p/node_modules/.bin/vite", "--port", "5173"],
+                          listen: [5173])]) == [1001])
     let nextServer = proc(1002, parent: 1001, ["next-server (v16.5.3)", ""], listen: [3000])
     #expect(offered([proc(1001, ["node", "/p/node_modules/.bin/next", "dev"]), nextServer]) == [1001])
     let python = "/usr/bin/python3"
