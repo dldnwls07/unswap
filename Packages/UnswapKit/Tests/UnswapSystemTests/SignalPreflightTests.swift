@@ -65,10 +65,68 @@ private func revalidatedGradleTarget() async throws -> RevalidatedTarget {
     #expect(decide(live(), 9999) == nil)
     #expect(decide(live(), 4101) == .failed("refused invalid target"))
     #expect(decide(nil, 9999) == .alreadyExited)
+    #expect(SignalTerminator.preflightDecision(for: target, live: nil, bsdErrno: EPERM, ownPID: 9999, uid: uid)
+        == .failed("target unavailable before signal: \(EPERM)"))
+    #expect(SignalTerminator.preflightDecision(for: target, live: nil, bsdErrno: ESRCH, ownPID: 9999, uid: uid)
+        == .alreadyExited)
     #expect(decide(live(zombie: true), 9999) == .alreadyExited)
     #expect(decide(live(uid: 0), 9999) == .failed("target identity changed before signal"))
     #expect(decide(live(start: 2), 9999) == .failed("target identity changed before signal"))
     #expect(decide(live(exe: nil, errno: ESRCH), 9999) == .alreadyExited)
     #expect(decide(live(exe: nil, errno: EPERM), 9999) == .failed("target executable unavailable before signal"))
     #expect(decide(live(exe: "/tmp/java"), 9999) == .failed("target executable changed before signal"))
+}
+
+@Test func terminationCoordinatorDefersExitEventsUntilSignalIsSent() async {
+    let failedDuringIdle = TerminationCoordinator()
+    failedDuringIdle.noteProcessExited()
+    failedDuringIdle.complete(with: .failed("target identity changed before signal"))
+    let idleFailure = await withCheckedContinuation { continuation in
+        failedDuringIdle.start(continuation: continuation, source: nil, timeoutTask: nil)
+    }
+    #expect(idleFailure == .failed("target identity changed before signal"))
+
+    let exitedBeforeSignal = TerminationCoordinator()
+    exitedBeforeSignal.noteProcessExited()
+    #expect(!exitedBeforeSignal.beginSignaling(taskCancelled: false))
+    let beforeSignalOutcome = await withCheckedContinuation { continuation in
+        exitedBeforeSignal.start(continuation: continuation, source: nil, timeoutTask: nil)
+    }
+    #expect(beforeSignalOutcome == .alreadyExited)
+
+    let exitedDuringSignal = TerminationCoordinator()
+    #expect(exitedDuringSignal.beginSignaling(taskCancelled: false))
+    exitedDuringSignal.noteProcessExited()
+    exitedDuringSignal.didSendSignal()
+    let duringSignalOutcome = await withCheckedContinuation { continuation in
+        exitedDuringSignal.start(continuation: continuation, source: nil, timeoutTask: nil)
+    }
+    #expect(duringSignalOutcome == .exited)
+
+    let esrchAfterExitEvent = TerminationCoordinator()
+    #expect(esrchAfterExitEvent.beginSignaling(taskCancelled: false))
+    esrchAfterExitEvent.noteProcessExited()
+    esrchAfterExitEvent.complete(with: .alreadyExited)
+    let esrchOutcome = await withCheckedContinuation { continuation in
+        esrchAfterExitEvent.start(continuation: continuation, source: nil, timeoutTask: nil)
+    }
+    #expect(esrchOutcome == .alreadyExited)
+
+    let cancelledAfterIdleExit = TerminationCoordinator()
+    cancelledAfterIdleExit.noteProcessExited()
+    cancelledAfterIdleExit.cancelIfIdle()
+    let cancelIdleOutcome = await withCheckedContinuation { continuation in
+        cancelledAfterIdleExit.start(continuation: continuation, source: nil, timeoutTask: nil)
+    }
+    #expect(cancelIdleOutcome == .failed("cancelled"))
+
+    let watchedExit = TerminationCoordinator()
+    #expect(watchedExit.beginSignaling(taskCancelled: false))
+    watchedExit.cancelIfIdle() // Ignored once signaling has started.
+    watchedExit.didSendSignal()
+    watchedExit.noteProcessExited()
+    let watchedOutcome = await withCheckedContinuation { continuation in
+        watchedExit.start(continuation: continuation, source: nil, timeoutTask: nil)
+    }
+    #expect(watchedOutcome == .exited)
 }

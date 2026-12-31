@@ -102,22 +102,31 @@ private func process(_ pid: Int32, _ path: String, _ arguments: [String], unread
     #expect(CacheOwner.npm.state(from: [node(602, "npm ci")]) == .present("pid 602 (npm ci)"))
     // An npm exec wrapper with nothing launched yet is still installing.
     let wrapper = node(603, "npm exec @playwright/mcp@latest")
-    #expect(CacheOwner.npm.state(from: [wrapper]) == .present("pid 603 (npm exec @playwright/mcp@latest)"))
+    #expect(CacheOwner.npm.state(from: [wrapper]) == .present("pid 603 (npm exec)"))
     // Install scripts run as shell children, so the wrapper still counts as npm at work.
     #expect(CacheOwner.npm.state(from: [wrapper, child(604, of: 603, "/bin/sh")])
-        == .present("pid 603 (npm exec @playwright/mcp@latest)"))
+        == .present("pid 603 (npm exec)"))
     // Once the package itself runs as a child, the wrapper only waits for it.
     #expect(CacheOwner.npm.state(from: [wrapper, child(605, of: 603, "/opt/homebrew/bin/node")]) == .absent)
     // A child of some other process does not count.
     #expect(CacheOwner.npm.state(from: [wrapper, child(606, of: 999, "/opt/homebrew/bin/node")])
-        == .present("pid 603 (npm exec @playwright/mcp@latest)"))
+        == .present("pid 603 (npm exec)"))
     // "npm install" never gets the exec exception, even with a node child.
     #expect(CacheOwner.npm.state(from: [node(607, "npm install"), child(608, of: 607, "/opt/homebrew/bin/node")])
         == .present("pid 607 (npm install)"))
     #expect(CacheOwner.yarn.state(from: [node(609, "npm install")]) == .absent)
     // npm fetches git dependencies through a direct git child; the wrapper is still installing then.
     #expect(CacheOwner.npm.state(from: [wrapper, child(610, of: 603, "/usr/bin/git")])
-        == .present("pid 603 (npm exec @playwright/mcp@latest)"))
+        == .present("pid 603 (npm exec)"))
+    // Rewritten titles must never leak credentials, URLs or package specs.
+    #expect(CacheOwner.npm.state(from: [node(611, "npm install https://ghp_SECRET@github.com/org/repo.git")])
+        == .present("pid 611 (npm install)"))
+    #expect(CacheOwner.npm.state(from: [node(612, "npm install --//registry.npmjs.org/:_authToken=npm_SECRET")])
+        == .present("pid 612 (npm install)"))
+    #expect(CacheOwner.npm.state(from: [node(613, "npx https://user:SECRET@host.dev/pkg")])
+        == .present("pid 613 (npx)"))
+    #expect(CacheOwner.npm.state(from: [node(614, "npm --token=SECRET")])
+        == .present("pid 614 (npm)"))
 }
 
 @Test func scriptsLaunchedThroughBinSymlinksAreRecognized() {
@@ -128,9 +137,15 @@ private func process(_ pid: Int32, _ path: String, _ arguments: [String], unread
     // npm before it rewrites its title.
     let earlyNpm = process(703, "/opt/homebrew/bin/node", ["node", "/opt/homebrew/bin/npx", "cowsay"])
     let lookalike = process(704, "/opt/homebrew/bin/node", ["node", "/Users/dev/yarn-tools/index.js"])
+    let yarnWithFlags = process(705, "/opt/homebrew/bin/node",
+                                ["node", "--no-warnings", "/opt/homebrew/bin/yarn", "install"])
+    let yarnWithPreload = process(706, "/opt/homebrew/bin/node",
+                                  ["node", "-r", "preload.js", "/opt/homebrew/bin/yarn", "install"])
 
     #expect(CacheOwner.yarn.state(from: [globalYarn]) == .present("pid 701 (yarn)"))
     #expect(CacheOwner.yarn.state(from: [corepackYarn]) == .present("pid 702 (yarnpkg)"))
+    #expect(CacheOwner.yarn.state(from: [yarnWithFlags]) == .present("pid 705 (yarn)"))
+    #expect(CacheOwner.yarn.state(from: [yarnWithPreload]) == .present("pid 706 (yarn)"))
     #expect(CacheOwner.npm.state(from: [earlyNpm]) == .present("pid 703 (npx)"))
     #expect(CacheOwner.yarn.state(from: [lookalike]) == .absent)
     #expect(CacheOwner.npm.state(from: [globalYarn]) == .absent)

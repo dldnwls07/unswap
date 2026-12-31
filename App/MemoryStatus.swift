@@ -56,6 +56,7 @@ final class UnswapMonitor {
     @ObservationIgnored private var autoCleanGate = AutoCleanGate()
     @ObservationIgnored private var memoryAlertGate = MemoryAlertGate()
     @ObservationIgnored private var manuallyAttemptedIDs: Set<ProcessIdentity> = []
+    @ObservationIgnored private var needsActivityReset = false
 
     var isCleaning: Bool { cleaningIdentity != nil || cleaningBatch }
     var isMeasuringCleanup: Bool { historyWrites > 0 }
@@ -100,14 +101,12 @@ final class UnswapMonitor {
         guard !paused else {
             polling?.cancel()
             updates.cancelAutomaticCheck()
+            needsActivityReset = true
             return
         }
         processes = nil
-        let guardian = guardian
-        Task { [weak self] in
-            await guardian.resetActivity()
-            self?.startPolling()
-        }
+        rowsPredateSettings = false
+        startPolling()
     }
 
     var idleMinutes: Int { Int(settings.idleThreshold / .seconds(60)) }
@@ -207,6 +206,11 @@ final class UnswapMonitor {
         let guardian = guardian
         let reader = memoryReader
         polling = Task { [weak self] in
+            if self?.needsActivityReset == true {
+                await guardian.resetActivity()
+                guard !Task.isCancelled else { return }
+                self?.needsActivityReset = false
+            }
             if !scanNow { do { try await Task.sleep(for: interval) } catch { return } }
             while let settings = self?.settings, !Task.isCancelled {
                 self?.triggerDueUpdateCheckIfNeeded()
@@ -293,7 +297,17 @@ extension UnswapMonitor {
     /// Turning alerts on asks macOS for permission first; they stay off when it is declined.
     /// The gate is kept, so switching off and on again does not skip the cooldown.
     func setMemoryAlerts(_ enabled: Bool) async -> Bool {
-        let allowed = enabled ? await MemoryAlertNotifier.requestAuthorization() : false
+        let allowed: Bool
+        if enabled {
+            let authorized = await MemoryAlertNotifier.requestAuthorization()
+            if authorized {
+                allowed = await MemoryAlertNotifier.canShowBanners()
+            } else {
+                allowed = false
+            }
+        } else {
+            allowed = false
+        }
         settingsStore.setMemoryAlertsEnabled(allowed)
         memoryAlertsEnabled = allowed
         return allowed || !enabled

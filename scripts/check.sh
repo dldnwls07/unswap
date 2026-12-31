@@ -12,7 +12,9 @@ mkdir -p "${LOG_DIR}"
 set -m
 pids=()
 stop_checks() {
-  for pid in ${pids[@]+"${pids[@]}"}; do kill -TERM -- "-${pid}" 2>/dev/null || true; done
+  for pid in ${pids[@]+"${pids[@]}"}; do
+    [[ -n "${pid}" ]] && kill -TERM -- "-${pid}" 2>/dev/null || true
+  done
 }
 trap stop_checks EXIT
 trap 'exit 130' INT TERM HUP
@@ -54,7 +56,10 @@ done
 
 failed=0
 for i in "${!CHECKS[@]}"; do
-  if wait "${pids[$i]}"; then
+  rc=0
+  wait "${pids[$i]}" || rc=$?
+  pids[$i]=""
+  if [[ "${rc}" -eq 0 ]]; then
     echo "ok    ${CHECKS[$i]}"
   else
     failed=1

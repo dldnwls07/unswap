@@ -110,4 +110,13 @@ import Testing
             exitCode: 1
         ))
     }
+
+    @Test func unsupportedVersionRefusalNamesSupportedMajors() {
+        #expect(formatUnsupportedVersionRefusal(pid: 4101, toolName: "gradle", version: "10.0", supportedMajors: [9, 8])
+            == "PID 4101 (gradle) version 10.0 is not supported for cleanup "
+            + "(supports major versions 8, 9). Refusing cleanup.")
+        #expect(formatUnsupportedVersionRefusal(pid: 4150, toolName: "kotlin", version: nil, supportedMajors: [2])
+            == "PID 4150 (kotlin) version unknown is not supported for cleanup "
+            + "(supports major versions 2). Refusing cleanup.")
+    }
 }

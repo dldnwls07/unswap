@@ -16,7 +16,12 @@ public struct SemanticVersion: Comparable, Hashable, Sendable {
         }
         guard !value.isEmpty else { return nil }
 
-        let parts = value.split(separator: "-", maxSplits: 1, omittingEmptySubsequences: false)
+        let buildParts = value.split(separator: "+", maxSplits: 1, omittingEmptySubsequences: false)
+        if buildParts.count == 2, !Self.isValidIdentifiers(buildParts[1], allowLeadingZeros: true) {
+            return nil
+        }
+
+        let parts = buildParts[0].split(separator: "-", maxSplits: 1, omittingEmptySubsequences: false)
         let numbers = parts[0].split(separator: ".", omittingEmptySubsequences: false)
         guard (2...3).contains(numbers.count),
               numbers.allSatisfy({ !$0.isEmpty && $0.utf8.allSatisfy { (48...57).contains($0) } }) else {
@@ -25,14 +30,8 @@ public struct SemanticVersion: Comparable, Hashable, Sendable {
         let parsed = numbers.compactMap { Int($0) }
         guard parsed.count == numbers.count else { return nil }
 
-        if parts.count == 2 {
-            guard !parts[1].isEmpty,
-                  parts[1].utf8.allSatisfy({
-                      (48...57).contains($0) || (65...90).contains($0)
-                          || (97...122).contains($0) || $0 == 46 || $0 == 45
-                  }) else {
-                return nil
-            }
+        if parts.count == 2, !Self.isValidIdentifiers(parts[1], allowLeadingZeros: false) {
+            return nil
         }
 
         self.components = parsed + Array(repeating: 0, count: 3 - parsed.count)
@@ -49,8 +48,43 @@ public struct SemanticVersion: Comparable, Hashable, Sendable {
         case (_?, nil):
             return true
         case let (left?, right?):
-            return left.compare(right, options: .numeric) == .orderedAscending
+            return prereleaseLessThan(left, right)
         }
+    }
+
+    private static func isValidIdentifiers(_ raw: Substring, allowLeadingZeros: Bool) -> Bool {
+        let identifiers = raw.split(separator: ".", omittingEmptySubsequences: false)
+        guard !identifiers.isEmpty else { return false }
+        return identifiers.allSatisfy { id in
+            guard !id.isEmpty, id.utf8.allSatisfy({
+                (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || $0 == 45
+            }) else { return false }
+            if !allowLeadingZeros, isAllDigits(id), id.count > 1, id.utf8.first == 48 {
+                return false
+            }
+            return true
+        }
+    }
+
+    private static func isAllDigits(_ text: Substring) -> Bool {
+        !text.isEmpty && text.utf8.allSatisfy { (48...57).contains($0) }
+    }
+
+    private static func prereleaseLessThan(_ left: String, _ right: String) -> Bool {
+        let lhs = left.split(separator: ".", omittingEmptySubsequences: false)
+        let rhs = right.split(separator: ".", omittingEmptySubsequences: false)
+        for (leftID, rightID) in zip(lhs, rhs) where leftID != rightID {
+            let leftNumeric = isAllDigits(leftID)
+            let rightNumeric = isAllDigits(rightID)
+            if leftNumeric && rightNumeric {
+                return leftID.count != rightID.count
+                    ? leftID.count < rightID.count
+                    : leftID.utf8.lexicographicallyPrecedes(rightID.utf8)
+            }
+            if leftNumeric != rightNumeric { return leftNumeric }
+            return leftID.utf8.lexicographicallyPrecedes(rightID.utf8)
+        }
+        return lhs.count < rhs.count
     }
 }
 

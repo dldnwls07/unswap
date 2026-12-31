@@ -46,6 +46,8 @@ private func offered(_ snapshots: [ProcessSnapshot]) -> [PID] {
 
 @Test func recognizesOnlyMeasuredServersThatListen() {
     #expect(offered([proc(1001, vite, listen: [5173])]) == [1001])
+    #expect(offered([proc(1001, ["node", "-r", "dotenv/config", "/p/node_modules/.bin/vite", "--port", "5173"],
+                          listen: [5173])]) == [1001])
     let nextServer = proc(1002, parent: 1001, ["next-server (v16.5.3)", ""], listen: [3000])
     #expect(offered([proc(1001, ["node", "/p/node_modules/.bin/next", "dev"]), nextServer]) == [1001])
     let python = "/usr/bin/python3"
@@ -183,4 +185,52 @@ private func offered(_ snapshots: [ProcessSnapshot]) -> [PID] {
         beforeSnapshots: [first, last], settings: CoreSettings())
     #expect(entries.map(\.respawned) == [true, false])
     #expect(entries.map(\.reclaimedMemoryBytes) == [50, 40])
+}
+
+@Test func protectedChildBlocksDevServerWrapperAndRevalidation() async throws {
+    let root = proc(1001, npm)
+    let server = proc(1002, parent: 1001, vite, listen: [5173])
+    for settings in [CoreSettings(protectedIdentities: [server.id]), CoreSettings(protectedTools: [.node])] {
+        var engine = Engine()
+        for step in 0...4 {
+            _ = engine.evaluate([root, server], at: reading(Double(step * 30)), settings: settings)
+        }
+        #expect(engine.manualCandidates.isEmpty)
+    }
+
+    var engine = Engine()
+    for step in 0...4 {
+        _ = engine.evaluate([root, server], at: reading(Double(step * 30)), settings: CoreSettings())
+    }
+    let candidate = try #require(engine.manualCandidates[root.id])
+    let observation = ScanObservation(snapshots: [root, server], time: reading(120))
+    let spy = SpyTerminator()
+    let executor = CleanupExecutor(
+        source: MutableProcessSource([root, server]), terminator: spy, time: FakeTimeSource(reading(130)),
+        ownPID: 9999, sleeper: { _ in }
+    )
+    #expect(await executor.execute(
+        candidate, since: observation, settings: CoreSettings(protectedIdentities: [server.id])
+    ) == .skipped(root.id, .node, .protected))
+    #expect(spy.calls.isEmpty)
+}
+
+@Test func historyDetectsCrossToolDevServerRespawnOnSamePort() async {
+    let root = proc(1001, npm, footprint: 20)
+    let uvicorn = proc(
+        1002, parent: 1001, ["python3", "-m", "uvicorn", "main:app"], exe: "/usr/bin/python3",
+        listen: [8000], footprint: 180
+    )
+    let respawned = proc(
+        1102, parent: 900, ["python3", "-m", "uvicorn", "main:app"], exe: "/usr/bin/python3",
+        listen: [8000], footprint: 120
+    )
+    let entries = await CleanupRecorder(
+        source: MutableProcessSource([respawned]), time: FakeTimeSource(), history: StubHistoryStore(),
+        sleeper: { _ in }
+    ).measureAndRecordBatch(
+        results: [.exited(root.id, .node)], beforeSnapshots: [root, uvicorn], settings: CoreSettings())
+    #expect(entries.count == 1)
+    #expect(entries[0].respawned)
+    #expect(entries[0].reclaimedMemoryBytes == 80)
 }

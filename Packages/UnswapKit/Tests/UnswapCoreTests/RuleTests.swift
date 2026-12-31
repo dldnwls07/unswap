@@ -342,3 +342,43 @@ private func match(_ process: ProcessSnapshot) -> ToolMatch? {
     let kotlinMatch = try #require(RuleRegistry.standard.match(kotlin, in: tree)?.match)
     #expect(ProcessDescriptor.describe(kotlin, in: tree, match: kotlinMatch).parentName == "Gradle")
 }
+
+@Test func launchGroupsAndDescendantsHandleCyclesWithoutDuplicates() {
+    func node(_ pid: PID, parent: PID) -> ProcessSnapshot {
+        ProcessSnapshot(
+            id: ProcessIdentity(pid: pid, startMicros: 1), parentPID: parent,
+            executablePath: "/opt/homebrew/bin/node", arguments: [], cpuTime: .zero, diskIOBytes: 0,
+            physFootprint: 0, listeningPorts: [], establishedConnections: 0
+        )
+    }
+    let tree = ProcessTree([node(10, parent: 20), node(20, parent: 30), node(30, parent: 10), node(40, parent: 10)])
+    let idle = ProcessState.idle(idleFor: .seconds(300), candidate: false)
+    let groups = tree.launchGroups([10: idle, 20: idle, 30: idle, 40: idle])
+    #expect(groups == [LaunchGroup(root: 10, representative: 10, members: [10, 20, 30, 40])])
+    #expect(tree.descendants(of: 10) == nil)
+}
+
+@Test func safetyValidatorHonorsDisabledRulesDirectly() {
+    let validator = SafetyValidator()
+    let daemon = gradleDaemon()
+    let rule = GradleRule()
+    let match = ToolMatch(tool: .gradle, version: "8.10.2", role: .daemon)
+    let settings = CoreSettings(disabledRules: [.gradle])
+    let activity = Activity.quiet(idleFor: .seconds(4000), wakeHold: false)
+    #expect(validator.judge(daemon, matched: (rule, match), evidence: [], activity: activity, settings: settings)
+        == .unknown)
+    #expect(validator.judgment(daemon, matched: (rule, match), evidence: [], activity: activity, settings: settings)
+        == nil)
+}
+
+@Test func mcpDetectionChecksPathSegmentsAndIgnoresLaterArgsOrPreloads() {
+    let cases: [[String]] = [
+        ["node", "/Users/mcpherson/work/api/index.js"],
+        ["node", "/Users/alice/work/ramcpu.js"],
+        ["node", "/app/docs-server.js", "--hint", "Run npx @acme/mcp-server"],
+        ["node", "-r", "./mcp-preload.js", "/app/server.js"]
+    ]
+    for argv in cases {
+        #expect(match(snap("/opt/homebrew/bin/node", argv))?.tool == .node, "\(argv)")
+    }
+}

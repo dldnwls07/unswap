@@ -106,7 +106,7 @@ struct CleanupHistoryView: View {
                 ContentUnavailableView {
                     Label("No matching cleanups", systemImage: "line.3.horizontal.decrease.circle")
                 } actions: {
-                    Button("Show all") { filter = .all }
+                    Button("Show All") { filter = .all }
                         .unswapControlButtonStyle()
                 }
             } else {

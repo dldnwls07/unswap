@@ -17,7 +17,8 @@ struct CleanOptions: Equatable {
 }
 
 func runClean(_ options: CleanOptions) async throws -> Int32 {
-    let sample = try await ScanSample.take(interval: options.interval)
+    let settings = SettingsStore().current()
+    let sample = try await ScanSample.take(interval: options.interval, settings: settings)
     guard let process = sample.tree.processes[options.pid] else {
         throw CommandError.unavailable(options.pid)
     }
@@ -28,7 +29,9 @@ func runClean(_ options: CleanOptions) async throws -> Int32 {
     }
 
     printSummary(process: process, diagnosis: diagnosis)
-    if let refusal = eligibilityFailure(for: diagnosis, process: process, tree: sample.tree) {
+    if let refusal = eligibilityFailure(
+        for: diagnosis, process: process, tree: sample.tree, settings: settings, diagnoses: sample.diagnoses
+    ) {
         writeCLIStderr(refusal)
         return 1
     }
@@ -60,14 +63,27 @@ func printSummary(process: ProcessSnapshot, diagnosis: ProcessDiagnosis) {
 }
 
 private func eligibilityFailure(
-    for diagnosis: ProcessDiagnosis, process: ProcessSnapshot, tree: ProcessTree
+    for diagnosis: ProcessDiagnosis,
+    process: ProcessSnapshot,
+    tree: ProcessTree,
+    settings: CoreSettings,
+    diagnoses: [ProcessIdentity: ProcessDiagnosis]
 ) -> String? {
     let pid = process.id.pid
-    if diagnosis.state == .protected {
-        return "PID \(pid) is protected by settings. Refusing cleanup."
+    if diagnosis.state == .protected
+        || settings.protectedIdentities.contains(process.id)
+        || settings.protectedTools.contains(diagnosis.match.tool)
+        || settings.disabledRules.contains(diagnosis.match.tool) {
+        return "PID \(pid) is protected or disabled by settings. Refusing cleanup."
     }
-    guard let (rule, match) = RuleRegistry.standard.match(process, in: tree),
+    let matched = RuleRegistry.standard.match(process, in: tree)
+    guard let (rule, match) = matched,
           rule.manualCleanupPlan(for: process, match: match, in: tree) != nil else {
+        if let (rule, match) = matched, case .cleanup(let majors) = rule.support {
+            return formatUnsupportedVersionRefusal(
+                pid: pid, toolName: diagnosis.toolName, version: match.version, supportedMajors: Array(majors)
+            )
+        }
         if let root = cleanableAncestor(of: process, in: tree) {
             return "PID \(pid) (\(diagnosis.toolName)) was launched by PID \(root). Clean PID \(root) instead."
         }
@@ -78,13 +94,38 @@ private func eligibilityFailure(
     if diagnosis.state.isActive {
         return "PID \(pid) (\(diagnosis.toolName)) is currently active. Refusing cleanup."
     }
-    // Quietness takes the 90s observation; a client or an unknown process shows now.
-    guard rule.support.isCleanupSupported || tree.launchedProcessesAreQuiet(
-        pid, devServers: rule.mayStopDevServers(with: process, in: tree), isQuiet: { _ in true }) else {
-        return "PID \(pid) (\(diagnosis.toolName)) launched a process that is in use or cannot be checked. "
-            + "Refusing cleanup."
+    // Quietness takes the 90s observation; protection, clients, or unknown children show now.
+    if !rule.support.isCleanupSupported {
+        guard let launched = tree.descendants(of: pid) else {
+            return "PID \(pid) (\(diagnosis.toolName)) launched a process that is in use or cannot be checked. "
+                + "Refusing cleanup."
+        }
+        let hasProtected = launched.contains { child in
+            settings.protectedIdentities.contains(child.id)
+                || RuleRegistry.standard.match(child, in: tree).map {
+                    settings.protectedTools.contains($0.rule.id)
+                } == true
+        }
+        if hasProtected {
+            return "PID \(pid) (\(diagnosis.toolName)) launched a protected process. Refusing cleanup."
+        }
+        // Fail closed when a child is absent from `diagnoses` (unmatched or belonging to a disabled rule).
+        guard tree.areDescendantsQuiet(
+            launched,
+            devServers: rule.mayStopDevServers(with: process, in: tree),
+            isQuiet: { child in diagnoses[child.id].map { !$0.state.isActive } ?? false }
+        ) else {
+            return "PID \(pid) (\(diagnosis.toolName)) launched a process that is in use or cannot be checked. "
+                + "Refusing cleanup."
+        }
     }
     return nil
+}
+
+func formatUnsupportedVersionRefusal(pid: PID, toolName: String, version: String?, supportedMajors: [Int]) -> String {
+    let majors = supportedMajors.sorted().map(String.init).joined(separator: ", ")
+    return "PID \(pid) (\(toolName)) version \(version ?? "unknown") is not supported for cleanup "
+        + "(supports major versions \(majors)). Refusing cleanup."
 }
 
 /// The `npm run dev` above a server found by its port: stopping that one ends the server too.
@@ -126,7 +167,7 @@ private struct ObservationSnapshot {
 private func performObservedCleanup(identity: ProcessIdentity, diagnosis: ProcessDiagnosis) async throws -> Int32 {
     let source = LibprocSource()
     let time = SystemTimeSource()
-    let settings = SettingsStore().current()
+    let settingsStore = SettingsStore()
     let historyStore = JSONLHistoryStore()
     var engine = Engine()
 
@@ -134,19 +175,19 @@ private func performObservedCleanup(identity: ProcessIdentity, diagnosis: Proces
         identity: identity,
         source: source,
         time: time,
-        settings: settings,
+        settingsSource: settingsStore,
         engine: &engine
     ) else {
         return 1
     }
 
     let executor = CleanupExecutor.signaling(source: source, time: time, registry: engine.registry)
-    let result = await executor.execute(observed.candidate, since: observed.baseline, settings: settings)
+    let result = await executor.execute(observed.candidate, since: observed.baseline, settings: settingsStore)
     let recorder = CleanupRecorder(source: source, time: time, history: historyStore, registry: engine.registry)
     let recorded = await recorder.recordBatch(
         results: [result],
         beforeSnapshots: observed.latestSnapshots,
-        settings: settings,
+        settings: settingsStore.current(),
         measureDelay: .seconds(10)
     )
     if let error = recorded.writeError {
@@ -159,13 +200,13 @@ private func observeQuietCandidate(
     identity: ProcessIdentity,
     source: LibprocSource,
     time: SystemTimeSource,
-    settings: CoreSettings,
+    settingsSource: some SettingsSource,
     engine: inout Engine
 ) async throws -> ObservationSnapshot? {
     let argvSelector = engine.registry.argvSelector
     var previousTime = time.now()
     var previousSnapshots = try await source.snapshot(argvFor: argvSelector)
-    var states = engine.evaluate(previousSnapshots, at: previousTime, settings: settings)
+    var states = engine.evaluate(previousSnapshots, at: previousTime, settings: settingsSource.current())
     guard states[identity] != nil else {
         writeCLIStderr("PID \(identity.pid) exited before cleanup observation completed.")
         return nil
@@ -180,7 +221,7 @@ private func observeQuietCandidate(
         let baselineSnapshots = previousSnapshots
         let now = time.now()
         let snapshots = try await source.snapshot(argvFor: argvSelector)
-        states = engine.evaluate(snapshots, at: now, settings: settings)
+        states = engine.evaluate(snapshots, at: now, settings: settingsSource.current())
 
         if let failure = stepFailure(state: states[identity], pid: identity.pid) {
             writeCLIStderr(failure)

@@ -2531,7 +2531,7 @@
         }
       }
     },
-    "Move %lld abandoned files to Trash? The folder stays. You can put them back anytime.": {
+    "Move ^[%lld abandoned file](inflect: true) to Trash? The folder stays. You can put them back anytime.": {
       "localizations": {
         "ko": {
           "stringUnit": {
@@ -3136,7 +3136,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "릴리즈 페이지 열기"
+            "value": "릴리스 페이지 열기"
           }
         }
       }
@@ -3386,7 +3386,7 @@
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "압력 %lld%%"
+            "value": "압박 %lld%%"
           }
         }
       }
@@ -4291,16 +4291,6 @@
         }
       }
     },
-    "Show all": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "모두 보기"
-          }
-        }
-      }
-    },
     "Show in Finder": {
       "localizations": {
         "ko": {
@@ -4617,6 +4607,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "SwiftPM 의존성 캐시"
+          }
+        }
+      }
+    },
+    "Symbol files Xcode copies from each Apple Watch you connect, one folder per OS version.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결한 Apple Watch에서 Xcode가 OS 버전마다 복사해 온 심볼 파일입니다."
           }
         }
       }

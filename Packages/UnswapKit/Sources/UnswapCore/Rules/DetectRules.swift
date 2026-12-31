@@ -91,15 +91,4 @@ public struct MCPRule: ToolRule {
     ) -> CleanupPlan? {
         process.isOrphan ? .terminate(grace: .seconds(5), order: 2) : nil
     }
-
-    /// First non-flag token after the launcher. npm may rewrite argv to one "npm exec pkg" title.
-    static func launchedPackage(_ argv: [String]) -> String? {
-        let tokens = argv.flatMap { $0.split(separator: " ").map(String.init) }
-        guard let launcher = tokens.indices.first(where: { idx in
-            let name = tokens[idx].split(separator: "/").last.map(String.init) ?? tokens[idx]
-            return ["npx", "npx-cli.js", "uvx"].contains(name)
-                || (name == "exec" && idx > 0 && ["npm", "npm-cli.js"].contains { tokens[idx - 1].hasSuffix($0) })
-        }) else { return nil }
-        return tokens[(launcher + 1)...].first { !$0.hasPrefix("-") }
-    }
 }

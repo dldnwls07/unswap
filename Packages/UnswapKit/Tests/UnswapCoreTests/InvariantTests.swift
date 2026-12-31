@@ -69,3 +69,22 @@ func protectionAlwaysWins(_ name: String) async throws {
 @Test func unknownJavaIsUnknown() async throws {
     #expect(try await replay("unknown-java").allSatisfy { $0[7401] == .unknown })
 }
+
+@Test(arguments: [("dev-server-orphan", ToolID.python), ("mcp-orphan", ToolID.node)])
+func protectedDescendantsNeverAllowParentManualCleanup(_ name: String, protectedTool: ToolID) async throws {
+    let source = try fixture(name)
+    let settings = CoreSettings(protectedTools: [protectedTool])
+    var engine = Engine()
+    for step in source.steps {
+        let snapshots = await source.snapshot(argvFor: engine.registry.argvSelector)
+        _ = engine.evaluate(snapshots, at: reading(step.seconds), settings: settings)
+        let tree = ProcessTree(snapshots)
+        for candidate in engine.manualCandidates.values {
+            #expect(candidate.tool != protectedTool)
+            let launched = tree.descendants(of: candidate.identity.pid) ?? []
+            for child in launched {
+                #expect(engine.registry.match(child, in: tree)?.rule.id != protectedTool)
+            }
+        }
+    }
+}

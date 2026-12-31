@@ -182,7 +182,7 @@ struct GuardianProcessList: View {
     }
 
     private var selectedProcess: GuardianProcess? {
-        monitor.processes?.first { $0.id == selected }
+        filteredRows.first { $0.id == selected }
     }
 
     private var selectedCanClean: Bool { selectedProcess?.canCleanManually ?? false }
@@ -282,6 +282,7 @@ struct GuardianProcessList: View {
                 syncSelection()
             }
         }
+        .onChange(of: visible.map(\.id)) { _, _ in syncSelection() }
         .onChange(of: filter) { _, _ in syncSelection() }
         .onChange(of: searchText) { _, _ in syncSelection() }
         .onChange(of: selected) { _, _ in armedIdentity = nil }
