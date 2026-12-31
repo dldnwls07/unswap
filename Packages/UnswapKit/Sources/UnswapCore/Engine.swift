@@ -100,13 +100,21 @@ public struct Engine: Sendable {
             guard let (evidence, activity) = observed[process.id], case .quiet = activity else { return false }
             return evidence.allSatisfy(\.pointsToIdle)
         }
+        let toolByID = Dictionary(matched.map { ($0.0.id, $0.1.rule.id) }, uniquingKeysWith: { first, _ in first })
+        func isProtected(_ process: ProcessSnapshot) -> Bool {
+            settings.protectedIdentities.contains(process.id)
+                || toolByID[process.id].map(settings.protectedTools.contains) == true
+        }
         var candidates: [ProcessIdentity: SafeCandidate] = [:]
         for (process, (rule, match)) in matched {
             guard let seen = observed[process.id],
                   let candidate = validator.manualCandidate(
                     for: process, matched: (rule, match), observed: seen, settings: settings, in: tree),
                   rule.support.isCleanupSupported || tree.launchedProcessesAreQuiet(
-                    process.id.pid, devServers: rule.mayStopDevServers(with: process, in: tree), isQuiet: isQuiet)
+                    process.id.pid,
+                    devServers: rule.mayStopDevServers(with: process, in: tree),
+                    isProtected: isProtected,
+                    isQuiet: isQuiet)
             else { continue }
             candidates[process.id] = candidate
         }

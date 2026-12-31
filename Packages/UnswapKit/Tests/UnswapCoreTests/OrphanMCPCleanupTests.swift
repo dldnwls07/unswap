@@ -139,3 +139,43 @@ private func manualAfterQuiet(_ snapshots: [ProcessSnapshot], target: PID = 5201
     #expect(!tree.launchedProcessesAreQuiet(5201) { _ in true })
     #expect(tree.descendants(of: 5201, limit: 65)?.count == 65)
 }
+
+@Test func protectedChildBlocksOrphanedMCPCleanup() async throws {
+    let parent = mcp()
+    let launched = ProcessSnapshot(
+        id: ProcessIdentity(pid: 5202, startMicros: 5202), parentPID: 5201,
+        executablePath: "/opt/homebrew/bin/node",
+        arguments: ["node", "/Users/dev/app/helper.js"],
+        cpuTime: .zero, diskIOBytes: 0, physFootprint: 40_000_000, listeningPorts: [],
+        establishedConnections: 0
+    )
+    let byTool = CoreSettings(protectedTools: [.node])
+    let byIdentity = CoreSettings(protectedIdentities: [launched.id])
+
+    for settings in [byTool, byIdentity] {
+        var engine = Engine()
+        for minute in 0...61 {
+            _ = engine.evaluate([parent, launched], at: reading(Double(minute * 60)), settings: settings)
+        }
+        #expect(engine.manualCandidates.isEmpty)
+    }
+
+    // Also blocked during pre-SIGTERM revalidation if protection is turned on after the scan.
+    var engine = Engine()
+    for minute in 0...61 {
+        _ = engine.evaluate([parent, launched], at: reading(Double(minute * 60)), settings: CoreSettings())
+    }
+    let candidate = try #require(engine.manualCandidates[parent.id])
+    let clock = FakeTimeSource(reading(3700))
+    let observation = ScanObservation(snapshots: [parent, launched], time: reading(3660))
+    for settings in [byTool, byIdentity] {
+        let spy = SpyTerminator()
+        let executor = CleanupExecutor(
+            source: MutableProcessSource([parent, launched]), terminator: spy, time: clock, ownPID: 9999,
+            sleeper: { _ in }
+        )
+        #expect(await executor.execute(candidate, since: observation, settings: settings)
+            == .skipped(parent.id, .mcp, .protected))
+        #expect(spy.calls.isEmpty)
+    }
+}

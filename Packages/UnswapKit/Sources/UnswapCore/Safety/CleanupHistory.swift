@@ -214,18 +214,16 @@ public struct CleanupRecorder: Sendable {
 
         let recordedAt = Int64(time.now().wall / .seconds(1))
         let delaySeconds = max(0, Int(measureDelay / .seconds(1)))
+        let beforeTree = ProcessTree(beforeSnapshots)
         let preExistingByTool = afterSnapshots == nil ? [:] : preExistingMap(
-            for: classified, in: beforeSnapshots, settings: settings
+            for: classified, in: beforeSnapshots, tree: beforeTree, settings: settings
         )
         let context = BatchRecordContext(
-            beforeSnapshots: beforeSnapshots,
-            afterSnapshots: afterSnapshots,
-            afterTree: afterSnapshots.map(ProcessTree.init),
-            preExistingByTool: preExistingByTool,
-            batchTargetIDs: Set(classified.map(\.identity)),
-            settings: settings,
-            recordedAt: recordedAt,
-            delaySeconds: delaySeconds
+            beforeSnapshots: beforeSnapshots, beforeTree: beforeTree,
+            beforeIDs: Set(beforeSnapshots.map(\.id)), afterSnapshots: afterSnapshots,
+            afterTree: afterSnapshots.map(ProcessTree.init), preExistingByTool: preExistingByTool,
+            batchTargetIDs: Set(classified.map(\.identity)), settings: settings,
+            recordedAt: recordedAt, delaySeconds: delaySeconds
         )
 
         var entries: [CleanupHistoryEntry] = []
@@ -257,13 +255,13 @@ public struct CleanupRecorder: Sendable {
     private func preExistingMap(
         for classified: [ClassifiedResult],
         in beforeSnapshots: [ProcessSnapshot],
+        tree beforeTree: ProcessTree,
         settings: CoreSettings
     ) -> [ToolID: Set<ProcessIdentity>] {
         let exitedTools = Set(classified.lazy.filter {
             $0.outcome == .exited || $0.outcome == .alreadyExited
         }.map(\.tool))
         guard !exitedTools.isEmpty else { return [:] }
-        let beforeTree = ProcessTree(beforeSnapshots)
         var map: [ToolID: Set<ProcessIdentity>] = [:]
         for snapshot in beforeSnapshots {
             guard let tool = registry.match(
@@ -276,6 +274,8 @@ public struct CleanupRecorder: Sendable {
 
     private struct BatchRecordContext {
         let beforeSnapshots: [ProcessSnapshot]
+        let beforeTree: ProcessTree
+        let beforeIDs: Set<ProcessIdentity>
         let afterSnapshots: [ProcessSnapshot]?
         let afterTree: ProcessTree?
         let preExistingByTool: [ToolID: Set<ProcessIdentity>]
@@ -300,17 +300,17 @@ public struct CleanupRecorder: Sendable {
            let afterTree = context.afterTree {
             // Node and Python start for many reasons; only one on the stopped server's port brought it back.
             let servedPorts = isDetectOnly(parsed.tool) ? Set(stopped.flatMap(\.listeningPorts)) : []
-            let preExisting = context.preExistingByTool[parsed.tool] ?? []
+            let stoppedTools = servedPorts.isEmpty ? [parsed.tool] : Set(stopped.compactMap {
+                registry.match($0, in: context.beforeTree, disabled: context.settings.disabledRules)?.match.tool
+            })
+            let preExisting = servedPorts.isEmpty ? (context.preExistingByTool[parsed.tool] ?? []) : context.beforeIDs
             let excludedIDs = preExisting.union(context.batchTargetIDs).union([parsed.identity]).union(chargedRespawns)
             let candidates = afterSnapshots.filter { snapshot in
                 guard !excludedIDs.contains(snapshot.id),
-                      servedPorts.isEmpty || !servedPorts.isDisjoint(with: snapshot.listeningPorts)
-                else { return false }
-                return registry.match(
-                    snapshot,
-                    in: afterTree,
-                    disabled: context.settings.disabledRules
-                )?.match.tool == parsed.tool
+                      servedPorts.isEmpty || !servedPorts.isDisjoint(with: snapshot.listeningPorts),
+                      let tool = registry.match(snapshot, in: afterTree, disabled: context.settings.disabledRules)?
+                        .match.tool else { return false }
+                return stoppedTools.contains(tool)
             }
             // A port names its server, so every process on it (a reloader and its worker) belongs to this entry.
             let respawnedMatches = takesRemainingRespawns || !servedPorts.isEmpty

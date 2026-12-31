@@ -28,7 +28,8 @@ public struct SafetyValidator: Sendable {
         _ process: ProcessSnapshot, matched: (rule: any ToolRule, match: ToolMatch)?,
         evidence: [Evidence], activity: Activity?, settings: CoreSettings
     ) -> ProcessState {
-        guard let (rule, match) = matched, let activity, rule.id == match.tool else { return .unknown }
+        guard let (rule, match) = matched, let activity, rule.id == match.tool,
+              !settings.disabledRules.contains(match.tool) else { return .unknown }
         if settings.protectedIdentities.contains(process.id) || settings.protectedTools.contains(match.tool) {
             return .protected
         }
@@ -56,7 +57,8 @@ public struct SafetyValidator: Sendable {
         activity: Activity?,
         settings: CoreSettings
     ) -> ProcessJudgment? {
-        guard let (rule, match) = matched, let activity, rule.id == match.tool else { return nil }
+        guard let (rule, match) = matched, let activity, rule.id == match.tool,
+              !settings.disabledRules.contains(match.tool) else { return nil }
         if settings.protectedIdentities.contains(process.id) || settings.protectedTools.contains(match.tool) {
             return ProcessJudgment(verdict: .protected)
         }

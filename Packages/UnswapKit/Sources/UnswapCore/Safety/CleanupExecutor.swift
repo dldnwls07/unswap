@@ -225,18 +225,10 @@ public struct CleanupExecutor: Sendable {
         guard active.isEmpty else {
             return .skip(.becameActive(active))
         }
-        if !liveRule.support.isCleanupSupported {
-            let launchedQuiet = context.tree.launchedProcessesAreQuiet(
-                live.id.pid, devServers: liveRule.mayStopDevServers(with: live, in: context.tree)
-            ) { child in
-                guard measurable, context.baselines[child.id] != nil,
-                      let (childRule, _) = registry.match(child, in: context.tree) else { return false }
-                return (rateEvidence(for: child, in: context) + childRule.evidence(for: child, ctx: finalContext))
-                    .allSatisfy(\.pointsToIdle)
-            }
-            guard launchedQuiet else {
-                return .skip(.becameActive([Evidence(.launchedProcesses, pointsToIdle: false)]))
-            }
+        if !liveRule.support.isCleanupSupported,
+           let skip = launchedProcessSkip(for: live, rule: liveRule, context: context,
+                                          finalContext: finalContext, measurable: measurable) {
+            return .skip(skip)
         }
 
         let target = RevalidatedTarget(
@@ -246,6 +238,30 @@ public struct CleanupExecutor: Sendable {
             plan: refreshedPlan
         )
         return .revalidated(target)
+    }
+
+    private func launchedProcessSkip(
+        for live: ProcessSnapshot, rule liveRule: any ToolRule,
+        context: RevalidationContext, finalContext: RuleContext, measurable: Bool
+    ) -> SkipReason? {
+        guard let launched = context.tree.descendants(of: live.id.pid) else {
+            return .becameActive([Evidence(.launchedProcesses, pointsToIdle: false)])
+        }
+        let hasProtected = launched.contains { child in
+            context.settings.protectedIdentities.contains(child.id)
+                || registry.match(child, in: context.tree).map { context.settings.protectedTools.contains($0.rule.id) }
+                    == true
+        }
+        guard !hasProtected else { return .protected }
+        let launchedQuiet = context.tree.launchedProcessesAreQuiet(
+            live.id.pid, devServers: liveRule.mayStopDevServers(with: live, in: context.tree)
+        ) { child in
+            guard measurable, context.baselines[child.id] != nil,
+                  let (childRule, _) = registry.match(child, in: context.tree) else { return false }
+            return (rateEvidence(for: child, in: context) + childRule.evidence(for: child, ctx: finalContext))
+                .allSatisfy(\.pointsToIdle)
+        }
+        return launchedQuiet ? nil : .becameActive([Evidence(.launchedProcesses, pointsToIdle: false)])
     }
 
     private func detectActiveTools(in context: RevalidationContext) -> Set<ToolID> {

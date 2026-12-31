@@ -95,11 +95,13 @@ public struct ProcessTree: Sendable {
         (childPIDs[pid] ?? []).compactMap { processes[$0] }
     }
 
-    /// Everything `pid` launched, at any depth; nil past `limit`, so a caller can fail closed.
+    /// Everything `pid` launched, at any depth; nil past `limit` or on a PPID cycle, so a caller can fail closed.
     public func descendants(of pid: PID, limit: Int = 64) -> [ProcessSnapshot]? {
         var found: [ProcessSnapshot] = []
+        var visited: Set<PID> = [pid]
         var pending = children(of: pid)
         while let next = pending.popLast() {
+            guard visited.insert(next.id.pid).inserted else { return nil }
             guard found.count < limit else { return nil }
             found.append(next)
             pending += children(of: next.id.pid)
@@ -111,10 +113,14 @@ public struct ProcessTree: Sendable {
     /// SIGTERM to an `npm exec` wrapper reaches the server it launched. Processes outside every rule have
     /// no socket list (`socketsUnreadable`), so they block too. `devServers` comes from the root's rule.
     public func launchedProcessesAreQuiet(
-        _ pid: PID, devServers: Bool = false, isQuiet: (ProcessSnapshot) -> Bool
+        _ pid: PID,
+        devServers: Bool = false,
+        isProtected: (ProcessSnapshot) -> Bool = { _ in false },
+        isQuiet: (ProcessSnapshot) -> Bool
     ) -> Bool {
         guard let launched = descendants(of: pid) else { return false }
         return launched.allSatisfy { child in
+            guard !isProtected(child) else { return false }
             if devServers, DevServer.isHelper(child, in: self) { return true }
             let portsAllowed = devServers
                 ? DevServer.listensOnlyAsServer(child, in: self) : child.listeningPorts.isEmpty
@@ -141,9 +147,16 @@ extension ProcessTree {
     public func launchGroups(_ states: [PID: ProcessState]) -> [LaunchGroup] {
         func root(of pid: PID) -> PID {
             var current = pid
+            var visited: Set<PID> = [pid]
+            var chain: [PID] = [pid]
             for _ in 0..<32 {  // ppid chains are short; the bound only guards a corrupt snapshot.
                 guard let parent = processes[current]?.parentPID, parent != current,
                       states[parent] != nil else { break }
+                if !visited.insert(parent).inserted {
+                    guard let start = chain.firstIndex(of: parent) else { return current }
+                    return chain[start...].min() ?? current
+                }
+                chain.append(parent)
                 current = parent
             }
             return current

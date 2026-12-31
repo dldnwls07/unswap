@@ -53,7 +53,7 @@ public struct SignalTerminator: ProcessTerminator, Sendable {
         let queue = DispatchQueue(label: "io.github.dldnwls07.unswap.signal-terminator")
         let source = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: queue)
         source.setEventHandler {
-            coordinator.complete(with: .exited)
+            coordinator.noteProcessExited()
         }
         // Watch before preflight and signaling so an immediate exit cannot race past the listener.
         source.resume()
@@ -81,6 +81,7 @@ public struct SignalTerminator: ProcessTerminator, Sendable {
             coordinator.start(continuation: continuation, source: source, timeoutTask: nil)
             return
         }
+        coordinator.didSendSignal()
 
         let clampedGrace = grace < .zero ? .zero : grace
         let timeoutTask = Task {
@@ -104,7 +105,8 @@ public struct SignalTerminator: ProcessTerminator, Sendable {
         var info = proc_bsdinfo()
         let bsdSize = Int32(MemoryLayout<proc_bsdinfo>.size)
         guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, bsdSize) == bsdSize else {
-            return .alreadyExited
+            let err = errno
+            return Self.preflightDecision(for: target, live: nil, bsdErrno: err, ownPID: getpid(), uid: getuid())
         }
         let isZombie = info.pbi_status == UInt32(SZOMB)
         let startMicros = UInt64(info.pbi_start_tvsec) * 1_000_000 + UInt64(info.pbi_start_tvusec)
@@ -138,11 +140,14 @@ public struct SignalTerminator: ProcessTerminator, Sendable {
 
     /// The last check before `kill()`: nil means signal. Pure, so every refusal is unit-tested.
     static func preflightDecision(
-        for target: RevalidatedTarget, live: LiveTarget?, ownPID: PID, uid: uid_t
+        for target: RevalidatedTarget, live: LiveTarget?, bsdErrno: Int32 = ESRCH, ownPID: PID, uid: uid_t
     ) -> TerminationOutcome? {
         let pid = target.identity.pid
         guard pid > 1, pid != ownPID else { return .failed("refused invalid target") }
-        guard let live, !live.isZombie else { return .alreadyExited }
+        guard let live else {
+            return bsdErrno == ESRCH ? .alreadyExited : .failed("target unavailable before signal: \(bsdErrno)")
+        }
+        guard !live.isZombie else { return .alreadyExited }
         guard live.uid == uid, live.startMicros == target.identity.startMicros else {
             return .failed("target identity changed before signal")
         }
@@ -156,10 +161,11 @@ public struct SignalTerminator: ProcessTerminator, Sendable {
     }
 }
 
-private final class TerminationCoordinator: Sendable {
+final class TerminationCoordinator: Sendable {
     private enum Phase {
-        case idle
-        case signaling
+        case idle(exited: Bool)
+        case signaling(exited: Bool)
+        case watching
         case completed(TerminationOutcome)
     }
 
@@ -167,7 +173,7 @@ private final class TerminationCoordinator: Sendable {
         var continuation: CheckedContinuation<TerminationOutcome, Never>?
         var source: (any DispatchSourceProcess)?
         var timeoutTask: Task<Void, Never>?
-        var phase: Phase = .idle
+        var phase: Phase = .idle(exited: false)
 
         mutating func takePending() -> PendingCleanup {
             let cleanup = PendingCleanup(
@@ -203,20 +209,66 @@ private final class TerminationCoordinator: Sendable {
         }
     }
 
+    func noteProcessExited() {
+        let pending = lock.withLock { state -> PendingCleanup? in
+            switch state.phase {
+            case .idle:
+                state.phase = .idle(exited: true)
+                return nil
+            case .signaling:
+                state.phase = .signaling(exited: true)
+                return nil
+            case .watching:
+                state.phase = .completed(.exited)
+                return state.takePending()
+            case .completed:
+                return nil
+            }
+        }
+        pending?.finish(with: .exited)
+    }
+
+    private struct SignalTransition {
+        let entered: Bool
+        let outcome: TerminationOutcome?
+        let cleanup: PendingCleanup?
+    }
+
     /// Serializes cancellation against entry into `Darwin.kill`: either cancel wins and no signal is
     /// sent, or signaling wins and cancellation waits for the real outcome.
     func beginSignaling(taskCancelled: Bool) -> Bool {
-        let transition: (entered: Bool, cleanup: PendingCleanup?) = lock.withLock { state in
-            guard case .idle = state.phase else { return (false, nil) }
+        let transition = lock.withLock { state -> SignalTransition in
+            guard case .idle(let exited) = state.phase else {
+                return SignalTransition(entered: false, outcome: nil, cleanup: nil)
+            }
             if taskCancelled {
                 state.phase = .completed(.failed("cancelled"))
-                return (false, state.takePending())
+                return SignalTransition(entered: false, outcome: .failed("cancelled"), cleanup: state.takePending())
             }
-            state.phase = .signaling
-            return (true, nil)
+            if exited {
+                state.phase = .completed(.alreadyExited)
+                return SignalTransition(entered: false, outcome: .alreadyExited, cleanup: state.takePending())
+            }
+            state.phase = .signaling(exited: false)
+            return SignalTransition(entered: true, outcome: nil, cleanup: nil)
         }
-        transition.cleanup?.finish(with: .failed("cancelled"))
+        if let outcome = transition.outcome {
+            transition.cleanup?.finish(with: outcome)
+        }
         return transition.entered
+    }
+
+    func didSendSignal() {
+        let pending = lock.withLock { state -> PendingCleanup? in
+            guard case .signaling(let exited) = state.phase else { return nil }
+            if exited {
+                state.phase = .completed(.exited)
+                return state.takePending()
+            }
+            state.phase = .watching
+            return nil
+        }
+        pending?.finish(with: .exited)
     }
 
     func cancelIfIdle() {
