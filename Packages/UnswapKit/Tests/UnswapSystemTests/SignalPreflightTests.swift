@@ -111,4 +111,22 @@ private func revalidatedGradleTarget() async throws -> RevalidatedTarget {
         esrchAfterExitEvent.start(continuation: continuation, source: nil, timeoutTask: nil)
     }
     #expect(esrchOutcome == .alreadyExited)
+
+    let cancelledAfterIdleExit = TerminationCoordinator()
+    cancelledAfterIdleExit.noteProcessExited()
+    cancelledAfterIdleExit.cancelIfIdle()
+    let cancelIdleOutcome = await withCheckedContinuation { continuation in
+        cancelledAfterIdleExit.start(continuation: continuation, source: nil, timeoutTask: nil)
+    }
+    #expect(cancelIdleOutcome == .failed("cancelled"))
+
+    let watchedExit = TerminationCoordinator()
+    #expect(watchedExit.beginSignaling(taskCancelled: false))
+    watchedExit.cancelIfIdle() // Ignored once signaling has started.
+    watchedExit.didSendSignal()
+    watchedExit.noteProcessExited()
+    let watchedOutcome = await withCheckedContinuation { continuation in
+        watchedExit.start(continuation: continuation, source: nil, timeoutTask: nil)
+    }
+    #expect(watchedOutcome == .exited)
 }

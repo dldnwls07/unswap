@@ -119,7 +119,17 @@ public struct ProcessTree: Sendable {
         isQuiet: (ProcessSnapshot) -> Bool
     ) -> Bool {
         guard let launched = descendants(of: pid) else { return false }
-        return launched.allSatisfy { child in
+        return areDescendantsQuiet(launched, devServers: devServers, isProtected: isProtected, isQuiet: isQuiet)
+    }
+
+    /// Checks an already-collected descendant list so callers can inspect protection separately without walking twice.
+    public func areDescendantsQuiet(
+        _ launched: [ProcessSnapshot],
+        devServers: Bool = false,
+        isProtected: (ProcessSnapshot) -> Bool = { _ in false },
+        isQuiet: (ProcessSnapshot) -> Bool
+    ) -> Bool {
+        launched.allSatisfy { child in
             guard !isProtected(child) else { return false }
             if devServers, DevServer.isHelper(child, in: self) { return true }
             let portsAllowed = devServers

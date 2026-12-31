@@ -58,11 +58,28 @@ struct LauncherSecretTests {
             (["uvx", "--index-url", "https://pypi.example.com/simple", "mcp-server-time"], "mcp-server-time"),
             (["uvx", "--python", "3.12", "mcp-server-time"], "mcp-server-time"),
             (["npx", "--prefix", "/tmp/dir", "@playwright/mcp"], "@playwright/mcp"),
-            (["node", "/bin/npx", "--cache", "/Users/alice/mcp-cache", "eslint"], "eslint")
+            (["node", "/bin/npx", "--cache", "/Users/alice/mcp-cache", "eslint"], "eslint"),
+            (["npx", "--loglevel", "info", "mcp-server"], "mcp-server"),
+            (["node", "/bin/npx", "--otp", "123456", "my-tool"], "my-tool")
         ]
         for (argv, expected) in cases {
             #expect(try detail(argv) == expected, "\(argv)")
         }
+    }
+
+    @Test func quotedTitlesDoubleDashAndHostLikeAtValuesStaySafe() throws {
+        func match(_ argv: [String], exe: String) -> ToolMatch? {
+            let process = ProcessSnapshot(
+                id: ProcessIdentity(pid: 12, startMicros: 1), parentPID: 1, executablePath: exe,
+                arguments: argv, cpuTime: .zero, diskIOBytes: 0, physFootprint: 0, listeningPorts: [],
+                establishedConnections: 0)
+            return RuleRegistry.standard.match(process, in: ProcessTree([process]))?.match
+        }
+        #expect(match(["npm exec -c 'echo mcp'"], exe: "/bin/node")?.tool == .node)
+        #expect(match(["npm", "--", "exec", "mcp-server"], exe: "/bin/npm") == nil)
+        #expect(match(["uvx", "--upgrade-package", "mcp-lib", "ruff"], exe: "/bin/uvx") == nil)
+        let tokenMatch = match(["npx", "oauth_token_123@mcp.internal"], exe: "/bin/npx")
+        #expect(tokenMatch?.detail?.contains("oauth_token_123") != true)
     }
 
     @Test func inlineCodeAndLauncherFlagsClassifyCorrectly() throws {

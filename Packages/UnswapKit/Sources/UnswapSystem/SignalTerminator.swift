@@ -104,8 +104,9 @@ public struct SignalTerminator: ProcessTerminator, Sendable {
         }
         var info = proc_bsdinfo()
         let bsdSize = Int32(MemoryLayout<proc_bsdinfo>.size)
+        errno = 0
         guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, bsdSize) == bsdSize else {
-            let err = errno
+            let err = errno == 0 ? EIO : errno
             return Self.preflightDecision(for: target, live: nil, bsdErrno: err, ownPID: getpid(), uid: getuid())
         }
         let isZombie = info.pbi_status == UInt32(SZOMB)
@@ -115,10 +116,11 @@ public struct SignalTerminator: ProcessTerminator, Sendable {
         var pathErrno: Int32 = 0
         if !isZombie, info.pbi_uid == getuid(), startMicros == target.identity.startMicros {
             var path = [UInt8](repeating: 0, count: 4 * Int(MAXPATHLEN))
+            errno = 0
             let pathLen = path.withUnsafeMutableBytes {
                 proc_pidpath(pid, $0.baseAddress, UInt32($0.count))
             }
-            pathErrno = pathLen > 0 ? 0 : errno
+            pathErrno = pathLen > 0 ? 0 : (errno == 0 ? EIO : errno)
             executable = pathLen > 0 ? String(decoding: path.prefix { $0 != 0 }, as: Unicode.UTF8.self) : nil
         }
         let live = LiveTarget(

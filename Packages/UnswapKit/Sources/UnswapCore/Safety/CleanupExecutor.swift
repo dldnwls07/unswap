@@ -253,8 +253,8 @@ public struct CleanupExecutor: Sendable {
                     == true
         }
         guard !hasProtected else { return .protected }
-        let launchedQuiet = context.tree.launchedProcessesAreQuiet(
-            live.id.pid, devServers: liveRule.mayStopDevServers(with: live, in: context.tree)
+        let launchedQuiet = context.tree.areDescendantsQuiet(
+            launched, devServers: liveRule.mayStopDevServers(with: live, in: context.tree)
         ) { child in
             guard measurable, context.baselines[child.id] != nil,
                   let (childRule, _) = registry.match(child, in: context.tree) else { return false }

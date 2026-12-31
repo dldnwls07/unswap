@@ -11,7 +11,8 @@ extension MCPRule {
 
     private static let npmValueFlags: Set<String> = [
         "--prefix", "--cache", "--userconfig", "--globalconfig", "--registry",
-        "--workspace", "-w", "--shell", "-c", "--call"
+        "--workspace", "-w", "--shell", "-c", "--call",
+        "--loglevel", "--location", "--otp", "--tag", "--script-shell"
     ]
     private static let uvxValueFlags: Set<String> = [
         "--from", "-p", "--python", "--with", "--with-editable", "--with-requirements",
@@ -19,7 +20,8 @@ extension MCPRule {
         "-f", "--cache-dir", "--config-file", "--directory", "--project", "--constraints",
         "-c", "--overrides", "--exclude-newer", "--resolution", "--prerelease",
         "--index-strategy", "--keyring-provider", "--allow-insecure-host",
-        "--python-preference", "--python-fetch"
+        "--python-preference", "--python-fetch",
+        "--upgrade-package", "-P", "--reinstall-package", "--color", "--link-mode"
     ]
 
     /// First package token after an `npx`, `npm exec` or `uvx` launcher, skipping launcher flags.
@@ -33,7 +35,7 @@ extension MCPRule {
     private static func resolveLauncher(_ argv: [String]) -> (kind: LauncherKind, remainder: [String])? {
         guard let first = argv.first else { return nil }
         if first.hasPrefix("npm ") || first.hasPrefix("npx ") {
-            let head = first.split(separator: " ").map(String.init)
+            let head = splitShellLike(first)
             let rest = Array(head.dropFirst()) + argv.dropFirst().filter { !$0.isEmpty }
             if head.first == "npx" { return (.npx, rest) }
             return npmExecRemainder(rest)
@@ -63,20 +65,23 @@ extension MCPRule {
     }
 
     private static func npmExecRemainder(_ args: [String]) -> (kind: LauncherKind, remainder: [String])? {
-        guard let found = firstPositionalToken(in: args, valueFlags: npmValueFlags), found.token == "exec" else {
+        guard let found = firstPositionalToken(in: args, valueFlags: npmValueFlags, stopAtDoubleDash: true),
+              found.token == "exec" else {
             return nil
         }
         return (.npmExec, Array(args[(found.index + 1)...]))
     }
 
     private static func firstPositionalToken(
-        in args: [String], valueFlags: Set<String>
+        in args: [String], valueFlags: Set<String>, stopAtDoubleDash: Bool = false
     ) -> (token: String, index: Int)? {
         var index = 0
         while index < args.count {
             let token = args[index]
             if token == "--" {
-                return index + 1 < args.count ? (args[index + 1], index + 1) : nil
+                guard !stopAtDoubleDash else { return nil }
+                let next = index + 1
+                return next < args.count && !args[next].isEmpty ? (args[next], next) : nil
             }
             if valueFlags.contains(token) {
                 index += 2
@@ -90,6 +95,26 @@ extension MCPRule {
             index += 1
         }
         return nil
+    }
+
+    /// Splits a rewritten process title on spaces while keeping `'...'` and `"..."` arguments intact.
+    private static func splitShellLike(_ text: String) -> [String] {
+        var tokens: [String] = []
+        var current = ""
+        var quote: Character?
+        for char in text {
+            if let activeQuote = quote {
+                if char == activeQuote { quote = nil } else { current.append(char) }
+            } else if char == "'" || char == "\"" {
+                quote = char
+            } else if char == " " {
+                if !current.isEmpty { tokens.append(current); current = "" }
+            } else {
+                current.append(char)
+            }
+        }
+        if !current.isEmpty { tokens.append(current) }
+        return tokens
     }
 }
 
@@ -165,7 +190,8 @@ extension ProcessDescriptor {
     /// plain package name is kept as it is; anything else is cut down to one path component, or nil.
     static func packageName(from argument: String) -> String? {
         if !secretTitlePrefixes.contains(where: { argument.hasPrefix($0) }),
-           argument.wholeMatch(of: /(@[\w.\-]+\/)?[\w.\-]+(\[[\w,\-]+\])?((@|==)[\w.\-^~*+]+)?/) != nil {
+           let match = argument.wholeMatch(of: /(@[\w.\-]+\/)?[\w.\-]+(\[[\w,\-]+\])?((?:@|==)([\w.\-^~*+]+))?/),
+           match.4.map(isVersionOrTag) ?? true {
             return argument
         }
         // The query and fragment go first: they can contain slashes.
@@ -203,5 +229,11 @@ extension ProcessDescriptor {
             return nil
         }
         return title
+    }
+
+    /// Distinguishes `@1.11.0` / `@^1.2` / `@latest` from hostnames such as `token@mcp.internal`.
+    private static func isVersionOrTag(_ suffix: Substring) -> Bool {
+        guard let first = suffix.first else { return false }
+        return first.isNumber || "^~*".contains(first) || !suffix.contains(".")
     }
 }

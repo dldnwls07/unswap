@@ -17,7 +17,8 @@ struct CleanOptions: Equatable {
 }
 
 func runClean(_ options: CleanOptions) async throws -> Int32 {
-    let sample = try await ScanSample.take(interval: options.interval)
+    let settings = SettingsStore().current()
+    let sample = try await ScanSample.take(interval: options.interval, settings: settings)
     guard let process = sample.tree.processes[options.pid] else {
         throw CommandError.unavailable(options.pid)
     }
@@ -28,7 +29,6 @@ func runClean(_ options: CleanOptions) async throws -> Int32 {
     }
 
     printSummary(process: process, diagnosis: diagnosis)
-    let settings = SettingsStore().current()
     if let refusal = eligibilityFailure(
         for: diagnosis, process: process, tree: sample.tree, settings: settings, diagnoses: sample.diagnoses
     ) {
@@ -70,13 +70,16 @@ private func eligibilityFailure(
     diagnoses: [ProcessIdentity: ProcessDiagnosis]
 ) -> String? {
     let pid = process.id.pid
-    if diagnosis.state == .protected {
-        return "PID \(pid) is protected by settings. Refusing cleanup."
+    if diagnosis.state == .protected
+        || settings.protectedIdentities.contains(process.id)
+        || settings.protectedTools.contains(diagnosis.match.tool)
+        || settings.disabledRules.contains(diagnosis.match.tool) {
+        return "PID \(pid) is protected or disabled by settings. Refusing cleanup."
     }
-    guard let (rule, match) = RuleRegistry.standard.match(process, in: tree),
+    let matched = RuleRegistry.standard.match(process, in: tree)
+    guard let (rule, match) = matched,
           rule.manualCleanupPlan(for: process, match: match, in: tree) != nil else {
-        if let (rule, match) = RuleRegistry.standard.match(process, in: tree),
-           case .cleanup(let majors) = rule.support {
+        if let (rule, match) = matched, case .cleanup(let majors) = rule.support {
             return formatUnsupportedVersionRefusal(
                 pid: pid, toolName: diagnosis.toolName, version: match.version, supportedMajors: Array(majors)
             )
@@ -106,12 +109,11 @@ private func eligibilityFailure(
         if hasProtected {
             return "PID \(pid) (\(diagnosis.toolName)) launched a protected process. Refusing cleanup."
         }
-        guard tree.launchedProcessesAreQuiet(
-            pid,
+        // Fail closed when a child is absent from `diagnoses` (unmatched or belonging to a disabled rule).
+        guard tree.areDescendantsQuiet(
+            launched,
             devServers: rule.mayStopDevServers(with: process, in: tree),
-            isQuiet: { child in
-                RuleRegistry.standard.match(child, in: tree) != nil && !(diagnoses[child.id]?.state.isActive ?? false)
-            }
+            isQuiet: { child in diagnoses[child.id].map { !$0.state.isActive } ?? false }
         ) else {
             return "PID \(pid) (\(diagnosis.toolName)) launched a process that is in use or cannot be checked. "
                 + "Refusing cleanup."

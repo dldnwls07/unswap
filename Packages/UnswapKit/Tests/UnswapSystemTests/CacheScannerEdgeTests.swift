@@ -56,6 +56,30 @@ private final class CancelingGuard: FileSystemGuard, Sendable {
     let scanner = CacheScanner(home: fakeHome.path, gradleOwnerProbe: { .absent })
     #expect(await scanner.clean(rootID: "partial-downloads-xdg", dryRun: true) == .refused(.missing))
     #expect(await scanner.clean(rootID: "partial-downloads-xdg", dryRun: false) == .refused(.missing))
+
+    // A fresh (not yet abandoned) temp file and a symlinked temp file still dry-run as missing.
+    let cacheDir = fakeHome.appendingPathComponent(".cache/tool", isDirectory: true)
+    try FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
+    try Data([0x01]).write(to: cacheDir.appendingPathComponent("fresh.tmp.123.abc"))
+    let symlinkTarget = fakeHome.appendingPathComponent("real.bin")
+    try Data([0x02]).write(to: symlinkTarget)
+    try FileManager.default.setAttributes(
+        [.modificationDate: Date().addingTimeInterval(-7200)], ofItemAtPath: symlinkTarget.path
+    )
+    try FileManager.default.createSymbolicLink(
+        at: cacheDir.appendingPathComponent("link.tmp.124.def"), withDestinationURL: symlinkTarget
+    )
+    #expect(await scanner.clean(rootID: "partial-downloads-xdg", dryRun: true) == .refused(.missing))
+
+    // Once an abandoned regular file exists, dry-run reports .wouldClean without moving it.
+    let abandoned = cacheDir.appendingPathComponent("old.tmp.125.ghi")
+    try Data([0x03]).write(to: abandoned)
+    try FileManager.default.setAttributes(
+        [.modificationDate: Date().addingTimeInterval(-7200)], ofItemAtPath: abandoned.path
+    )
+    let root = try #require(DevToolCacheCatalog.roots.first { $0.id == "partial-downloads-xdg" })
+    #expect(await scanner.clean(rootID: "partial-downloads-xdg", dryRun: true) == .wouldClean(root))
+    #expect(FileManager.default.fileExists(atPath: abandoned.path))
 }
 
 @Test func cacheScannerMidScanCancellationReturnsEmpty() async throws {
