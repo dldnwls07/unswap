@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- A protected process or tool launched under an orphaned MCP server or dev server now blocks manual cleanup of its parent, both when listed and right before `SIGTERM`.
+- `unswap-cli clean` now re-reads live settings during its 90-second wait, rejects unmatched or active launched children before waiting or on `--dry-run`, and reports unsupported Gradle/Kotlin versions accurately instead of calling them detect-only.
+- `SignalTerminator` no longer reports a process exit seen before preflight or `SIGTERM` as `.exited`, and reports non-`ESRCH` `proc_pidinfo` errors (such as `EPERM` on PID reuse) as failures instead of `.alreadyExited`.
+- `ProcessTree` now guards against PPID cycles without duplicating launch groups or looping during descendant walks, `SafetyValidator.judge` / `judgment` honor `disabledRules` directly, and cleanup history detects cross-tool dev server respawns on the same port.
+- `CacheOwner` now detects Yarn launched through Node flags (`node --no-warnings …/yarn`), and `MCPRule` / `DevServer` skip value-taking Node and launcher flags and check `mcp` only on delimited path segments outside the home directory.
+- `SemanticVersion` now compares prerelease identifiers per SemVer 2.0.0 §11.4, rejects empty or leading-zero numeric prerelease identifiers, and accepts `+build` metadata.
+- `unswap-cli caches clean partial-downloads-xdg --dry-run` (and `partial-downloads-npx`) now inspects actual abandoned files instead of reporting `.wouldClean` on an empty root, and `CacheScanner.scan` returns an empty list if cancelled mid-scan.
+- Cleaning caches now cancels and awaits any in-flight scan (and blocks `Refresh` / `Cmd+R` while cleaning) so stale sizes cannot overwrite `cache-sizes.json`.
+- `Clean safe` now respects `DevToolCacheRoot.selectedByDefault`, keeping NuGet HTTP cache out of batch cleanup by default as documented.
+- Resuming from Pause now resets activity inside the polling task instead of an untracked `Task`, preventing a scan from racing ahead of the reset.
+- Process list selection now tracks the filtered rows, the inspector hides "Updating verdict…" while paused, and enabling memory alerts requires macOS banner permission.
+- watchOS device support now shows an Apple Watch icon and watchOS description, partial-download confirmation inflects for 1 file, and "Show All", "압박" and "릴리스" wording is consistent across English and Korean.
+- `scripts/check.sh` clears reaped check PIDs before its `EXIT` trap runs, avoiding signaling reused process group IDs.
+
+### Security
+- `CacheOwner` no longer echoes rewritten `npm`/`npx` process titles (which can contain URLs, tokens or package specs) in `.ownerActive` messages in the app or `unswap-cli caches`.
+- Structural launcher parsing and stricter `safeProcessTitle` checks keep inline `node -e` code, URLs (`https://token@host`), `@`-containing titles, and `npx`/`uvx` flag values out of process names and prevent them from triggering false MCP classification.
+
 ## [0.7.1] - 2026-12-29
 
 ### Fixed

@@ -191,7 +191,7 @@ docs: add terminal install path to README
 1. `.xcode-version`이나 `release.yaml`이 바뀌었으면 태그 전에 `gh workflow run release.yaml -f dry_run=true`로 러너에서 빌드되는지 확인한다.
 2. `CHANGELOG.md`의 Unreleased를 새 버전으로 바꾼다. 커밋 `chore(release): v0.1.0`.
 3. `git tag -a v0.1.0 -m "v0.1.0"` → `git push origin v0.1.0` (최신 main에서. 훅이 전체 검사를 다시 돌린다).
-4. `release.yaml`이 ad-hoc 서명 빌드 → DMG/zip → SHA-256 → GitHub Release.
+4. `release.yaml`이 ad-hoc 서명 빌드 → zip → SHA-256 → GitHub Release.
 5. Release 노트 = CHANGELOG의 해당 섹션.
 6. 올라간 파일로 README 설치 절차를 처음부터 따라 해 본다.
 

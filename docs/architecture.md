@@ -104,7 +104,7 @@ docs/                        이 문서들
 | Idle | 90초 이상 조용, 유휴 기준 미만 | 상세 화면에서 수동 정리 (확인 1회) |
 | Safe to Clean | 유휴 기준(기본 60분) 이상 | 패널 원클릭, 배지, opt-in 자동 정리(Gradle·Kotlin) |
 
-- 정리 버튼은 정리 지원 Rule(Gradle, Kotlin)에만. 탐지 전용은 Idle까지만.
+- Safe to Clean · 자동 정리는 정리 지원 Rule(Gradle, Kotlin)에만. 탐지 전용 중 고아 MCP 서버와 실측한 고아 개발 서버는 수동 정리만 지원하며 그 외는 Idle까지만.
 - 미지원 버전 · 버전 추출 실패 → 정리 비활성, Idle까지만.
 
 ## 샘플링 · 유휴 추적 값
@@ -118,7 +118,7 @@ docs/                        이 문서들
 | 유휴 기준 | 60분 (설정 15분~3시간) | 확정 |
 | 깨어난 직후 보류 | 5분 | 확정 |
 | 재검증 최소 측정 구간 | 3초. 직전 스캔 뒤 더 짧으면 기다렸다가 잰다 | 확정 (2026-12-19) |
-| 종료 대기 · 재측정 | 10초 · 10초 뒤 | 잠정 |
+| 종료 대기 · 재측정 | Gradle 10초 · Kotlin 및 고아 수동 정리 5초 · 10초 뒤 | 잠정 |
 
 - 유휴 시간 = `now − idleSince`. `idleSince`는 첫 관측, 마지막 활동, 마지막 깨어남 중 가장 늦은 시각이다. 관측하지 못한 시간은 유휴로 치지 않는다. 잠자기에서 깨면 일시정지 재개처럼 유휴 시간이 0부터 다시 시작한다 (2026-12-19 변경).
 - 잠자기 = `ContinuousClock`과 `SuspendingClock` 차이 5초 이상. 샘플 간격이 길어진 것만으로는 잠자기로 보지 않는다.
@@ -131,7 +131,7 @@ docs/                        이 문서들
 | --- | --- | --- | --- |
 | GradleRule | 정리 (8, 9) | argv `org.gradle.launcher.daemon.bootstrap.GradleDaemon`, 다음 토큰이 버전 | **[Gate 0]** inbound > 0 또는 worker 자식(Kotlin 데몬 제외)이면 Active. 자체 LISTEN과 outbound 연결은 기준선 |
 | KotlinDaemonRule | 정리 (2.x) | argv `KotlinCompileDaemon`, 버전은 `kotlin-daemon-embeddable-<ver>.jar` | Gradle 데몬이 하나라도 Active면 Active. 자체 inbound · CPU도 본다. 정리 순서는 Gradle 다음 |
-| MCPRule | 탐지 (고아는 수동 정리) | `npm exec` · `npx` · `uvx`로 뜬 패키지명에 `mcp` | 고아(PPID 1이고 launchd 서비스일 수 없음)면 표시. launchd가 직접 띄운 서비스도 PPID 1이라, 그룹 리더이면서 세션이 1 또는 자기 자신이면 서비스로 보고 제외한다. 고아이고 LISTEN 포트 · 들어오는 연결이 없으면 수동 정리 후보 (자동 정리는 안 함). SIGTERM이 자식에게도 전달되므로 띄운 프로세스도 모두 Rule에 맞고, 조용하고, 포트 · 들어오는 연결이 없고, 소켓을 읽을 수 있어야 한다 (64개 넘으면 거부). 목록에 올릴 때와 종료 직전 두 번 확인 |
+| MCPRule | 탐지 (고아는 수동 정리) | `npm exec` · `npx` · `uvx`로 뜬 패키지명 또는 직접 실행된 `node` 엔트리포인트에 `mcp` | 고아(PPID 1이고 launchd 서비스일 수 없음)면 표시. launchd가 직접 띄운 서비스도 PPID 1이라, 그룹 리더이면서 세션이 1 또는 자기 자신이면 서비스로 보고 제외한다. 고아이고 LISTEN 포트 · 들어오는 연결이 없으면 수동 정리 후보 (자동 정리는 안 함). SIGTERM이 자식에게도 전달되므로 띄운 프로세스도 모두 Rule에 맞고, 조용하고, 포트 · 들어오는 연결이 없고, 소켓을 읽을 수 있어야 한다 (64개 넘으면 거부). 목록에 올릴 때와 종료 직전 두 번 확인 |
 | NodeRule | 탐지 (고아 개발 서버는 수동 정리) | `node` | LISTEN 포트가 있으면 서버, 들어오는 연결이 있으면 Active. 고아이고, 자신이 실측한 개발 서버(`DevServer`: Vite, `next dev`)이거나 그 서버를 띄운 패키지 매니저면 수동 정리 후보. 개발 서버와 그 소켓을 물려받은 자식만 LISTEN을 허용하고, Vite의 `esbuild` 자식은 예외로 둔다. 나머지 조건과 두 번 확인은 MCPRule과 같다 |
 | PythonRule | 탐지 | `python`으로 시작 (대소문자 무시) | NodeRule과 같다. 실측한 개발 서버는 uvicorn, `http.server` |
 
@@ -145,7 +145,7 @@ docs/                        이 문서들
 ```txt
 SafeCandidate → Approved → Revalidated (PID + 시작 시각 · uid 일치, 보호 목록, 직전 샘플 이후 새 활동 없음)
   → Watching (종료 감시 먼저) → Signaled (SIGTERM, kill() 호출은 여기 한 곳)
-  → Exited / TimedOut (10초, 강제 종료 없음) → Measured → Recorded
+  → Exited / TimedOut (Gradle 10초, Kotlin · 고아 수동 정리 5초, 강제 종료 없음) → Measured → Recorded
 ```
 
 - SIGTERM 단일 경로. SIGKILL과 `gradle --stop` 같은 도구 CLI는 쓰지 않는다.
@@ -165,7 +165,7 @@ SafeCandidate → Approved → Revalidated (PID + 시작 시각 · uid 일치, �
 | 정리 기록 저장 · 읽기 실패 | 정리는 그대로 진행. 앱 기록 화면에 "저장하지 못함"(기록을 지울 때까지 유지) 또는 "읽지 못함", CLI는 stderr 경고. 해석되는 줄이 없는 파일은 비우지 않는다 |
 | 미지원 버전 · 버전 추출 실패 | Idle(설명만), 정리 비활성 |
 | 재검증 실패 | 정리 중단, `skipped` 기록 |
-| SIGTERM 후 10초 미종료 | TimedOut, 강제 종료 없음 |
+| SIGTERM 후 유예 시간(Gradle 10초, 기타 5초) 미종료 | TimedOut, 강제 종료 없음 |
 | 정리 후 같은 시그니처 재생성 | `respawned` 기록. 최근 14일 안의 최근 정리 5회(일괄 정리는 1회로 셈) 중 80% 이상, 최소 3회가 되살아나면 안내하고 자동 정리에서 뺀다 (`RespawnPattern`). 수동 정리는 그대로 |
 | 잠자기에서 깨어남 | 5분 Safe 보류 |
 | 스캔 루프 오류 | 그 주기만 건너뜀, 3주기 이상 늦으면 "스캔 지연" |
