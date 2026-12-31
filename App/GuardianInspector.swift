@@ -237,7 +237,7 @@ struct GuardianInspectorPane: View {
                 .accessibilityIdentifier(UnswapAccessibilityID.processInspectorClean)
                 .motionMatchedGeometry(id: "cleanAction", in: actionNamespace, reduceMotion: reduceMotion)
             }
-            if monitor.rowsPredateSettings {
+            if monitor.rowsPredateSettings, !monitor.isPaused {
                 Text("Updating verdict…")
                     .font(.caption)
                     .foregroundStyle(.secondary)

@@ -22,7 +22,7 @@ struct CachesView: View {
     }
 
     private var safeCleanable: [CacheEntryStatus] {
-        activeEntries.filter { $0.canClean && $0.root.safetyLevel == .safe }
+        activeEntries.filter { $0.canClean && $0.root.safetyLevel == .safe && $0.root.selectedByDefault }
     }
 
     private var filteredEntries: [CacheEntryStatus] {
@@ -153,7 +153,7 @@ private extension CachesView {
                     Button("Refresh") {
                         monitor.cacheMonitor.refreshCaches()
                     }
-                    .disabled(monitor.cacheMonitor.isRefreshingCaches)
+                    .disabled(monitor.cacheMonitor.isRefreshingCaches || monitor.cacheMonitor.isCleaningCaches)
                     .accessibilityIdentifier(UnswapAccessibilityID.cachesEmptyRefresh)
                 }
             } else if visible.isEmpty {

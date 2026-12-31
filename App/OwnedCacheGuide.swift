@@ -46,6 +46,12 @@ extension CacheGuideCatalog {
             symbolName: "iphone"
         )
         map["xcode-ios-device-support"] = deviceSupport
-        map["xcode-watchos-device-support"] = deviceSupport.withTitle("watchOS device support files")
+        map["xcode-watchos-device-support"] = CacheGuide(
+            title: "watchOS device support files",
+            summary: "Symbol files Xcode copies from each Apple Watch you connect, one folder per OS version.",
+            whatStaysSafe: deviceSupport.whatStaysSafe,
+            afterDeleting: deviceSupport.afterDeleting,
+            symbolName: "applewatch"
+        )
     }
 }

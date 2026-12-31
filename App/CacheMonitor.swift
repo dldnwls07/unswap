@@ -160,6 +160,7 @@ final class CacheMonitor {
     }
 
     func refreshCaches(ifOlderThan maxAge: Duration? = nil) {
+        guard !isCleaningCaches else { return }
         // A scan already running is fresh enough for "if older than" callers; restarting it would only delay it.
         if let maxAge, isRefreshingCaches || caches != nil && lastCacheScanAt.map({
             $0.duration(to: ContinuousClock().now) < maxAge
@@ -187,11 +188,20 @@ final class CacheMonitor {
         }
     }
 
+    private func cancelInFlightScan() async {
+        let task = cacheTask
+        cacheTask = nil
+        isRefreshingCaches = false
+        task?.cancel()
+        await task?.value
+    }
+
     func cleanCache(rootID: String) async {
         guard !isCleaningCaches else { return }
         let removedBytes = caches?.first(where: { $0.id == rootID })?.sizeBytes
         cleaningCacheID = rootID
         lastBatchCacheSummary = nil
+        await cancelInFlightScan()
         let scanner = cacheScanner
         let outcome = await Task.detached(priority: .userInitiated) {
             await scanner.clean(rootID: rootID)
@@ -220,7 +230,7 @@ final class CacheMonitor {
     func cleanSafeCaches(ids: Set<String>) async {
         guard !isCleaningCaches, !ids.isEmpty else { return }
         let targets = (caches ?? [])
-            .filter { ids.contains($0.id) && $0.canClean && $0.root.safetyLevel == .safe }
+            .filter { ids.contains($0.id) && $0.canClean && $0.root.safetyLevel == .safe && $0.root.selectedByDefault }
             .map { ($0.id, $0.sizeBytes) }
         let preRefused = max(0, ids.count - targets.count)
 
@@ -228,6 +238,7 @@ final class CacheMonitor {
         lastCacheOutcome = nil
         lastCleanedSizeBytes = nil
         lastBatchCacheSummary = nil
+        await cancelInFlightScan()
 
         let scanner = cacheScanner
         let results = await Task.detached(priority: .userInitiated) {

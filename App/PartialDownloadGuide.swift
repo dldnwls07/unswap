@@ -38,7 +38,10 @@ extension CacheEntryStatus {
     /// A sweep moves only the files it found, so the confirmation must not read as trashing the folder.
     var trashConfirmation: LocalizedStringKey {
         root.partialDownloadsOnly
-            ? "Move \(fileCount) abandoned files to Trash? The folder stays. You can put them back anytime."
+            ? """
+            Move ^[\(fileCount) abandoned file](inflect: true) to Trash? The folder stays. \
+            You can put them back anytime.
+            """
             : "Move this cache to Trash? You can put it back from Trash anytime."
     }
 }

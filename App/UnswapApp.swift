@@ -97,7 +97,8 @@ struct UnswapApp: App {
             CommandGroup(after: .toolbar) {
                 Button("Refresh Caches") { monitor.cacheMonitor.refreshCaches() }
                     .keyboardShortcut("r", modifiers: .command)
-                    .disabled(page != .caches || monitor.cacheMonitor.isRefreshingCaches)
+                    .disabled(page != .caches || monitor.cacheMonitor.isRefreshingCaches
+                        || monitor.cacheMonitor.isCleaningCaches)
                 Button(monitor.isPaused ? "Resume Scanning" : "Pause Scanning") {
                     monitor.setPaused(!monitor.isPaused)
                 }
