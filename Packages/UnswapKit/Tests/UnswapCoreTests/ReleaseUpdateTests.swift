@@ -28,9 +28,34 @@ private func makeRelease(
     #expect(try #require(SemanticVersion("v0.10.0")) > #require(SemanticVersion("v0.2.0")))
     #expect(try #require(SemanticVersion("1.0.0")) > #require(SemanticVersion("1.0.0-beta.1")))
     #expect(SemanticVersion("v1.2") == SemanticVersion("1.2.0"))
+    #expect(SemanticVersion("0.1.0+42") == SemanticVersion("0.1.0"))
+    #expect(SemanticVersion("0.1.0+build.01")?.normalized == "0.1.0")
     #expect(SemanticVersion("") == nil)
     #expect(SemanticVersion("cli-v1.0.0") == nil)
     #expect(SemanticVersion("1.2.3.4") == nil)
+    for invalid in ["1.0.0-alpha.01", "1.0.0-..a", "1.0.0-rc.", "1.0.0+", "1.0.0+a..b"] {
+        #expect(SemanticVersion(invalid) == nil, "\(invalid)")
+    }
+
+    let ordered = [
+        "1.0.0-1", "1.0.0-10a", "1.0.0-2a", "1.0.0-alpha", "1.0.0-alpha.1", "1.0.0-alpha.beta",
+        "1.0.0-alpha-1", "1.0.0-beta", "1.0.0-beta.2", "1.0.0-beta.11", "1.0.0-rc.1", "1.0.0-rc-1", "1.0.0"
+    ]
+    let parsed = try ordered.map { try #require(SemanticVersion($0), "\($0)") }
+    for index in 0..<(parsed.count - 1) {
+        #expect(parsed[index] < parsed[index + 1], "\(ordered[index]) < \(ordered[index + 1])")
+        #expect(!(parsed[index + 1] < parsed[index]))
+        #expect(parsed[index] != parsed[index + 1])
+    }
+
+    let policy = UpdatePolicy()
+    let release = try makeRelease(
+        tag: "v0.2.0",
+        assets: [("Unswap-0.2.0.zip", "\(downloadRoot)/v0.2.0/Unswap-0.2.0.zip")]
+    )
+    #expect(policy.selectUpdate(
+        from: [release], currentVersion: "0.1.0+42", skippedVersion: nil, includeSkipped: false
+    )?.version == "0.2.0")
 }
 
 @Test func filtersDraftPrereleaseCLIAndUntrustedURLs() throws {
